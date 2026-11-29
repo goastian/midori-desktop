@@ -270,7 +270,7 @@
   }
 
   :root:not([inDOMFullscreen], [customizing]) #navigator-toolbox:is(:hover, :focus-within, [movingtab]) > #PersonalToolbar:not([collapsed], [customizing]),
-  :root:not([inDOMFullscreen], [customizing]) #navigator-toolbox > #PersonalToolbar:not([collapsed], [customizing]):is(:focus-within, :has(.bookmark-item[open]), :has(.toolbar-menupopup[dragstart])) {
+  :root:not([inDOMFullscreen], [customizing]) #navigator-toolbox > #PersonalToolbar:not([collapsed], [customizing]):is(:focus-within, :has(.bookmark-item[open], .bookmark-item menupopup[open]), :has(.toolbar-menupopup[dragstart])) {
     transform: rotateX(0);
     opacity: 1;
     pointer-events: auto;
@@ -441,22 +441,26 @@
 }
 
 @media -moz-pref("midori.modblur.privacy.blurIdentity") {
-  #appMenu-fxa-label2,
-  #appMenu-fxa-status2,
+  #appMenu-fxa-status2:is([fxastatus="signedin"], [fxastatus="login-failed"]) #appMenu-fxa-label2 :is(#appMenu-header-description, .toolbarbutton-text),
+  #appMenu-fxa-status2[fxastatus="unverified"] #appMenu-fxa-signed-out-title,
+  #PanelUI-fxa :is(#PanelUI-fxa-menu-manage-account-email, #PanelUI-fxa-menu-signed-out-email),
+  #midori-sync-panel #midori-sync-account-identity,
+  #midori-sync-panel .midori-sync-header:has(#midori-sync-account-identity:not([hidden])) #midori-sync-heading,
   #fxa-menu-header-description,
   #fxa-menu-email {
     filter: blur(5px);
     transition: filter var(--pf-ts-15);
   }
 
-  #appMenu-fxa-label2:hover,
-  #appMenu-fxa-status2:hover,
-  #fxa-menu-header-description:hover,
-  #fxa-menu-email:hover,
-  #appMenu-fxa-label2:focus-visible,
-  #appMenu-fxa-status2:focus-visible,
-  #fxa-menu-header-description:focus-visible,
-  #fxa-menu-email:focus-visible {
+  #appMenu-fxa-status2:is([fxastatus="signedin"], [fxastatus="login-failed"]) #appMenu-fxa-label2:is(:hover, :focus-within) :is(#appMenu-header-description, .toolbarbutton-text),
+  #appMenu-fxa-status2[fxastatus="unverified"] #appMenu-fxa-signed-out-row:is(:hover, :focus-within) #appMenu-fxa-signed-out-title,
+  #PanelUI-fxa #PanelUI-fxa-menu-manage-account-button:is(:hover, :focus-within) #PanelUI-fxa-menu-manage-account-email,
+  #PanelUI-fxa #PanelUI-fxa-menu-signed-out-card:is(:hover, :focus-within) #PanelUI-fxa-menu-signed-out-email,
+  #midori-sync-panel .midori-sync-header:is(:hover, :focus-within) #midori-sync-account-identity,
+  #midori-sync-panel .midori-sync-header:has(#midori-sync-account-identity:not([hidden])):is(:hover, :focus-within) #midori-sync-heading,
+  #fxa-manage-account-button:is(:hover, :focus-within) #fxa-menu-header-description,
+  #fxa-menu-header-description:is(:hover, :focus-within),
+  #fxa-menu-email:is(:hover, :focus-within) {
     filter: none;
   }
 }
@@ -498,6 +502,7 @@
   #appMenu-new-tab-button2,
   #appMenu-new-window-button2,
   #appMenu-new-private-window-button2,
+  #appMenu-tab-groups-button,
   #appMenu-bookmarks-button,
   #appMenu-history-button,
   #appMenu-downloads-button,
@@ -506,6 +511,10 @@
     list-style-image: var(--menuitem-icon, inherit) !important;
     -moz-context-properties: fill, stroke !important;
     fill: currentColor !important;
+  }
+
+  #appMenu-tab-groups-button {
+    list-style-image: url("chrome://browser/skin/tabs.svg") !important;
   }
 }
 
@@ -614,13 +623,16 @@
   :root[midori-horizontal-tabs="top"] {
     --uc-tabs-hide-animation-duration: var(--pf-motion-fast);
     --uc-tabs-hide-animation-delay: var(--pf-motion-normal);
+    --uc-tabs-hide-offset: calc(0px - 2 * var(--pf-navbar-padding-block) - var(--pf-tab-height));
+    --uc-bm-show-delay: var(--uc-tabs-hide-animation-duration);
+    --uc-bm-hide-delay: var(--uc-tabs-hide-animation-delay);
   }
 
   :root[midori-horizontal-tabs="top"]:not([customizing], [chromehidden~="menubar"]) #TabsToolbar,
   :root[midori-horizontal-tabs="top"]:not([customizing], [chromehidden~="menubar"]) #navigator-toolbox:is(:hover, :focus-within, [movingtab]),
   :root[midori-horizontal-tabs="top"]:not([customizing], [chromehidden~="menubar"]):has(:is(panel, menupopup, toolbarbutton)[open], [panelopen], :is(panel, menupopup):popover-open) #navigator-toolbox,
   :root[midori-horizontal-tabs="top"]:not([customizing], [chromehidden~="menubar"]) #mainPopupSet:has(> #tab-group-editor > [panelopen], > #tabgroup-preview-panel[panelopen]) ~ #navigator-toolbox {
-    margin-bottom: calc(0px - 2 * var(--pf-navbar-padding-block) - var(--tab-min-height));
+    margin-bottom: var(--uc-tabs-hide-offset);
   }
 
   :root[midori-horizontal-tabs="top"] #navigator-toolbox {
@@ -636,7 +648,8 @@
       margin-bottom var(--uc-tabs-hide-animation-duration) ease-out var(--uc-tabs-hide-animation-delay) !important;
   }
 
-  :root[midori-horizontal-tabs="top"] #navigator-toolbox[movingtab],
+  :root[midori-horizontal-tabs="top"] #navigator-toolbox:is(:hover, :focus-within, [movingtab]),
+  :root[midori-horizontal-tabs="top"]:has(:is(panel, menupopup, toolbarbutton)[open], [panelopen], :is(panel, menupopup):popover-open) #navigator-toolbox,
   :root[midori-horizontal-tabs="top"] #mainPopupSet:has(> #tab-group-editor > [panelopen], > #tabgroup-preview-panel[panelopen]) ~ #navigator-toolbox {
     transition-delay: 0s !important;
   }
@@ -646,7 +659,7 @@
   :root[midori-horizontal-tabs="top"]:has(:is(panel, menupopup, toolbarbutton)[open], [panelopen], :is(panel, menupopup):popover-open) #navigator-toolbox > #TabsToolbar {
     visibility: visible;
     margin-bottom: 0;
-    transition-delay: var(--pf-motion-fast), 0ms !important;
+    transition-delay: 0s !important;
   }
 
   :root[midori-horizontal-tabs="top"] #tabbrowser-tabs:not([secondarytext-unsupported]) .tab-label-container {
@@ -663,7 +676,7 @@
 
   @media -moz-pref("midori.modblur.tabs.showWhileInactive") {
     :root[midori-horizontal-tabs="top"] #navigator-toolbox:-moz-window-inactive {
-      margin-bottom: calc(0px - 2 * var(--pf-navbar-padding-block) - var(--tab-min-height));
+      margin-bottom: var(--uc-tabs-hide-offset);
     }
 
     :root[midori-horizontal-tabs="top"] #navigator-toolbox:-moz-window-inactive > #TabsToolbar {
@@ -729,6 +742,7 @@
 @media -moz-pref("midori.modblur.search.focusOutline") {
   #urlbar:not([open]) .urlbar-background,
   #urlbar:not([open]) #urlbar-background,
+  #search-container .urlbar:not([open]) > .urlbar-background,
   #searchbar {
     border: 1px solid color-mix(in srgb, var(--pf-text-color), transparent 88%) !important;
     outline: none !important;
@@ -741,18 +755,26 @@
 
   #urlbar:not([focused]):hover .urlbar-background,
   #urlbar:not([focused]):hover #urlbar-background,
+  #search-container .urlbar:not([focused]):hover > .urlbar-background,
   #searchbar:hover {
     border-color: color-mix(in srgb, var(--pf-text-color), transparent 78%) !important;
   }
 
-  #urlbar[focused]:not([open]) .urlbar-background,
-  #urlbar[focused]:not([open]) #urlbar-background,
+  #urlbar[focused]:not([open], [suppress-focus-border]) .urlbar-background,
+  #urlbar[focused]:not([open], [suppress-focus-border]) #urlbar-background,
+  #search-container .urlbar[focused]:not([open], [suppress-focus-border]) > .urlbar-background,
   #searchbar:focus-within {
     border-color: color-mix(in srgb, var(--pf-accent-color) 62%, var(--pf-border-color)) !important;
     outline: none !important;
     box-shadow:
       0 0 0 3px color-mix(in srgb, var(--pf-accent-color) 18%, transparent),
       inset 0 1px 0 color-mix(in srgb, white 10%, transparent) !important;
+  }
+
+  #urlbar[popover-open][focused]:not([suppress-focus-border]) > .urlbar-input-container,
+  #search-container .urlbar[popover-open][focused]:not([suppress-focus-border]) > .urlbar-input-container {
+    outline: 2px solid var(--focus-outline-color) !important;
+    outline-offset: -2px !important;
   }
 }
 

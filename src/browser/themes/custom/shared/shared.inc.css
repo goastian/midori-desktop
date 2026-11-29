@@ -375,6 +375,13 @@
   background-color: var(--tabpanel-background-color, var(--pf-browser-bgcolor)) !important;
 }
 
+@media not (forced-colors: active) {
+  #tabbrowser-tabbox .browserContainer {
+    border-inline-start: 0 !important;
+    border-block-start: 0 !important;
+  }
+}
+
 #navigator-toolbox {
   border-bottom: 0 !important;
   background-color: var(--pf-sidebar-bgcolor) !important;
@@ -1214,6 +1221,16 @@ toolbar .toolbarbutton-1:not([disabled]):active {
 
 :root[midori-horizontal-tabs] #tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper .tab-content {
   padding-inline: var(--space-small) !important;
+}
+
+@media not (forced-colors: active) {
+  #tabbrowser-tabs tab-split-view-wrapper:not([hasactivetab]) .tabbrowser-tab:last-child > .tab-stack {
+    border-inline-start: 0 !important;
+  }
+
+  #tabbrowser-tabs[orient="vertical"] tab-split-view-wrapper:not([hasactivetab]) .tabbrowser-tab:first-child > .tab-stack {
+    border-block-end: 0 !important;
+  }
 }
 
 #tabbrowser-tabs[orient="vertical"] {
