@@ -4,18 +4,98 @@ Midori's Blur modules are a selective adaptation of
 [Firefox-Mod-Blur](https://github.com/datguypiko/Firefox-Mod-Blur), not a
 verbatim import.
 
-- Audited snapshot: [`c34ddbaac4f16e2b9bcbaaf0ebfe146e20fc5492`](https://github.com/datguypiko/Firefox-Mod-Blur/commit/c34ddbaac4f16e2b9bcbaaf0ebfe146e20fc5492)
-- Snapshot date: 2026-10-27
-- Compatibility audit date: 2026-10-30
-- Upstream target stated by the commit: Firefox 159
-- Midori source target during this audit: Firefox 159
-- Previous reference: `8860f7d38cf6ea1f0eea58bee521cfd5cf897c27` (Firefox 152)
+- Audited snapshot: [`5eb3116f9c72941580dde5e7e1c6cd2a1f922727`](https://github.com/datguypiko/Firefox-Mod-Blur/commit/5eb3116f9c72941580dde5e7e1c6cd2a1f922727)
+- Snapshot date: 2026-11-25
+- Compatibility audit date: 2026-11-29
+- Upstream documented test target: Firefox 159.0.1
+- Midori source target during this audit: Firefox 161.0
+- Previous reference: [`c34ddbaac4f16e2b9bcbaaf0ebfe146e20fc5492`](https://github.com/datguypiko/Firefox-Mod-Blur/commit/c34ddbaac4f16e2b9bcbaaf0ebfe146e20fc5492) (Firefox 159)
+- Earlier reference: `8860f7d38cf6ea1f0eea58bee521cfd5cf897c27` (Firefox 152)
 
-The selected commit changes only `userChrome.css`. The cumulative comparison
-from the previous reference contains 26 commits; it also changes upstream
-New Tab styles, optional bookmark/window-control modules, and icon assets.
-This audit updates compatibility with the selected commit, without claiming
-that every new upstream visual feature is implemented in Midori.
+The [cumulative comparison](https://github.com/datguypiko/Firefox-Mod-Blur/compare/c34ddbaac4f16e2b9bcbaaf0ebfe146e20fc5492...5eb3116f9c72941580dde5e7e1c6cd2a1f922727)
+contains 25 commits and changes 20 files. This remains a selective adaptation;
+updating the reference does not imply that every upstream optional mod is
+implemented in Midori.
+
+## November 2026 readoption
+
+| Upstream change | Midori adaptation |
+| --- | --- |
+| Main-menu and Sync identity selectors | Blur account text in signed-in, login-failed, and unverified states, including the current `PanelUI-fxa` email labels. Keep sign-in actions and status indicators readable. Reveal text on pointer hover or keyboard focus within its owning control. Retain the older explicit email selectors. |
+| Identity privacy in Midori Sync | Apply the existing `midori.modblur.privacy.blurIdentity` preference to Midori's account identity and signed-in greeting. Reveal both when the Sync header is hovered or contains keyboard focus. |
+| Main-menu tab-groups icon | Add `chrome://browser/skin/tabs.svg` to the native `#appMenu-tab-groups-button` under the existing main-menu-icons preference. |
+| Shared tab/bookmark auto-hide timing | Use the same motion duration and hide delay when both existing options are enabled. Reveal tabs immediately, then reveal bookmarks after the tab entrance duration. Derive the collapse distance from Midori's tab-height and padding tokens, since native tab metrics are overridden inside `#tabbrowser-tabs`. |
+| Bookmark popout interaction | Preserve the existing absolute overlay, touch padding, focus, and drag handling; also keep it open for a bookmark's open descendant menu. The separate push-content variant is not exposed by Midori. |
+| Private/Nova bookmark colors | Already mapped through Midori's adaptive `--pf-sidebar-bgcolor` and `--pf-text-color`, including lightweight themes. Preserve those tokens and the explicit transparent-bookmarks option. |
+| Search focus outlines | Extend the existing focus-outline option to the secondary `.urlbar` and focused popover input containers. Honor `suppress-focus-border`. Keep native focus feedback when the option is off. |
+| Search text alignment | Already targets `#urlbar-input` with logical start/center alignment. No selector migration is required. |
+| Borderless/transparent search and hover-only dots | These standalone variants have no corresponding Midori option. Preserve native popover surfaces and Midori's existing action-button behavior. |
+| Split-view tab separator ancestry | Target the actual child `.tab-stack` for inactive split-view tabs, in horizontal and vertical layouts. Preserve native separators in forced colors. |
+| Content-area edge lines | Remove the decorative block-start and inline-start borders on browser containers. Preserve the split-view resize control, focus outlines, shadows, and forced-colors borders. |
+| Standalone tab separators | Midori does not install this optional stylesheet, so the upstream direct-child selector change has no local consumer. |
+| Account-label replacement | Midori has no replacement-label option. Keep account text and localization intact while updating the existing blur behavior. |
+| Private-page Spill rendering | The upstream fix targets `about:privatebrowsing`; Midori's Spill rules target browser chrome and its bundled extension New Tab. No overlapping private-page image rules are installed. |
+| New Tab cleanup, README, and installation instructions | The remaining New Tab changes are formatting. Keep Midori's scoped extension stylesheet, namespaced preferences, and preference migrations. |
+
+Source review used the upstream comparison, the current Firefox selectors, and
+Midori's theme and Sync implementations.
+
+## Validation on 2026-11-29
+
+Rebuilt the UI resources with `python3.11 ./mach build faster` from `engine/`.
+The build completed, and the packaged `browser-shared.css` contains the updated
+rules. A disposable headless Linux profile running Gecko 161.0 passed 137
+computed-style assertions across Nova/Proton and Jade/Midnight combinations.
+
+The harness opens the actual application menu, then checks account, secondary
+search-bar, split-tab, and bookmark-menu fixtures in the real browser chrome
+document using its packaged author styles. It verifies identity-only blur,
+keyboard reveal, signed-out labels, preference disabling, popover focus,
+suppressed-focus behavior, split-tab borders, shared auto-hide timing, reduced
+motion, and bookmark visibility while descendant menus are open. Native browser
+container borders are also checked. The initial tab-groups icon check uses a
+fixture; the follow-up below also confirms the native button after waiting for
+the lazily populated application menu's `popupshown` event.
+No upstream stylesheet is injected and no personal profile is opened.
+
+The existing `tests/theme-adaptive-popups.test.mjs` and
+`tests/midori-service-lifecycle.test.mjs` also pass. `git diff --check` is clean.
+Native Windows/macOS rendering, pointer animation appearance, and forced-colors
+rendering were not exercised in this Linux headless run.
+
+Local reproducible evidence is in `artifacts/modblur-5eb3116f/`:
+`check-integration.py`, `check-integration.js`, `build-faster.log`,
+`integration.log`, and `integration-results.json`. The older validation below
+applies only to the previous snapshot.
+
+## Menu and grouping follow-up on 2026-11-29
+
+The main menu's native enter, exit, and fade durations are zeroed on
+`#appMenu-popup`. This removes the translucent opening/closing phase visible in
+the reported screencast while preserving subview navigation and other panels'
+motion settings.
+
+Tab backgrounds inherit Gecko's drag-group color again, and ordinary hover no
+longer overrides a grouping destination. Group labels use the native group
+palette and expanded/collapsed treatments instead of Midori's nearly transparent
+fill and generic text color. Nova labels adjust their background by four percent
+toward black in light mode or white in dark mode to retain readable contrast.
+
+After rebuilding the UI, a separate headless Gecko 161.0 run passed 312 checks
+across Nova/Proton and Jade/Midnight. It creates real blue, red, and green tab
+groups, checks expanded/collapsed label contrast and group lines, and simulates
+the native drag-target and hover states. The minimum measured expanded-label
+contrast is 4.75:1. The native main menu is opened and closed 48 times with panel
+blur on/off and calm/expressive/off motion; opacity samples have no intermediate
+fade values, and opening/closing transition durations are zero. The native
+tab-groups menu button is present after `popupshown`.
+
+The previous 137 integration checks and both existing unit-test files still
+pass. Evidence and the reproducible harness are in
+`artifacts/modblur-menu-groups/`: `before.json`, `check-integration.py`,
+`check-integration.js`, `build-faster.log`, `integration-results.json`,
+`integration.log`, and `previous-integration.log`. The screencast's exact desktop
+compositor and physical pointer drag were not replayed by this headless run.
 
 ## Firefox 159 compatibility decisions
 
@@ -35,7 +115,10 @@ that every new upstream visual feature is implemented in Midori.
 The changed rules are shared across Linux, Windows, and macOS. Native Windows
 and macOS rendering still requires validation on those operating systems.
 
-## Validation on 2026-10-30
+## Previous snapshot validation on 2026-10-30
+
+This historical validation applies to `c34ddbaac4f16e2b9bcbaaf0ebfe146e20fc5492`
+on Firefox 159, not the November readoption on Firefox 161.
 
 Rebuilt the browser UI resources with `python3.11 ./mach build faster` from
 `engine/`, then exercised the packaged styles in the local Midori binary with

@@ -1257,14 +1257,13 @@ toolbar .toolbarbutton-1:not([disabled]):active {
   --tab-background-color-selected: var(--pf-tab-selected-bgcolor);
   --tab-selected-shadow: var(--pf-tab-selected-shadow);
   --focus-outline-color: color-mix(in srgb, var(--pf-accent-color), transparent 28%);
-  --dragover-tab-group-color: transparent;
 }
 
 .tab-background:not([selected], [multiselected]) {
   transition: background-color var(--pf-ts-15), transform var(--pf-ts-15) !important;
 }
 
-.tabbrowser-tab:hover .tab-background:not([selected]) {
+.tabbrowser-tab:hover .tab-background:not([selected], [dragover-groupTarget]) {
   background-color: var(--pf-toolbar-bgcolor-hover) !important;
 }
 
@@ -1308,17 +1307,17 @@ toolbar .toolbarbutton-1:not([disabled]):active {
 
 tab-group .tab-group-label {
   border-radius: var(--pf-border-radius-hl) !important;
-  color: var(--pf-text-color) !important;
+}
+
+@media -moz-pref("browser.nova.enabled") {
+  tab-group .tab-group-label {
+    --tab-group-background-color: color-mix(in srgb, var(--tab-group-color) 96%, light-dark(black, white));
+  }
 }
 
 #tabbrowser-tabs[orient="vertical"] .tab-group-label-hover-highlight:hover,
 #tabbrowser-tabs[orient="horizontal"] .tab-group-label-hover-highlight:hover {
   background-color: var(--pf-toolbar-bgcolor-hover) !important;
-}
-
-#tabbrowser-tabs[orient="horizontal"] .tab-group-label {
-  background-color: color-mix(in srgb, var(--tab-group-color), transparent 87%) !important;
-  color: light-dark(var(--tab-group-color), var(--tab-group-color-invert)) !important;
 }
 
 /* ------------------------------------------------------------------
@@ -1510,6 +1509,12 @@ panel[type="arrow"] {
   --panel-border-color: var(--pf-border-color) !important;
   --panel-shadow-margin: 0 !important;
   color: var(--pf-text-color) !important;
+}
+
+#appMenu-popup {
+  --panel-motion-duration-enter: 0ms;
+  --panel-motion-duration-exit: 0ms;
+  --panel-motion-duration-fade: 0ms;
 }
 
 .panel-arrowbox {
