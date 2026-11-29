@@ -22,9 +22,9 @@
     "midorivpn-extension": {
       "id": "midorivpn@astian.org",
       "repo": "goastian/midorivpn-extension",
-      "version": "v1.0.20",
+      "version": "v2.0.0",
       "platform": "github",
-      "fileGlob": "midorivpn-extension-1.0.20.zip"
+      "fileGlob": "midorivpn-extension-2.0.0.zip"
     }
   },
   "brands": {
