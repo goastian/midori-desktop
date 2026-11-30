@@ -49,6 +49,14 @@ add_task(async function test_native_popup_server_configuration() {
   await TestUtils.waitForCondition(() => !MidoriSyncService.account.snapshot.busy &&
     MidoriSyncService.account.snapshot.status !== "unknown", "Local account inspection finishes without unlocking the keyring");
   const status = panel.querySelector(".midori-sync-message");
+  await document.l10n.translateFragment(panel);
+  const avatarStyle = getComputedStyle(panel.querySelector(".midori-sync-avatar"));
+  ok(avatarStyle.backgroundImage.includes("sync.svg"), "Signed-out accounts show the Sync symbol");
+  ok(avatarStyle.getPropertyValue("-moz-context-properties").includes("fill"),
+    "The Sync arrows receive a visible context color");
+  isnot(avatarStyle.fill, "none", "The Sync symbol cannot become an empty colored tile");
+  ok(BrowserTestUtils.isVisible(panel.querySelector(".midori-sync-features")),
+    "Signed-out accounts can see which browser data Sync supports");
   ok(!document.getElementById("midori-sync-pair-form"), "The popup never shows a pairing code form");
   is(status.getAttribute("data-l10n-id"),
     MidoriSyncService.connection.snapshot.capabilities ?
@@ -111,6 +119,8 @@ add_task(async function signed_in_popup_distinguishes_account_from_sync_progress
     const summary = document.getElementById("midori-sync-row-state");
     await document.l10n.translateFragment(state.panel);
     ok(BrowserTestUtils.isVisible(identity), "The popup identifies the signed-in account");
+    ok(BrowserTestUtils.isHidden(state.panel.querySelector(".midori-sync-features")),
+      "A connected account shows its current status instead of the introduction");
     is(identity.textContent, "Signed in as sync@example.invalid", "The account address is visible");
     ok(BrowserTestUtils.isHidden(document.getElementById("midori-sync-connect-oidc")), "Sign in is hidden for a connected account");
     is(summary.dataset.summary, "synced", "A completed pass is reported accurately");
@@ -159,6 +169,7 @@ add_task(async function private_windows_do_not_expose_account_controls() {
     ok(BrowserTestUtils.isHidden(panel.querySelector(".midori-sync-rows")), "Account controls are hidden in private windows");
     ok(!privateWindow.document.getElementById("midori-sync-keys"), "Private windows never construct recovery controls");
     ok(BrowserTestUtils.isHidden(panel.querySelector(".midori-sync-actions")), "Private windows do not configure the profile account");
+    ok(BrowserTestUtils.isHidden(panel.querySelector(".midori-sync-features")), "Private windows hide the sign-in introduction");
     ok(panel.querySelector('[data-l10n-id="midori-sync-private-window"]'), "The popup explains how to manage the account");
   } finally {
     await BrowserTestUtils.closeWindow(privateWindow);

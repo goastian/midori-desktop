@@ -122,18 +122,32 @@ export const MidoriSyncPanel = {
     avatar.setAttribute("aria-hidden", "true");
     const title = html(doc, "h2", "midori-sync-title");
     title.id = "midori-sync-heading";
+    const headerText = html(doc, "div");
+    headerText.className = "midori-sync-header-text";
+    const subtitle = html(doc, "p", "midori-sync-panel-subtitle");
+    subtitle.className = "midori-sync-subtitle";
     const identity = html(doc, "p");
     identity.id = "midori-sync-account-identity";
     identity.className = "midori-sync-identity";
     const disconnect = button(doc, "midori-sync-sign-out", () => accountAction(account => account.disconnect()));
     disconnect.id = "midori-sync-sign-out";
     disconnect.className = "midori-sync-disconnect";
-    header.append(avatar, title, identity, disconnect);
+    headerText.append(title, subtitle, identity);
+    header.append(avatar, headerText, disconnect);
 
     const status = html(doc, "p");
     status.className = "midori-sync-message";
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
+
+    const features = html(doc, "ul", "midori-sync-panel-features");
+    features.className = "midori-sync-features";
+    for (const collection of ["bookmarks", "passwords", "tabs"]) {
+      const feature = html(doc, "li");
+      feature.dataset.collection = collection;
+      feature.append(html(doc, "span", `midori-sync-collection-${collection}`));
+      features.append(feature);
+    }
 
     const list = html(doc, "ul");
     list.className = "midori-sync-rows";
@@ -146,6 +160,7 @@ export const MidoriSyncPanel = {
     syncButton.className = "midori-sync-row";
     const syncIcon = html(doc, "span");
     syncIcon.className = "midori-sync-row-icon";
+    syncIcon.setAttribute("aria-hidden", "true");
     const syncText = html(doc, "span");
     syncText.className = "midori-sync-row-text";
     const syncName = html(doc, "strong", "midori-sync-row-title");
@@ -196,8 +211,10 @@ export const MidoriSyncPanel = {
       });
     });
     connectOidc.id = "midori-sync-connect-oidc";
+    connectOidc.className = "midori-sync-primary";
     const unlock = button(doc, "midori-sync-account-unlock", () => accountAction(account =>
       account.snapshot.status === "renewal-required" ? account.renew() : account.unlock()));
+    unlock.className = "midori-sync-primary";
     const settings = button(doc, "midori-sync-open-settings-link", () => {
       this.openSettings(win);
       panel.hidePopup();
@@ -229,7 +246,7 @@ export const MidoriSyncPanel = {
       }
     };
     const enrollment = privateWindow ? null : lazy.createSyncEnrollmentPanel(doc, lazy.MidoriSyncService);
-    body.append(header, status, ...(enrollment ? [enrollment.section] : []), list, actions);
+    body.append(header, status, features, ...(enrollment ? [enrollment.section] : []), list, actions);
     view.appendChild(body);
     multiview.appendChild(view);
     panel.appendChild(multiview);
@@ -242,7 +259,7 @@ export const MidoriSyncPanel = {
       refresh() {
         enrollment?.refresh();
         if (privateWindow) {
-          header.hidden = list.hidden = actions.hidden = true;
+          header.hidden = features.hidden = list.hidden = actions.hidden = true;
           setL10n(doc.l10n, status, "midori-sync-private-window");
           return;
         }
@@ -262,6 +279,7 @@ export const MidoriSyncPanel = {
         }
         const accountError = actionError?.code ?? account.error;
         const summary = syncSummary(lazy.MidoriSyncService);
+        body.dataset.summary = summary;
         const signedOut = account.status === "signed-out";
         const accountBusy = account.interactionBusy ?? account.busy;
         const disabled = accountBusy || connection.checking || account.status === "unknown";
@@ -279,6 +297,10 @@ export const MidoriSyncPanel = {
           identity.textContent = "";
         }
         header.classList.toggle("signed-out", signedOut);
+        subtitle.hidden = !signedOut;
+        features.hidden = !signedOut;
+        status.dataset.tone = accountError || !disabled && (signedOut && !oidcAvailable ||
+          ["locked", "reconnect"].includes(summary)) ? "attention" : "normal";
         disconnect.hidden = signedOut || account.status === "unknown";
         disconnect.disabled = disabled;
         list.hidden = signedOut || account.status === "unknown";
