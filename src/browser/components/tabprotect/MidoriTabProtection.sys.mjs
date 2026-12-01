@@ -258,23 +258,32 @@ function createHTMLElement(doc, tagName, className = "", text = "") {
 }
 
 function createLockIcon(doc) {
-  const container = createHTMLElement(doc, "div", "midori-tabprotect-icon");
-  container.setAttribute("aria-hidden", "true");
-  const svg = doc.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  const body = doc.createElementNS(SVG_NS, "rect");
-  body.setAttribute("x", "5");
-  body.setAttribute("y", "10");
-  body.setAttribute("width", "14");
-  body.setAttribute("height", "11");
-  body.setAttribute("rx", "3");
-  const shackle = doc.createElementNS(SVG_NS, "path");
-  shackle.setAttribute("d", "M8 10V7a4 4 0 0 1 8 0v3");
-  const keyhole = doc.createElementNS(SVG_NS, "path");
-  keyhole.setAttribute("d", "M12 14.5v2.5");
-  svg.append(body, shackle, keyhole);
-  container.append(svg);
-  return container;
+  const mark = createHTMLElement(doc, "div", "midori-tabprotect-mark");
+  mark.setAttribute("aria-hidden", "true");
+  const brand = createHTMLElement(doc, "img", "midori-tabprotect-brand");
+  brand.src = "chrome://branding/content/about-logo.svg";
+  brand.alt = "";
+  brand.width = 56;
+  brand.height = 56;
+  brand.draggable = false;
+  const lock = doc.createElementNS(SVG_NS, "svg");
+  lock.setAttribute("class", "midori-tabprotect-lock");
+  lock.setAttribute("viewBox", "0 0 40 48");
+  for (const [tag, attributes] of [
+    ["rect", { x: 6, y: 20, width: 28, height: 23, rx: 4 }],
+    ["path", { d: "M11 20V13a9 9 0 0 1 18 0v7" }],
+    ["path", { d: "M20 29v5" }],
+  ]) {
+    const part = doc.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attributes)) {
+      part.setAttribute(name, value);
+    }
+    lock.append(part);
+  }
+  const badge = createHTMLElement(doc, "span", "midori-tabprotect-badge");
+  badge.append(lock);
+  mark.append(brand, badge);
+  return mark;
 }
 
 export const MidoriTabProtection = {
@@ -841,18 +850,20 @@ export const MidoriTabProtection = {
     overlay.setAttribute("aria-modal", "true");
 
     const card = createHTMLElement(doc, "section", "midori-tabprotect-card");
-    const eyebrow = createHTMLElement(
+    const content = createHTMLElement(doc, "div", "midori-tabprotect-content");
+    const product = createHTMLElement(
       doc,
       "p",
-      "midori-tabprotect-eyebrow",
-      "Midori Protect Tab"
+      "midori-tabprotect-product",
+      "Midori Tab Protect"
     );
     const title = createHTMLElement(
       doc,
       "h1",
       "midori-tabprotect-title",
-      "This tab is locked"
+      "This tab is "
     );
+    title.append(createHTMLElement(doc, "strong", "", "locked."));
     const titleId = `midori-tabprotect-title-${Services.uuid.generateUUID()}`;
     title.id = titleId;
     overlay.setAttribute("aria-labelledby", titleId);
@@ -860,14 +871,22 @@ export const MidoriTabProtection = {
       doc,
       "p",
       "midori-tabprotect-description",
-      "Its contents and address stay hidden until you verify your password."
+      "The page and its address are hidden. Enter your password to continue."
     );
     const form = createHTMLElement(doc, "form", "midori-tabprotect-form");
+    const label = createHTMLElement(
+      doc,
+      "label",
+      "midori-tabprotect-label",
+      "Password"
+    );
     const input = createHTMLElement(doc, "input", "midori-tabprotect-password");
+    input.id = `${titleId}-password`;
+    label.htmlFor = input.id;
     input.type = "password";
-    input.placeholder = "Enter your password";
     input.autocomplete = "current-password";
-    input.setAttribute("aria-label", "Tab password");
+    input.setAttribute("aria-required", "true");
+    input.setAttribute("aria-describedby", `${titleId}-status`);
     const submit = createHTMLElement(
       doc,
       "button",
@@ -876,23 +895,26 @@ export const MidoriTabProtection = {
     );
     submit.type = "submit";
     const status = createHTMLElement(doc, "p", "midori-tabprotect-status");
+    status.id = `${titleId}-status`;
     status.setAttribute("aria-live", "polite");
+    status.setAttribute("aria-atomic", "true");
     const reset = createHTMLElement(
       doc,
       "button",
       "midori-tabprotect-reset",
-      "Forgot password? Reset in Midori Center"
+      "Forgot your password?"
     );
     reset.type = "button";
     const assurance = createHTMLElement(
       doc,
       "p",
       "midori-tabprotect-assurance",
-      "Password verification stays on this device."
+      "Your password is verified on this device."
     );
 
-    form.append(input, submit, status, reset);
-    card.append(createLockIcon(doc), eyebrow, title, description, form, assurance);
+    form.append(label, input, submit, status);
+    content.append(product, title, description, form, reset, assurance);
+    card.append(createLockIcon(doc), content);
     overlay.append(card);
     browserStack.append(overlay);
 
@@ -914,6 +936,7 @@ export const MidoriTabProtection = {
     input.addEventListener("input", () => {
       status.textContent = "";
       status.removeAttribute("data-error");
+      input.removeAttribute("aria-invalid");
     });
     state.overlays.set(tab, record);
     return record;
@@ -1046,6 +1069,7 @@ export const MidoriTabProtection = {
       if (record) {
         record.overlay.hidden = false;
         record.input.value = "";
+        record.input.removeAttribute("aria-invalid");
         record.status.textContent = "";
         record.status.removeAttribute("data-error");
         if (focus) {
@@ -1066,6 +1090,7 @@ export const MidoriTabProtection = {
     if (record) {
       record.overlay.hidden = true;
       record.input.value = "";
+      record.input.removeAttribute("aria-invalid");
       record.status.textContent = "";
       record.status.removeAttribute("data-error");
     }
@@ -1221,6 +1246,7 @@ export const MidoriTabProtection = {
     if (!record.input.value) {
       record.status.textContent = "Enter your password to continue.";
       record.status.setAttribute("data-error", "true");
+      record.input.setAttribute("aria-invalid", "true");
       record.input.focus();
       return;
     }
@@ -1230,6 +1256,7 @@ export const MidoriTabProtection = {
     record.submit.textContent = "Verifying…";
     record.status.textContent = "Verifying password…";
     record.status.removeAttribute("data-error");
+    record.input.removeAttribute("aria-invalid");
     try {
       if (await this._passwordMatchesTab(tab, record.input.value)) {
         this._credentialAttempts.delete(passwordHash);
@@ -1239,6 +1266,7 @@ export const MidoriTabProtection = {
       record.input.value = "";
       record.status.textContent = this._recordFailedAttempt(attemptState);
       record.status.setAttribute("data-error", "true");
+      record.input.setAttribute("aria-invalid", "true");
       record.input.focus();
     } catch (error) {
       record.input.value = "";

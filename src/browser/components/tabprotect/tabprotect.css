@@ -3,193 +3,305 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 @-moz-document url("chrome://browser/content/browser.xhtml") {
-.browserStack.midori-tabprotect-stack {
-  position: relative;
-}
-
-browser[midori-tabprotect-content-hidden] {
-  visibility: hidden !important;
-}
-
-.midori-tabprotect-overlay {
-  position: absolute;
-  z-index: 20;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: var(--space-xxlarge);
-  overflow: auto;
-  color: var(--text-color);
-  background: var(--background-color-canvas);
-  font: menu;
-}
-
-.midori-tabprotect-overlay[hidden] {
-  display: none;
-}
-
-.midori-tabprotect-card {
-  width: var(--size-layout-large);
-  max-width: 100%;
-  box-sizing: border-box;
-  padding: var(--space-xxlarge);
-  border: var(--card-border);
-  border-radius: var(--card-border-radius);
-  background: var(--card-background-color);
-  box-shadow: var(--card-box-shadow);
-  text-align: center;
-}
-
-.midori-tabprotect-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-image-large);
-  height: var(--size-image-large);
-  margin-bottom: var(--space-xlarge);
-  border-radius: var(--border-radius-large);
-  color: var(--icon-color-success);
-  background: var(--background-color-success);
-}
-
-.midori-tabprotect-icon svg {
-  width: var(--icon-size-xlarge);
-  height: var(--icon-size-xlarge);
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.8;
-}
-
-.midori-tabprotect-eyebrow {
-  margin: 0 0 var(--space-small);
-  color: var(--text-color-deemphasized);
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.midori-tabprotect-title {
-  margin: 0;
-  font-size: var(--font-size-heading-xlarge);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: -0.025em;
-}
-
-.midori-tabprotect-description {
-  max-width: var(--size-layout-medium);
-  margin: var(--space-medium) auto var(--space-xlarge);
-  color: var(--text-color-deemphasized);
-  font-size: var(--font-size-small);
-  line-height: 1.55;
-}
-
-.midori-tabprotect-form {
-  display: grid;
-  gap: var(--space-medium);
-}
-
-.midori-tabprotect-password {
-  width: 100%;
-  min-height: var(--size-item-xlarge);
-  box-sizing: border-box;
-  padding: 0 var(--space-large);
-  border: var(--input-text-border);
-  border-radius: var(--input-text-border-radius);
-  color: var(--input-text-color);
-  background: var(--input-text-background-color);
-  font: inherit;
-  text-align: start;
-}
-
-.midori-tabprotect-password:focus {
-  border-color: var(--focus-outline-color);
-  outline: var(--focus-outline);
-  outline-offset: var(--focus-outline-offset);
-}
-
-.midori-tabprotect-submit {
-  min-height: var(--button-min-height);
-  border: 0;
-  border-radius: var(--button-border-radius);
-  color: var(--button-text-color-primary);
-  background: var(--button-background-color-primary);
-  font: inherit;
-  font-weight: var(--button-font-weight);
-  cursor: pointer;
-}
-
-.midori-tabprotect-submit:hover {
-  background: var(--button-background-color-primary-hover);
-}
-
-.midori-tabprotect-submit:disabled {
-  opacity: var(--button-opacity-disabled);
-  cursor: wait;
-}
-
-.midori-tabprotect-status {
-  min-height: var(--size-item-small);
-  margin: var(--space-xxsmall) 0 0;
-  color: var(--text-color-deemphasized);
-  font-size: var(--font-size-small);
-}
-
-.midori-tabprotect-status[data-error="true"] {
-  color: var(--text-color-error);
-}
-
-.midori-tabprotect-reset {
-  margin-top: var(--space-xsmall);
-  border: 0;
-  color: var(--link-color);
-  background: var(--button-background-color-ghost);
-  font: inherit;
-  font-size: var(--font-size-small);
-  cursor: pointer;
-}
-
-.midori-tabprotect-reset:hover {
-  text-decoration: underline;
-}
-
-.midori-tabprotect-assurance {
-  margin: var(--space-xlarge) 0 0;
-  padding-top: var(--space-large);
-  border-top: var(--border-width) solid var(--border-color-deemphasized);
-  color: var(--text-color-deemphasized);
-  font-size: var(--font-size-small);
-}
-
-.tabbrowser-tab[midori-tabprotect-locked] .tab-icon-image {
-  visibility: hidden;
-}
-
-:root[midori-tabprotect-active] #urlbar-input {
-  caret-color: transparent !important;
-  pointer-events: none;
-  user-select: none;
-}
-
-#tab-preview-panel[midori-tabprotect-locked] .tab-preview-thumbnail-container > *,
-#tab-preview-panel[midori-tabprotect-locked] .tab-preview-uri {
-  visibility: hidden;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .midori-tabprotect-card {
-    animation: midori-tabprotect-enter 160ms ease-out;
+  .browserStack.midori-tabprotect-stack {
+    position: relative;
   }
 
-  @keyframes midori-tabprotect-enter {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
+  browser[midori-tabprotect-content-hidden] {
+    visibility: hidden !important;
+  }
+
+  .midori-tabprotect-overlay {
+    --tabprotect-canvas: light-dark(#ffffff, #16221a);
+    --tabprotect-text: light-dark(oklch(24% 0.018 165), #f0f9f3);
+    --tabprotect-secondary: light-dark(oklch(43% 0.012 165), #b7c9bb);
+    --tabprotect-primary: light-dark(oklch(24% 0.045 165), #2a6f52);
+    --tabprotect-primary-hover: light-dark(oklch(34% 0.065 165), #348462);
+    --tabprotect-on-primary: #ffffff;
+    --tabprotect-input: light-dark(#edf3ef, #24372b);
+    --tabprotect-input-focus: light-dark(#e3eee7, #2c4133);
+    --tabprotect-input-error: light-dark(#fbeeed, #3b2b28);
+    --tabprotect-focus: light-dark(#127853, #8ee8bc);
+    --tabprotect-link: light-dark(oklch(39% 0.085 166), #a8d9bd);
+    --tabprotect-atmosphere: light-dark(rgb(62 182 128 / 0.1), rgb(62 182 128 / 0.04));
+    --tabprotect-error: light-dark(#a12f2f, #ffb4ab);
+    position: absolute;
+    z-index: 20;
+    inset: 0;
+    display: flex;
+    box-sizing: border-box;
+    padding: 40px 24px;
+    overflow: auto;
+    color: var(--tabprotect-text);
+    background: radial-gradient(
+      ellipse at 50% 0%,
+      var(--tabprotect-atmosphere),
+      transparent 65%
+    ) var(--tabprotect-canvas);
+    font-family: "Segoe UI", Selawik, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .midori-tabprotect-overlay[hidden] {
+    display: none;
+  }
+
+  .midori-tabprotect-card {
+    inline-size: 384px;
+    max-inline-size: 100%;
+    margin: auto;
+    padding-block: 16px;
+    text-align: center;
+  }
+
+  .midori-tabprotect-mark {
+    position: relative;
+    inline-size: 56px;
+    block-size: 56px;
+    margin: 0 auto 24px;
+  }
+
+  .midori-tabprotect-brand {
+    display: block;
+    inline-size: 56px;
+    block-size: 56px;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .midori-tabprotect-badge {
+    position: absolute;
+    inset-inline-end: -10px;
+    inset-block-end: -6px;
+    display: grid;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+    border: 3px solid var(--tabprotect-canvas);
+    border-radius: 50%;
+    background: var(--tabprotect-canvas);
+  }
+
+  .midori-tabprotect-lock {
+    display: block;
+    inline-size: 20px;
+    block-size: 24px;
+    fill: none;
+    stroke: var(--tabprotect-text);
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .midori-tabprotect-product {
+    margin: 0 0 12px;
+    color: var(--tabprotect-link);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .midori-tabprotect-title {
+    margin: 0;
+    font-size: clamp(30px, 3vw, 36px);
+    font-weight: 300;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .midori-tabprotect-title strong {
+    font-weight: 600;
+  }
+
+  .midori-tabprotect-description {
+    margin: 16px 0 32px;
+    color: var(--tabprotect-secondary);
+    text-wrap: pretty;
+  }
+
+  .midori-tabprotect-form {
+    display: grid;
+    gap: 12px;
+    text-align: start;
+  }
+
+  .midori-tabprotect-label {
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .midori-tabprotect-password {
+    appearance: none;
+    inline-size: 100%;
+    min-block-size: 48px;
+    box-sizing: border-box;
+    margin: -4px 0 0;
+    padding: 12px 16px;
+    border: 0;
+    border-radius: 12px;
+    outline: none;
+    box-shadow: none;
+    color: var(--tabprotect-text);
+    background: var(--tabprotect-input);
+    font: inherit;
+    text-align: start;
+  }
+
+  .midori-tabprotect-submit:focus-visible,
+  .midori-tabprotect-reset:focus-visible {
+    outline: 2px solid var(--tabprotect-focus);
+    outline-offset: 3px;
+  }
+
+  .midori-tabprotect-password:focus {
+    border: 0;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .midori-tabprotect-password:focus-visible {
+    background: var(--tabprotect-input-focus);
+  }
+
+  .midori-tabprotect-form:has(.midori-tabprotect-password:focus-visible) .midori-tabprotect-label {
+    text-decoration: underline;
+    text-decoration-color: var(--tabprotect-focus);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .midori-tabprotect-password[aria-invalid="true"] {
+    background: var(--tabprotect-input-error);
+  }
+
+  .midori-tabprotect-submit {
+    appearance: none;
+    min-block-size: 48px;
+    box-sizing: border-box;
+    margin: 4px 0 0;
+    padding: 12px 26px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--tabprotect-on-primary);
+    background: var(--tabprotect-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .midori-tabprotect-submit:hover:enabled {
+    background: var(--tabprotect-primary-hover);
+  }
+
+  .midori-tabprotect-submit:active:enabled {
+    opacity: 0.8;
+  }
+
+  .midori-tabprotect-submit:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  .midori-tabprotect-status {
+    min-block-size: 20px;
+    margin: 0;
+    color: var(--tabprotect-secondary);
+    font-size: 13px;
+  }
+
+  .midori-tabprotect-status[data-error="true"] {
+    color: var(--tabprotect-error);
+  }
+
+  .midori-tabprotect-reset {
+    appearance: none;
+    min-block-size: 32px;
+    margin: 0;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 3px;
+    color: var(--tabprotect-link);
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .midori-tabprotect-reset:hover {
+    color: var(--tabprotect-text);
+  }
+
+  .midori-tabprotect-assurance {
+    margin: 24px 0 0;
+    padding-block-start: 20px;
+    color: var(--tabprotect-secondary);
+    font-size: 12px;
+    text-wrap: pretty;
+  }
+
+  .tabbrowser-tab[midori-tabprotect-locked] .tab-icon-image {
+    visibility: hidden;
+  }
+
+  :root[midori-tabprotect-active] #urlbar-input {
+    caret-color: transparent !important;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  #tab-preview-panel[midori-tabprotect-locked] .tab-preview-thumbnail-container > *,
+  #tab-preview-panel[midori-tabprotect-locked] .tab-preview-uri {
+    visibility: hidden;
+  }
+
+  @media (pointer: coarse) {
+    .midori-tabprotect-password,
+    .midori-tabprotect-submit,
+    .midori-tabprotect-reset {
+      min-block-size: 48px;
     }
   }
-}
+
+  @media (forced-colors: active) {
+    .midori-tabprotect-overlay {
+      --tabprotect-canvas: Canvas;
+      --tabprotect-text: CanvasText;
+      --tabprotect-secondary: CanvasText;
+      --tabprotect-primary: ButtonFace;
+      --tabprotect-primary-hover: Highlight;
+      --tabprotect-on-primary: ButtonText;
+      --tabprotect-link: LinkText;
+      --tabprotect-input: Field;
+      --tabprotect-input-focus: Field;
+      --tabprotect-input-error: Field;
+      --tabprotect-focus: Highlight;
+      --tabprotect-error: CanvasText;
+      background: Canvas;
+    }
+
+    .midori-tabprotect-submit {
+      border-color: ButtonText;
+    }
+
+    .midori-tabprotect-submit:hover:enabled {
+      color: HighlightText;
+    }
+
+    .midori-tabprotect-password:focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: 3px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .midori-tabprotect-submit,
+    .midori-tabprotect-reset {
+      transition:
+        background-color 120ms ease,
+        color 120ms ease;
+    }
+  }
 }
