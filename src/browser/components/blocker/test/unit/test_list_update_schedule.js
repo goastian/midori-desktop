@@ -1,22 +1,17 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-const {
-  LIST_DESCRIPTOR_ORIGIN_CATALOG,
-  ListCatalog,
-} = ChromeUtils.importESModule(
-  "resource:///modules/internal/ListCatalog.sys.mjs"
-);
+const { LIST_DESCRIPTOR_ORIGIN_CATALOG, ListCatalog } =
+  ChromeUtils.importESModule(
+    "resource:///modules/internal/ListCatalog.sys.mjs"
+  );
 const { ListStore } = ChromeUtils.importESModule(
   "resource:///modules/internal/ListStore.sys.mjs"
 );
-const {
-  LIST_REFRESH_INTERVAL_MS,
-  LIST_RETRY_INITIAL_MS,
-  ListUpdatesState,
-} = ChromeUtils.importESModule(
-  "resource:///modules/internal/ListUpdates.sys.mjs"
-);
+const { LIST_REFRESH_INTERVAL_MS, LIST_RETRY_INITIAL_MS, ListUpdatesState } =
+  ChromeUtils.importESModule(
+    "resource:///modules/internal/ListUpdates.sys.mjs"
+  );
 
 do_get_profile();
 
@@ -77,7 +72,10 @@ async function withListEnvironment(name, task) {
 add_task(async function test_fresh_list_is_not_downloaded() {
   const now = 1_000_000_000;
   await withListEnvironment("blocker-list-fresh", async paths => {
-    await IOUtils.writeUTF8(paths.listPath(DESCRIPTOR.filename), "||old.test^\n");
+    await IOUtils.writeUTF8(
+      paths.listPath(DESCRIPTOR.filename),
+      "||old.test^\n"
+    );
     await IOUtils.writeUTF8(
       paths.metadataPath,
       JSON.stringify({
@@ -115,7 +113,10 @@ add_task(async function test_fresh_list_is_not_downloaded() {
 add_task(async function test_manual_refresh_overrides_schedule() {
   const now = 2_000_000_000;
   await withListEnvironment("blocker-list-force", async paths => {
-    await IOUtils.writeUTF8(paths.listPath(DESCRIPTOR.filename), "||old.test^\n");
+    await IOUtils.writeUTF8(
+      paths.listPath(DESCRIPTOR.filename),
+      "||old.test^\n"
+    );
     await IOUtils.writeUTF8(
       paths.metadataPath,
       JSON.stringify({
@@ -189,6 +190,49 @@ add_task(async function test_failed_list_uses_backoff() {
       0,
       "A missing remote list should still honor its retry backoff"
     );
-    Assert.equal(retryResult.skippedCount, 1, "The early retry should be skipped");
+    Assert.equal(
+      retryResult.skippedCount,
+      1,
+      "The early retry should be skipped"
+    );
+  });
+});
+
+add_task(async function test_identical_response_keeps_the_engine_and_file() {
+  const now = 4_000_000_000;
+  const text = "||unchanged.test^\n";
+  await withListEnvironment("blocker-list-unchanged", async paths => {
+    await IOUtils.writeUTF8(paths.listPath(DESCRIPTOR.filename), text);
+    const originalWriteText = ListStore.writeText;
+    ListStore.writeText = async () => {
+      throw new Error("An unchanged list must not be rewritten");
+    };
+    try {
+      const state = new ListUpdatesState({
+        fetchImpl: async () => textResponse(text, '"confirmed"'),
+        now: () => now,
+      });
+      const result = await state.updateIfNeeded({ force: true });
+      Assert.equal(result.attemptedCount, 1);
+      Assert.equal(result.failedCount, 0);
+      Assert.equal(
+        result.anyUpdated,
+        false,
+        "Identical lists do not rebuild the engine"
+      );
+      const metadata = await ListStore.readJSON(paths.metadataPath, null);
+      Assert.equal(metadata.lists[0].etag, '"confirmed"');
+      Assert.equal(metadata.lists[0].lastFetched, now);
+      Assert.equal(
+        metadata.lists[0].nextAttempt,
+        now + LIST_REFRESH_INTERVAL_MS
+      );
+      Assert.equal(
+        await IOUtils.readUTF8(paths.listPath(DESCRIPTOR.filename)),
+        text
+      );
+    } finally {
+      ListStore.writeText = originalWriteText;
+    }
   });
 });

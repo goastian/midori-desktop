@@ -139,25 +139,36 @@ export function preprocessFilterListText(
   text,
   tokenValues = DEFAULT_PREPROCESSOR_TOKENS
 ) {
-  const source = String(text || "");
+  const source = String(text || "").replace(/\r\n/g, "\n");
   if (
     !source.includes("!#if") &&
     !source.includes("!#else") &&
     !source.includes("!#endif")
   ) {
-    return source.replace(/\r\n/g, "\n");
+    return source;
   }
   const output = [];
   const stack = [];
   let active = true;
+  let outputStart = null;
 
-  for (const line of source.split(/\r?\n/)) {
+  for (let nextLineStart = 0; nextLineStart <= source.length; ) {
+    const lineStart = nextLineStart;
+    const newline = source.indexOf("\n", lineStart);
+    const lineEnd = newline === -1 ? source.length : newline;
+    const line = source.slice(lineStart, lineEnd);
+    nextLineStart = lineEnd + 1;
     const directive = DIRECTIVE_RE.exec(line);
     if (!directive) {
-      if (active) {
-        output.push(line);
+      if (active && outputStart === null) {
+        outputStart = lineStart;
       }
       continue;
+    }
+
+    if (outputStart !== null) {
+      output.push(source.slice(outputStart, lineStart - 1));
+      outputStart = null;
     }
 
     const [, command, expression] = directive;
@@ -193,6 +204,9 @@ export function preprocessFilterListText(
     active = frame.parentActive;
   }
 
+  if (outputStart !== null) {
+    output.push(source.slice(outputStart));
+  }
   return output.join("\n");
 }
 

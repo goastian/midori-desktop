@@ -95,6 +95,25 @@ const TOPIC_HTTP_ON_EXAMINE_RESPONSE = "http-on-examine-response";
 const TOPIC_HTTP_ON_EXAMINE_CACHED_RESPONSE = "http-on-examine-cached-response";
 const TOPIC_HTTP_ON_EXAMINE_MERGED_RESPONSE = "http-on-examine-merged-response";
 const TOPIC_PREF_CHANGED = "nsPref:changed";
+const ALLOW_REQUEST_RESULT = Object.freeze({
+  exception: false,
+  important: false,
+  matched: false,
+  redirect: "",
+  rewrittenUrl: "",
+});
+const BLOCK_REQUEST_RESULT = Object.freeze({
+  ...ALLOW_REQUEST_RESULT,
+  matched: true,
+});
+const IMPORTANT_REQUEST_RESULT = Object.freeze({
+  ...BLOCK_REQUEST_RESULT,
+  important: true,
+});
+const EXCEPTED_REQUEST_RESULT = Object.freeze({
+  ...ALLOW_REQUEST_RESULT,
+  exception: true,
+});
 
 const BLOCKED_PAGE_URL = "about:contentblocked";
 const INIT_RETRY_DELAY_MS = 30 * 1000;
@@ -3230,6 +3249,10 @@ export const MidoriBlockerService = {
   },
 
   _normalizeCheckResult(rawResult) {
+    if (!rawResult || typeof rawResult !== "object") {
+      return ALLOW_REQUEST_RESULT;
+    }
+
     const normalized = {
       exception: false,
       important: false,
@@ -3237,10 +3260,6 @@ export const MidoriBlockerService = {
       redirect: "",
       rewrittenUrl: "",
     };
-
-    if (!rawResult || typeof rawResult !== "object") {
-      return normalized;
-    }
 
     normalized.matched = !!rawResult.matched;
     normalized.important = !!rawResult.important;
@@ -3260,16 +3279,13 @@ export const MidoriBlockerService = {
   _parseFastCheckResult(rawResult) {
     switch (rawResult) {
       case "":
-        return this._normalizeCheckResult(null);
+        return ALLOW_REQUEST_RESULT;
       case "B":
-        return this._normalizeCheckResult({ matched: true });
+        return BLOCK_REQUEST_RESULT;
       case "I":
-        return this._normalizeCheckResult({
-          important: true,
-          matched: true,
-        });
+        return IMPORTANT_REQUEST_RESULT;
       case "E":
-        return this._normalizeCheckResult({ exception: true });
+        return EXCEPTED_REQUEST_RESULT;
       default:
         return this._normalizeCheckResult(JSON.parse(rawResult));
     }
@@ -3358,29 +3374,7 @@ export const MidoriBlockerService = {
    * @returns {object|null} Parsed cosmetic resource payload from the native engine.
    */
   getCosmeticResources(url, browsingContext = null) {
-    if (!this.isEnabled()) {
-      return null;
-    }
-
-    let hostname = "";
-    try {
-      hostname = new URL(url).hostname;
-    } catch (err) {
-      console.error("[MidoriBlocker] getCosmeticResources failed:", err);
-      return null;
-    }
-
-    const options = {
-      isPrivate: isPrivateBrowsingContext(browsingContext),
-    };
-    if (
-      !hostname ||
-      [
-        hostname,
-        this._getBrowsingContextDocumentHost(browsingContext),
-        this._getBrowsingContextDocumentHost(browsingContext?.top),
-      ].some(host => this.shouldBypassBlocking(host, options))
-    ) {
+    if (this.shouldBypassCosmeticFiltering(url, browsingContext)) {
       return null;
     }
 
@@ -3395,6 +3389,32 @@ export const MidoriBlockerService = {
       console.error("[MidoriBlocker] getCosmeticResources failed:", err);
       return {};
     }
+  },
+
+  shouldBypassCosmeticFiltering(url, browsingContext = null) {
+    if (!this.isEnabled()) {
+      return true;
+    }
+
+    let hostname = "";
+    try {
+      hostname = new URL(url).hostname;
+    } catch (err) {
+      console.error("[MidoriBlocker] getCosmeticResources failed:", err);
+      return true;
+    }
+
+    const options = {
+      isPrivate: isPrivateBrowsingContext(browsingContext),
+    };
+    return (
+      !hostname ||
+      [
+        hostname,
+        this._getBrowsingContextDocumentHost(browsingContext),
+        this._getBrowsingContextDocumentHost(browsingContext?.top),
+      ].some(host => this.shouldBypassBlocking(host, options))
+    );
   },
 
   /**

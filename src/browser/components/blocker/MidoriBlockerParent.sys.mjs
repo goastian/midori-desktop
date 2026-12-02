@@ -64,9 +64,11 @@ export class MidoriBlockerParent extends JSWindowActorParent {
       this.browsingContext
     );
     if (!resources) {
+      this._cosmeticUrl = null;
       return null;
     }
 
+    this._cosmeticUrl = url;
     return {
       exceptions: resources.exceptions || [],
       generichide: !!resources.generichide,
@@ -77,6 +79,15 @@ export class MidoriBlockerParent extends JSWindowActorParent {
   }
 
   _getHiddenClassIdSelectors({ classes, ids, exceptions } = {}) {
+    if (
+      !this._cosmeticUrl ||
+      MidoriBlockerService.shouldBypassCosmeticFiltering(
+        this._cosmeticUrl,
+        this.browsingContext
+      )
+    ) {
+      return [];
+    }
     return MidoriBlockerService.getHiddenClassIdSelectors(
       classes || [],
       ids || [],

@@ -186,16 +186,13 @@ export async function readListResponseText(response) {
   return chunks.join("");
 }
 
-async function hasUsableStoredListFile(filename) {
+async function readUsableStoredListFile(filename) {
   const path = lazy.ListStore.listPath(filename);
-  if (!(await IOUtils.exists(path))) {
-    return false;
-  }
-
   try {
-    return !!(await lazy.ListStore.readText(path)).trim();
+    const text = await lazy.ListStore.readText(path);
+    return text.trim() ? text : null;
   } catch (_) {
-    return false;
+    return null;
   }
 }
 
@@ -333,9 +330,10 @@ export class ListUpdatesState {
             previousFilename !== descriptor.filename &&
             lazy.ListCatalog.isLegacyCustomListFilename(previousFilename);
 
-          const hasStoredFile = await hasUsableStoredListFile(
+          const storedText = await readUsableStoredListFile(
             descriptor.filename
           );
+          const hasStoredFile = storedText !== null;
           if (
             !hasLegacyCustomFilename &&
             (hasStoredFile || oldEntry?.lastError) &&
@@ -371,11 +369,13 @@ export class ListUpdatesState {
             if (result.notModified) {
               nextEntry.lastFetched = now;
             } else if (result.text) {
-              await lazy.ListStore.writeText(listPath, result.text);
+              if (result.text !== storedText || hasLegacyCustomFilename) {
+                await lazy.ListStore.writeText(listPath, result.text);
+                anyUpdated = true;
+              }
               nextEntry.lastFetched = now;
               nextEntry.etag = result.etag || "";
               nextEntry.lastModified = result.lastModified || "";
-              anyUpdated = true;
 
               if (hasLegacyCustomFilename) {
                 try {

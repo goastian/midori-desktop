@@ -61,7 +61,22 @@ export class MidoriBlockerChild extends JSWindowActorChild {
 
   handleEvent(event) {
     if (event.type === "DOMWindowCreated") {
-      if (!this._isEarlyScriptletTarget({ requireHtml: false })) {
+      if (this._isEarlyScriptletTarget({ requireHtml: false })) {
+        const url = this._getCurrentDocumentURL();
+        this._earlyResources = {
+          document: this.document,
+          url,
+          promise: this.sendQuery("MidoriBlocker:GetCosmeticResources", {
+            url,
+          }).catch(err => {
+            console.error(
+              "[MidoriBlockerChild] early resource query failed:",
+              err
+            );
+            return undefined;
+          }),
+        };
+      } else {
         this._initializeForCurrentDocument("DOMWindowCreated");
       }
       return;
@@ -306,10 +321,16 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     }
 
     let resources;
+    const earlyResources = this._earlyResources;
     try {
-      resources = await this.sendQuery("MidoriBlocker:GetCosmeticResources", {
-        url,
-      });
+      resources = await (earlyResources?.document === doc &&
+      earlyResources.url === url &&
+      this._isEarlyScriptletTarget()
+        ? earlyResources.promise
+        : this.sendQuery("MidoriBlocker:GetCosmeticResources", { url }));
+      if (this._earlyResources === earlyResources) {
+        this._earlyResources = null;
+      }
     } catch (err) {
       console.error(
         "[MidoriBlockerChild] sendQuery(GetCosmeticResources) failed:",
@@ -325,6 +346,9 @@ export class MidoriBlockerChild extends JSWindowActorChild {
 
     if (!resources) {
       earlyScriptletBlocker?.finish("no-resources-fast-unblock");
+      if (resources === undefined) {
+        this._scheduleInitialResourcesRetry(doc);
+      }
       return;
     }
 
@@ -372,6 +396,9 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     });
 
     earlyScriptletBlocker.finish(injected ? "early-inject" : "scriptlet-error");
+    if (!injected) {
+      this._scheduleInitialResourcesRetry(doc);
+    }
 
     return {
       ...resources,
@@ -388,6 +415,7 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     this._queriedClasses = null;
     this._queriedIds = null;
     this._pendingInitialResources = null;
+    this._earlyResources = null;
     this._pendingInitialResourcesURI = null;
     this._proceduralActions = null;
     this._initializedDocument = null;
@@ -1123,13 +1151,17 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     this._initialCollectTimeout = contentWin.setTimeout(() => {
       this._initialCollectTimeout = null;
       const snapshot = this._collectClassIdSnapshot();
-      for (const cls of snapshot.classes) {
+      const classes = snapshot.classes.filter(
+        cls => !this._queriedClasses.has(cls)
+      );
+      const ids = snapshot.ids.filter(id => !this._queriedIds.has(id));
+      for (const cls of classes) {
         this._queriedClasses.add(cls);
       }
-      for (const id of snapshot.ids) {
+      for (const id of ids) {
         this._queriedIds.add(id);
       }
-      this._queryAndApplyNewSelectors(snapshot.classes, snapshot.ids);
+      this._queryAndApplyNewSelectors(classes, ids);
     }, 100);
 
     this._pendingClasses = [];
@@ -1153,7 +1185,10 @@ export class MidoriBlockerChild extends JSWindowActorChild {
         this._pendingIds.push(...delta.ids);
       }
 
-      if (this._mutationTimeout) {
+      if (
+        this._mutationTimeout ||
+        (!this._pendingClasses.length && !this._pendingIds.length)
+      ) {
         return;
       }
 
@@ -1372,6 +1407,9 @@ const scriptletGlobals = globalThis.scriptletGlobals;
       });
     } catch (err) {
       console.error("[MidoriBlockerChild] failed to compile scriptlet:", err);
+      if (this._scriptletInjectedDocument === doc) {
+        this._scriptletInjectedDocument = null;
+      }
       return false;
     }
 
@@ -1398,6 +1436,9 @@ const scriptletGlobals = globalThis.scriptletGlobals;
       return true;
     } catch (err) {
       console.error("[MidoriBlockerChild] failed to inject scriptlet:", err);
+      if (this._scriptletInjectedDocument === doc) {
+        this._scriptletInjectedDocument = null;
+      }
       return false;
     }
   }

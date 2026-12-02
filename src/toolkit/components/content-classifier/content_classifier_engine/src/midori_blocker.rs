@@ -73,12 +73,11 @@ pub unsafe extern "C" fn midori_blocker_engine_check_network_request_preparsed(
 
     let engine = &(*engine).engine;
 
-    let url_str = String::from_utf8_lossy(url.as_ref()).to_string();
-    let schemeless_site_str = String::from_utf8_lossy(schemeless_site.as_ref()).to_string();
-    let source_schemeless_site_str =
-        String::from_utf8_lossy(source_schemeless_site.as_ref()).to_string();
-    let request_type_str = String::from_utf8_lossy(request_type.as_ref()).to_string();
-    let request_method_str = String::from_utf8_lossy(request_method.as_ref()).to_string();
+    let url_str = String::from_utf8_lossy(url.as_ref());
+    let schemeless_site_str = String::from_utf8_lossy(schemeless_site.as_ref());
+    let source_schemeless_site_str = String::from_utf8_lossy(source_schemeless_site.as_ref());
+    let request_type_str = String::from_utf8_lossy(request_type.as_ref());
+    let request_method_str = String::from_utf8_lossy(request_method.as_ref());
 
     let request = adblock::request::Request::preparsed(
         &url_str,
@@ -129,11 +128,11 @@ pub unsafe extern "C" fn midori_blocker_engine_check_network_request_preparsed_d
 
     let engine = &(*engine).engine;
 
-    let url_str = String::from_utf8_lossy(url.as_ref()).to_string();
-    let hostname_str = String::from_utf8_lossy(hostname.as_ref()).to_string();
-    let source_hostname_str = String::from_utf8_lossy(source_hostname.as_ref()).to_string();
-    let request_type_str = String::from_utf8_lossy(request_type.as_ref()).to_string();
-    let request_method_str = String::from_utf8_lossy(request_method.as_ref()).to_string();
+    let url_str = String::from_utf8_lossy(url.as_ref());
+    let hostname_str = String::from_utf8_lossy(hostname.as_ref());
+    let source_hostname_str = String::from_utf8_lossy(source_hostname.as_ref());
+    let request_type_str = String::from_utf8_lossy(request_type.as_ref());
+    let request_method_str = String::from_utf8_lossy(request_method.as_ref());
 
     let request = adblock::request::Request::preparsed(
         &url_str,
@@ -195,11 +194,11 @@ pub unsafe extern "C" fn midori_blocker_engine_get_csp_directives_preparsed(
 
     let engine = &(*engine).engine;
 
-    let url_str = String::from_utf8_lossy(url.as_ref()).to_string();
-    let hostname_str = String::from_utf8_lossy(hostname.as_ref()).to_string();
-    let source_hostname_str = String::from_utf8_lossy(source_hostname.as_ref()).to_string();
-    let request_type_str = String::from_utf8_lossy(request_type.as_ref()).to_string();
-    let request_method_str = String::from_utf8_lossy(request_method.as_ref()).to_string();
+    let url_str = String::from_utf8_lossy(url.as_ref());
+    let hostname_str = String::from_utf8_lossy(hostname.as_ref());
+    let source_hostname_str = String::from_utf8_lossy(source_hostname.as_ref());
+    let request_type_str = String::from_utf8_lossy(request_type.as_ref());
+    let request_method_str = String::from_utf8_lossy(request_method.as_ref());
 
     let request = adblock::request::Request::preparsed(
         &url_str,
@@ -234,11 +233,11 @@ pub unsafe extern "C" fn midori_blocker_engine_get_replace_directives_preparsed(
         return NS_ERROR_INVALID_ARG;
     }
 
-    let url_str = String::from_utf8_lossy(url.as_ref()).to_string();
-    let hostname_str = String::from_utf8_lossy(hostname.as_ref()).to_string();
-    let source_hostname_str = String::from_utf8_lossy(source_hostname.as_ref()).to_string();
-    let request_type_str = String::from_utf8_lossy(request_type.as_ref()).to_string();
-    let request_method_str = String::from_utf8_lossy(request_method.as_ref()).to_string();
+    let url_str = String::from_utf8_lossy(url.as_ref());
+    let hostname_str = String::from_utf8_lossy(hostname.as_ref());
+    let source_hostname_str = String::from_utf8_lossy(source_hostname.as_ref());
+    let request_type_str = String::from_utf8_lossy(request_type.as_ref());
+    let request_method_str = String::from_utf8_lossy(request_method.as_ref());
 
     let request = adblock::request::Request::preparsed(
         &url_str,
@@ -302,7 +301,7 @@ pub unsafe extern "C" fn midori_blocker_engine_url_cosmetic_resources(
         return NS_ERROR_INVALID_ARG;
     }
 
-    let url_str = String::from_utf8_lossy(url.as_ref()).to_string();
+    let url_str = String::from_utf8_lossy(url.as_ref());
     let resources = (*engine).engine.url_cosmetic_resources(&url_str);
 
     match serde_json::to_string(&resources) {

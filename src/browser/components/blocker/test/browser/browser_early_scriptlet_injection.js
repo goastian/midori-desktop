@@ -4,6 +4,9 @@
 const { MidoriBlockerService } = ChromeUtils.importESModule(
   "resource:///modules/MidoriBlockerService.sys.mjs"
 );
+const { MidoriBlockerChild } = ChromeUtils.importESModule(
+  "resource:///modules/MidoriBlockerChild.sys.mjs"
+);
 
 const BLOCKER_ENABLED_PREF = "midori.blocker.enabled";
 const EARLY_SCRIPTLET_DIAGNOSTICS_PREF =
@@ -204,6 +207,27 @@ add_task(async function test_cosmetic_and_procedural_paths_still_apply() {
 });
 
 add_task(async function test_timeout_unblocks_parser_and_falls_back_late() {
+  const page = Services.appShell.createWindowlessBrowser(false);
+  const principal = Services.scriptSecurityManager.getSystemPrincipal();
+  page.docShell.createAboutBlankDocumentViewer(principal, principal);
+  const pageWindow = page.docShell.domWindow;
+  const receiver = {
+    document: pageWindow.document,
+    contentWindow: pageWindow,
+    _getDocumentURI: doc => doc.documentURI,
+  };
+  try {
+    const inject = MidoriBlockerChild.prototype._injectScriptlet;
+    Assert.equal(await inject.call(receiver, ")"), false);
+    await inject.call(receiver, "globalThis.recovered = true;");
+    Assert.ok(
+      pageWindow.recovered,
+      "Failed compilation allows a successful retry"
+    );
+  } finally {
+    page.close();
+  }
+
   await withDiagnostics(async () => {
     engineReadyDelayMs = 250;
     const tab = await openProbePage("timeout");

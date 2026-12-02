@@ -44,6 +44,26 @@ add_task(function test_named_service_export() {
   );
 });
 
+add_task(function test_preserves_active_ranges_and_line_endings() {
+  const cases = [
+    ["first\n!#if false\nremoved", "first"],
+    ["first\n!#if false\nremoved\n!#endif\n", "first\n"],
+    ["\n!#if true\n\nkept\n\n!#endif", "\n\nkept\n"],
+    ["!#if true\n!#else\nremoved\n!#endif", ""],
+    ["first\n!#endif\nlast", "first\nlast"],
+    ["!#if false\nremoved\n!#else\nkept\n!#else\nremoved", "kept"],
+    ["!#if true\r\nkept\r\n!#endif\r\nlast\r\n", "kept\nlast\n"],
+    ["!#if true\nkept\r\n!#include other\n!#endif", "kept\n!#include other"],
+  ];
+  for (const [input, expected] of cases) {
+    Assert.equal(
+      preprocessFilterListText(input),
+      expected,
+      JSON.stringify(input)
+    );
+  }
+});
+
 add_task(function test_boolean_expressions_and_unknown_tokens() {
   Assert.deepEqual(
     preprocess(
