@@ -14,6 +14,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: localization-sync
+  cancel-in-progress: false
+
 jobs:
   sync-l10n:
     name: Sync Language Packs
@@ -37,6 +41,9 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Install Python dependencies
+        run: python3 -m pip install -r requirements.txt
 
       - name: Update l10n commit hash
         run: npm run update-ff:l10n
@@ -85,5 +92,6 @@ jobs:
 
           This PR was generated automatically by the Localization Sync workflow." \
               --head "$BRANCH" \
-              --label "l10n,automated" || true
+              --base "$GITHUB_REF_NAME" \
+              --label "l10n,automated"
           fi

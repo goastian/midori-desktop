@@ -26,6 +26,10 @@ on:
         type: boolean
         default: true
 
+concurrency:
+  group: firefox-upstream-update
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pull-requests: write
@@ -42,19 +46,23 @@ jobs:
       new_version: ${{ steps.changes.outputs.new_version }}
       new_rc: ${{ steps.changes.outputs.new_rc }}
       previous_version: ${{ steps.before.outputs.version }}
+      display_version: ${{ steps.before.outputs.display_version }}
       is_major_update: ${{ steps.changes.outputs.is_major_update }}
       is_security_update: ${{ steps.changes.outputs.is_security_update }}
-      patches_clean: ${{ steps.check-patches.outcome == 'success' }}
+      patches_clean: ${{ steps.check-patches.outcome == 'success' || steps.verify-recalculated-patches.outcome == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check if upstream branch already exists
+      - name: Check for an open upstream update PR
         id: check-upstream-branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git ls-remote --heads origin automation/firefox-update | grep -q "refs/heads/automation/firefox-update"; then
+          open_pr="$(gh pr list --state open --head automation/firefox-update --base "$GITHUB_REF_NAME" --json number --jq 'length')"
+          if [ "$open_pr" -gt 0 ]; then
             echo "branch_exists=true" >> "$GITHUB_OUTPUT"
-            echo "⚠️ Branch automation/firefox-update already exists — skipping to avoid conflicts"
+            echo "An upstream update PR is already open; waiting for review."
           else
             echo "branch_exists=false" >> "$GITHUB_OUTPUT"
           fi
@@ -74,7 +82,7 @@ jobs:
 
       - name: Install Python dependencies
         if: steps.check-upstream-branch.outputs.branch_exists == 'false'
-        run: pip install requests
+        run: python3 -m pip install -r requirements.txt
 
       - name: Setup Git
         if: steps.check-upstream-branch.outputs.branch_exists == 'false'
@@ -98,6 +106,8 @@ jobs:
           RC_VERSION=$(jq -r '.version.candidate' amelia.json)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "rc_version=$RC_VERSION" >> "$GITHUB_OUTPUT"
+          DISPLAY_VERSION=$(jq -er '.brands.release.release.displayVersion' amelia.json)
+          echo "display_version=$DISPLAY_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Update Firefox version
         if: steps.check-upstream-branch.outputs.branch_exists == 'false'
@@ -151,6 +161,7 @@ jobs:
           npm run import
 
       - name: Recalculate patches if needed
+        id: recalculate-patches
         if: >-
           steps.changes.outputs.changed == 'true' && steps.check-patches.outcome
           != 'success' && (github.event_name == 'schedule' ||
@@ -158,6 +169,17 @@ jobs:
         run: |
           echo "Patch import failed, attempting patch recalculation..."
           npm run recalculate-patches
+
+      - name: Verify patches after recalculation
+        id: verify-recalculated-patches
+        if: steps.recalculate-patches.outcome == 'success'
+        run: npm run import
+
+      - name: Require a clean patch import
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          PATCHES_CLEAN: ${{ steps.check-patches.outcome == 'success' || steps.verify-recalculated-patches.outcome == 'success' }}
+        run: test "$PATCHES_CLEAN" = "true"
 
       - name: Verify Rust dependency integrity
         if: steps.changes.outputs.changed == 'true'
@@ -192,7 +214,7 @@ jobs:
           git push -f origin "$BRANCH"
 
           # Determine patch status text
-          if [ "${{ steps.check-patches.outcome }}" = "success" ]; then
+          if [ "${{ steps.check-patches.outcome == 'success' || steps.verify-recalculated-patches.outcome == 'success' }}" = "true" ]; then
             PATCH_STATUS="✅ All patches applied cleanly"
             PATCH_NEXT="Patches applied cleanly ✅"
           else
@@ -229,8 +251,8 @@ jobs:
           ---
           *This PR was generated automatically by the Update Firefox Upstream workflow.*" \
               --head "$BRANCH" \
-              --base main \
-              --label "upstream,automated,${{ steps.update-type.outputs.type }}-update" || true
+              --base "$GITHUB_REF_NAME" \
+              --label "upstream,automated,${{ steps.update-type.outputs.type }}-update"
           fi
 
   # ---------------------------------------------------------------------------
@@ -244,7 +266,7 @@ jobs:
       'workflow_dispatch' && inputs.auto_build == true
     uses: ./.github/workflows/prepare-source.yml
     with:
-      display_version: ${{ needs.check-update.outputs.new_version }}
+      display_version: ${{ needs.check-update.outputs.display_version }}
       build_type: release
       package_artifacts: true
     secrets: inherit
@@ -256,7 +278,7 @@ jobs:
       'workflow_dispatch' && inputs.auto_build == true
     uses: ./.github/workflows/build-linux.yml
     with:
-      display_version: ${{ needs.check-update.outputs.new_version }}
+      display_version: ${{ needs.check-update.outputs.display_version }}
       build_type: release
       use_sccache: true
       package_artifacts: true
@@ -269,7 +291,7 @@ jobs:
       'workflow_dispatch' && inputs.auto_build == true
     uses: ./.github/workflows/build-macos.yml
     with:
-      display_version: ${{ needs.check-update.outputs.new_version }}
+      display_version: ${{ needs.check-update.outputs.display_version }}
       build_type: release
       use_sccache: true
       package_artifacts: true
@@ -282,7 +304,7 @@ jobs:
       'workflow_dispatch' && inputs.auto_build == true
     uses: ./.github/workflows/build-windows.yml
     with:
-      display_version: ${{ needs.check-update.outputs.new_version }}
+      display_version: ${{ needs.check-update.outputs.display_version }}
       build_type: release
       use_sccache: true
       package_artifacts: true

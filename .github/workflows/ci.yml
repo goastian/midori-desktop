@@ -7,8 +7,12 @@ name: CI
 on:
   push:
     branches: [ main, dev ]
+  workflow_dispatch:
   pull_request:
     branches: [ main, dev ]
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -16,32 +20,7 @@ concurrency:
 
 jobs:
   lint:
-    name: Lint & Format Check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Source unit tests
-        run: npm run test:unit
-
-      - name: Rust integrity checker tests
-        run: npm run test:rust-integrity
-
-      - name: ESLint & Prettier
-        run: npm run lint
-
-      - name: License check
-        run: npm run lc
+    uses: ./.github/workflows/checks.yml
 
   build-metadata:
     name: Resolve Build Metadata

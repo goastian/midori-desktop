@@ -72,13 +72,15 @@ jobs:
         run: bash scripts/patch-amelia.sh
 
       - name: Set brand
-        run: npm run brand
+        run: npx --no-install amelia set brand "$MIDORI_RELEASE_BRANCH"
 
       - name: Activate CI configuration
         run: npm run ci -- --display-version "${{ inputs.display_version }}"
 
       - name: Download Firefox source
-        run: npm run download
+        run: |
+          python3 scripts/check-addon-releases.py
+          npm run download
 
       - name: Import patches
         run: npm run import

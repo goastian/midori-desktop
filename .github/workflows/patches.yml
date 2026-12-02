@@ -64,6 +64,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Install Python dependencies
+        run: python3 -m pip install -r requirements.txt
+
       - name: Set brand
         run: npm run brand
 
@@ -77,12 +80,17 @@ jobs:
             npm run update-ff
           fi
 
-      - name: Recalculate patches
-        if: inputs.recalculate == true
-        run: npm run recalculate-patches
+      - name: Download Firefox source
+        if: inputs.update_l10n_only == false
+        run: npm run download
 
       - name: Verify patch import
+        if: inputs.update_l10n_only == false
         run: npm run import
+
+      - name: Recalculate patches
+        if: inputs.recalculate == true && inputs.update_l10n_only == false
+        run: npm run recalculate-patches
 
       - name: Upload patch bundle
         uses: actions/upload-artifact@v7
@@ -112,6 +120,6 @@ jobs:
           gh pr create \
             --title "chore(patches): update and recalculate patch set" \
             --body "Automated patch maintenance run.\n\n- Updated Firefox metadata\n- Recalculated patch set\n- Verified import step" \
-            --base main \
+            --base "$GITHUB_REF_NAME" \
             --head "$BRANCH" \
-            --label "automated,patches" || true
+            --label "automated,patches"

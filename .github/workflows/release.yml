@@ -34,14 +34,19 @@ on:
         default: false
 
 permissions:
+  actions: read
   contents: write
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   # ---------------------------------------------------------------------------
   # Resolve version from tag or input
   # ---------------------------------------------------------------------------
   prepare:
     name: Prepare Release
+    needs: checks
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -57,8 +62,7 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then
             TAG="${GITHUB_REF#refs/tags/v}"
             echo "version=$TAG" >> "$GITHUB_OUTPUT"
-            DISPLAY_VERSION=$(jq -r '.brands.release.release.displayVersion' amelia.json)
-            echo "display_version=$DISPLAY_VERSION" >> "$GITHUB_OUTPUT"
+            echo "display_version=$TAG" >> "$GITHUB_OUTPUT"
             echo "build_type=release" >> "$GITHUB_OUTPUT"
           else
             echo "version=${{ inputs.display_version }}" >> "$GITHUB_OUTPUT"
@@ -126,7 +130,14 @@ jobs:
       - name: Download all artifacts
         uses: actions/download-artifact@v8
         with:
+          pattern: '{linux,macos,windows}-*'
           path: release-artifacts/
+
+      - name: Download Flatpak source bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: midori-src.tar.xz
+          path: release-artifacts/midori-src.tar.xz/
 
       - name: Organize and generate checksums
         run: |
