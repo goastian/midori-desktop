@@ -6,12 +6,25 @@ import os
 import json
 import argparse
 import shutil
+import subprocess
+import sys
+import re
+from pathlib import Path
+from urllib.request import urlopen
 
-from check_rc_response import get_rc_response, rc_should_be_updated
+
+def get_latest_firefox_version():
+  with urlopen("https://product-details.mozilla.org/1.0/firefox_versions.json", timeout=30) as response:
+    version = json.load(response)["LATEST_FIREFOX_VERSION"]
+  if not re.fullmatch(r"\d+(?:\.\d+)+", version):
+    raise RuntimeError("Invalid Firefox release version returned by Mozilla.")
+  return version
 
 
 def update_rc(last_version: str, last_build: int):
-  rc_version, rc_build = get_rc_response()
+  from check_rc_response import get_rc_release, rc_should_be_updated
+
+  rc_version, rc_build = get_rc_release()
   if rc_should_be_updated(rc_version, last_version, rc_build, last_build):
     print(f"New Firefox RC version is available: {rc_version}")
     print("Removing engine directory and updating amelia.json.")
@@ -24,7 +37,7 @@ def update_rc(last_version: str, last_build: int):
       data["version"]["candidateBuild"] = rc_build
       json.dump(data, f, indent=2)
     print("Download the new engine by running 'npm run download'.")
-    os.system("npm run download")
+    subprocess.run(["npm", "run", "download"], check=True)
   else:
     print("No new Firefox RC version available.")
 
@@ -33,9 +46,11 @@ def update_ff(is_rc: bool = False, last_version: str = "", last_build: int = 0):
   """Runs the npm command to sync Firefox."""
   if is_rc:
     return update_rc(last_version, last_build)
-  result = os.system("npm run update-ff:raw")
-  if result != 0:
-    raise RuntimeError("Failed to sync Firefox.")
+  latest = get_latest_firefox_version()
+  if tuple(map(int, latest.split('.'))) <= tuple(map(int, last_version.split('.'))):
+    print(f"No newer Firefox release available (current: {last_version}, upstream: {latest}).")
+    return
+  subprocess.run(["npm", "run", "update-ff:raw"], check=True)
 
 
 def get_version_from_file(filename, is_rc):
@@ -66,20 +81,15 @@ def update_readme(last_version, new_version, is_rc=False):
 
 def update_l10n_last_commit_hash():
   L10N_REPO = "https://github.com/mozilla-l10n/firefox-l10n"
-  try:
-    os.system(f"git clone {L10N_REPO} l10n-temp --depth 1")
-    if not os.path.exists("build/firefox-cache"):
-      os.mkdir("build/firefox-cache")
-    os.system("cat l10n-temp/.git/refs/heads/main > build/firefox-cache/l10n-last-commit-hash")
-    # Remove new line character
-    data = ""
-    with open("build/firefox-cache/l10n-last-commit-hash", "r") as f:
-      data = f.read()
-    with open("build/firefox-cache/l10n-last-commit-hash", "w") as f:
-      f.write(data.strip())
-  except KeyboardInterrupt:
-    print("Exiting...")
-  shutil.rmtree("l10n-temp")
+  result = subprocess.run(
+      ["git", "ls-remote", "--exit-code", "--refs", L10N_REPO, "refs/heads/main"],
+      check=True, capture_output=True, text=True, timeout=60)
+  match = re.fullmatch(r"([0-9a-f]{40})\s+refs/heads/main\s*", result.stdout)
+  if not match:
+    raise RuntimeError("Unable to resolve the Firefox localization commit.")
+  destination = Path("build/firefox-cache/l10n-last-commit-hash")
+  destination.parent.mkdir(parents=True, exist_ok=True)
+  destination.write_text(match[1])
 
 
 def main():
@@ -103,8 +113,12 @@ def main():
     print("Updating l10n last commit hash.")
     update_l10n_last_commit_hash()
   except Exception as e:
-    print(f"An error occurred: {e}")
+    print(f"An error occurred: {e}", file=sys.stderr)
+    if isinstance(e, subprocess.CalledProcessError) and e.stderr:
+      print(e.stderr.strip(), file=sys.stderr)
+    return 1
+  return 0
 
 
 if __name__ == "__main__":
-  main()
+  sys.exit(main())
