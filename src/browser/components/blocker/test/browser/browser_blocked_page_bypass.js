@@ -121,7 +121,12 @@ function allowIfRecorded(browserId, url) {
 }
 
 add_setup(function setup() {
-  registerCleanupFunction(cleanupBlockerState);
+  registerCleanupFunction(async () => {
+    cleanupBlockerState();
+    while (gBrowser.tabs.length > 1) {
+      await BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
+    }
+  });
 });
 
 add_task(function test_session_bypass_requires_recorded_blocked_host() {
