@@ -1,6 +1,12 @@
 [DEFAULT]
 firefox-appdir = "browser"
 support-files = ["file_early_scriptlet_injection.html"]
+prefs = [
+  "midori.sync.enabled=false",
+  "midori.sync.background.enabled=false",
+  "midori.blocker.enabled=false",
+  "ui.prefersReducedMotion=1",
+]
 
 ["browser_blocked_page_bypass.js"]
 
