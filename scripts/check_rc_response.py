@@ -5,6 +5,7 @@
 import json
 import os
 import sys
+import re
 import requests
 from typing import Optional
 
@@ -23,31 +24,32 @@ def get_current_version() -> Optional[str]:
     return None
 
 
-def get_repo_data() -> Optional[str]:
+def get_repo_data() -> dict:
   """Retrieve the repository data from the API."""
   try:
     print(f"Retrieving repository data from {TAGS_API_URL}")
-    response = requests.get(TAGS_API_URL)
+    response = requests.get(TAGS_API_URL, timeout=30)
     response.raise_for_status()  # Raise an error for bad responses
     return response.json()
   except requests.RequestException as e:
-    print(f"Error retrieving repository data: {e}")
-    return None
+    raise RuntimeError(f"Error retrieving repository data: {e}") from e
 
 
-def get_rc_response() -> Optional[str]:
-  """Get the release candidate response from the response file."""
-  try:
-    data = get_repo_data()
-    for tag_dict in data["tags"]:
-      tag = tag_dict["tag"]
-      if (tag.startswith("FIREFOX") and tag.endswith("_BUILD1")
-              and "ESR" not in tag and "b" not in tag and "ANDROID" not in tag):
-        return (tag.replace("FIREFOX_", "").replace("_BUILD1",
-                                                    "").replace("_", "."))
-  except (FileNotFoundError, json.JSONDecodeError) as e:
-    print(f"Error reading RC response: {e}")
-  return None
+def get_rc_release() -> tuple[str, int]:
+  releases = []
+  for value in get_repo_data()["tags"]:
+    match = re.fullmatch(r"FIREFOX_(\d+(?:_\d+)+)_BUILD(\d+)", value["tag"])
+    if match:
+      version = match[1].replace("_", ".")
+      releases.append((version, int(match[2])))
+  if not releases:
+    raise RuntimeError("No Firefox release candidate tags were returned.")
+  return max(releases, key=lambda release: (
+      tuple(int(part) for part in release[0].split(".")), release[1]))
+
+
+def get_rc_response() -> str:
+  return get_rc_release()[0]
 
 
 def get_pings() -> str:
@@ -68,7 +70,7 @@ def send_webhook(rc: str) -> None:
         "username": "Firefox RC Checker",
     }
     try:
-      response = requests.post(webhook_url, json=message)
+      response = requests.post(webhook_url, json=message, timeout=30)
       response.raise_for_status()  # Raise an error for bad responses
     except requests.RequestException as e:
       print(f"Error sending webhook: {e}")
@@ -76,8 +78,13 @@ def send_webhook(rc: str) -> None:
     print("Webhook URL not set.")
 
 
-def rc_should_be_updated(rc_response: str, current_version: str) -> bool:
-  return rc_response and rc_response != current_version
+def rc_should_be_updated(rc_response: str, current_version: str,
+                         rc_build: int = 0, current_build: int = 0) -> bool:
+  if not rc_response:
+    return False
+  candidate = tuple(int(part) for part in rc_response.split("."))
+  current = tuple(int(part) for part in current_version.split("."))
+  return candidate > current or (candidate == current and rc_build > current_build)
 
 
 def main() -> int:

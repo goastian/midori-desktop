@@ -58,7 +58,7 @@ on:
         default: ubuntu-latest
 jobs:
   prepare-source:
-    if: ${{ github.event_name == 'workflow_dispatch' || !inputs.source_is_prepared }}
+    if: ${{ !inputs.source_is_prepared }}
     uses: ./.github/workflows/prepare-source.yml
     with:
       display_version: ${{ inputs.display_version }}
@@ -69,7 +69,7 @@ jobs:
   windows-build:
     name: Windows ${{ matrix.arch }}
     needs: prepare-source
-    if: ${{ always() && (needs.prepare-source.result == 'success' || (github.event_name != 'workflow_dispatch' && inputs.source_is_prepared)) }}
+    if: ${{ !cancelled() && (needs.prepare-source.result == 'success' || (needs.prepare-source.result == 'skipped' && inputs.source_is_prepared)) }}
     runs-on: ${{ inputs.runner_label }}
     timeout-minutes: 360
     strategy:
@@ -197,7 +197,7 @@ jobs:
         run: npm ci
 
       - name: Set brand
-        run: npm run brand
+        run: npx --no-install amelia set brand "$MIDORI_RELEASE_BRANCH"
 
       - name: Activate CI configuration
         run: npm run ci -- --display-version ${{ inputs.display_version }}

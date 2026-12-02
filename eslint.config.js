@@ -17,6 +17,9 @@ export default [
       'locales/**',
       'node_modules/**',
       'dist/**',
+      'artifacts/**',
+      'ci-diagnostics/**',
+      '.tmp-addons/**',
       'flatpak-node/**',
       'obj-*/**',
       // Mozilla pref files use special syntax (pref(), #include) that ESLint cannot parse

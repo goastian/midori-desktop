@@ -10,11 +10,19 @@ name: On Upstream Merge
 on:
   pull_request:
     types: [closed]
-    branches: [main]
+    branches: [main, dev]
 
 jobs:
+  checks:
+    if: >-
+      github.event.pull_request.merged == true &&
+      contains(github.event.pull_request.labels.*.name, 'upstream') &&
+      contains(github.event.pull_request.labels.*.name, 'automated')
+    uses: ./.github/workflows/checks.yml
+
   check-trigger:
     name: Check if Build Should Trigger
+    needs: checks
     if: >-
       github.event.pull_request.merged == true &&
       contains(github.event.pull_request.labels.*.name, 'upstream') &&
@@ -30,19 +38,17 @@ jobs:
 
       - name: Resolve version info
         id: check
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
-          DISPLAY_VERSION=$(jq -r '.brands.release.release.displayVersion' amelia.json)
-          echo "display_version=$DISPLAY_VERSION" >> "$GITHUB_OUTPUT"
-          echo "should_build=true" >> "$GITHUB_OUTPUT"
-
-          # Determine build type based on PR labels
-          if echo '${{ toJSON(github.event.pull_request.labels.*.name) }}' | grep -q "dawn"; then
-            echo "build_type=dawn" >> "$GITHUB_OUTPUT"
-          else
-            echo "build_type=release" >> "$GITHUB_OUTPUT"
+          BUILD_TYPE=release
+          if jq -e 'index("dawn") != null' <<< "$PR_LABELS" >/dev/null; then
+            BUILD_TYPE=dawn
           fi
-
-          echo "🔄 Upstream merge detected — triggering build for v${DISPLAY_VERSION}"
+          DISPLAY_VERSION=$(jq -er --arg brand "$BUILD_TYPE" '.brands[$brand].release.displayVersion' amelia.json)
+          echo "display_version=$DISPLAY_VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_type=$BUILD_TYPE" >> "$GITHUB_OUTPUT"
+          echo "should_build=true" >> "$GITHUB_OUTPUT"
 
   prepare-source:
     name: Prepare Build Source
