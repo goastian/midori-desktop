@@ -18,7 +18,7 @@ diff --git a/dom/network/UDPSocketChild.cpp b/dom/network/UDPSocketChild.cpp
 +  SendOutgoingDataWithAck(
 +      aData, aAddress, aExpires, aAudio,
 +      [result](const UDPDatagramResult& aReply) {
-+        const auto status = static_cast<nsresult>(aReply.status());
++        const nsresult status = aReply.status();
 +        if (NS_FAILED(status))
 +          result->Reject(status, __func__);
 +        else

@@ -9,7 +9,7 @@ diff --git a/dom/network/PUDPSocket.ipdl b/dom/network/PUDPSocket.ipdl
  using struct mozilla::void_t from "mozilla/ipc/IPCCore.h";
 +
 +struct UDPDatagramResult {
-+  uint32_t status;
++  nsresult status;
 +  TimeStamp sentAt;
 +};
  

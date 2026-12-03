@@ -58,7 +58,7 @@
    }
  
    switch (aData.type()) {
-@@ -360,6 +353,57 @@
+@@ -360,6 +353,55 @@
    return IPC_OK();
  }
  
@@ -82,8 +82,7 @@
 +    const TimeStamp& aExpires, const bool& aAudio,
 +    OutgoingDataWithAckResolver&& aResolve) {
 +  if (!mSocket) {
-+    aResolve(UDPDatagramResult(static_cast<uint32_t>(NS_BASE_STREAM_CLOSED),
-+                               TimeStamp()));
++    aResolve(UDPDatagramResult(NS_BASE_STREAM_CLOSED, TimeStamp()));
 +    return IPC_OK();
 +  }
 +  if (mFilter) {
@@ -107,8 +106,7 @@
 +                                static_cast<uint32_t>(status)));
 +               }
 +               resolve(UDPDatagramResult(
-+                   static_cast<uint32_t>(status),
-+                   value.IsResolve() ? value.ResolveValue() : TimeStamp()));
++                   status, value.IsResolve() ? value.ResolveValue() : TimeStamp()));
 +             });
 +  return IPC_OK();
 +}
@@ -116,7 +114,7 @@
  void UDPSocketParent::Send(const nsTArray<uint8_t>& aData,
                             const UDPSocketAddr& aAddr) {
    nsresult rv;
-@@ -382,6 +426,8 @@
+@@ -382,6 +424,8 @@
    }
  
    if (NS_WARN_IF(NS_FAILED(rv)) || count == 0) {
