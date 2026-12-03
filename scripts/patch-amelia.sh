@@ -15,6 +15,24 @@ cd "$PROJECT_DIR"
 AMELIA_PKG="node_modules/@goastian/amelia/dist/commands/package.js"
 AMELIA_ADDON="node_modules/@goastian/amelia/dist/commands/download/addon.js"
 AMELIA_BRANDING="node_modules/@goastian/amelia/dist/commands/patches/branding-patch.js"
+AMELIA_INIT="node_modules/@goastian/amelia/dist/commands/init.js"
+
+if [ -f "$AMELIA_INIT" ]; then
+  node <<'NODE'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const file = 'node_modules/@goastian/amelia/dist/commands/init.js';
+let content = fs.readFileSync(file, 'utf8');
+content = content.replace("['commit', '--allow-empty',", "['commit', '--quiet', '--allow-empty',")
+  .replace("['commit', '-m',", "['commit', '--quiet', '-m',");
+if (!content.includes("['commit', '--quiet', '-m',")) {
+  throw new Error('[patch-amelia] Cannot identify the full Firefox source commit.');
+}
+new vm.Script(content, { filename: file });
+fs.writeFileSync(file, content, 'utf8');
+NODE
+  echo "[patch-amelia] Full source commits use quiet output."
+fi
 
 if [ -f "$AMELIA_PKG" ]; then
   node <<'NODE'
