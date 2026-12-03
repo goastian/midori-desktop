@@ -16,6 +16,29 @@ AMELIA_PKG="node_modules/@goastian/amelia/dist/commands/package.js"
 AMELIA_ADDON="node_modules/@goastian/amelia/dist/commands/download/addon.js"
 AMELIA_BRANDING="node_modules/@goastian/amelia/dist/commands/patches/branding-patch.js"
 AMELIA_INIT="node_modules/@goastian/amelia/dist/commands/init.js"
+AMELIA_ERROR_HANDLER="node_modules/@goastian/amelia/dist/utils/error-handler.js"
+
+if [ -f "$AMELIA_ERROR_HANDLER" ]; then
+  node <<'NODE'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const file = 'node_modules/@goastian/amelia/dist/utils/error-handler.js';
+let content = fs.readFileSync(file, 'utf8');
+if (!content.includes('let cc = process.argv.slice(2)')) {
+  const original = "    let cc = (0, node_fs_1.readFileSync)((0, node_path_1.resolve)(constants_1.MELON_DIR, 'command')).toString();";
+  if (!content.includes(original)) {
+    throw new Error('[patch-amelia] Unsupported Amelia error handler.');
+  }
+  content = content.replace(original, `    let cc = process.argv.slice(2).join(' ');
+    try {
+        cc = (0, node_fs_1.readFileSync)((0, node_path_1.resolve)(constants_1.MELON_DIR, 'command')).toString();
+    } catch {}`);
+}
+new vm.Script(content, { filename: file });
+fs.writeFileSync(file, content, 'utf8');
+NODE
+  echo "[patch-amelia] Error reporting preserves failures when command state is unavailable."
+fi
 
 if [ -f "$AMELIA_INIT" ]; then
   node <<'NODE'
@@ -32,6 +55,52 @@ new vm.Script(content, { filename: file });
 fs.writeFileSync(file, content, 'utf8');
 NODE
   echo "[patch-amelia] Full source commits use quiet output."
+fi
+AMELIA_BUILD="node_modules/@goastian/amelia/dist/commands/build.js"
+AMELIA_GIT_PATCH="node_modules/@goastian/amelia/dist/commands/patches/git-patch.js"
+
+if [ -f "$AMELIA_GIT_PATCH" ]; then
+  node <<'NODE'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const file = 'node_modules/@goastian/amelia/dist/commands/patches/git-patch.js';
+let source = fs.readFileSync(file, 'utf8');
+if (!source.includes("['apply', '-R', '--check'")) {
+  const original = "        await (0, execa_1.default)('git', ['apply', '-R', ...constants_1.PATCH_ARGS, path], {\n            cwd: constants_1.ENGINE_DIR,\n        });";
+  if (!source.includes(original)) throw new Error('[patch-amelia] Unsupported patch importer.');
+  source = source.replace(original,
+    "        await (0, execa_1.default)('git', ['apply', '-R', '--check', ...constants_1.PATCH_ARGS, path], {\n            cwd: constants_1.ENGINE_DIR,\n        });\n        return;");
+  source = source.replace(/        \/\/ If the patch has already been applied,[\s\S]*?        undefined;/,
+    '        undefined;');
+  new vm.Script(source, { filename: file });
+  fs.writeFileSync(file, source);
+}
+NODE
+  echo "[patch-amelia] Already-applied patches leave engine files unchanged."
+fi
+
+if [ -f "$AMELIA_BUILD" ]; then
+  node <<'NODE'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const file = 'node_modules/@goastian/amelia/dist/commands/build.js';
+let source = fs.readFileSync(file, 'utf8');
+if (!source.includes('writeBuildInputIfChanged')) {
+  const configWrite = "    (0, node_fs_1.writeFileSync)((0, node_path_1.resolve)(constants_1.ENGINE_DIR, 'mozconfig'), mergedConfig);";
+  const versionWrite = '        (0, node_fs_1.writeFileSync)((0, node_path_1.join)(constants_1.ENGINE_DIR, versionFile), version);';
+  if (!source.includes(configWrite) || !source.includes(versionWrite)) {
+    throw new Error('[patch-amelia] Cannot identify build input writes; update the incremental build patch.');
+  }
+  source = source.replace(configWrite,
+    "    writeBuildInputIfChanged((0, node_path_1.resolve)(constants_1.ENGINE_DIR, 'mozconfig'), mergedConfig);")
+    .replace(versionWrite,
+      '        writeBuildInputIfChanged((0, node_path_1.join)(constants_1.ENGINE_DIR, versionFile), version);');
+  source += `\nfunction writeBuildInputIfChanged(path, contents) {\n    if (!(0, node_fs_1.existsSync)(path) || (0, node_fs_1.readFileSync)(path, 'utf8') !== contents) {\n        (0, node_fs_1.writeFileSync)(path, contents);\n    }\n}\n`;
+  new vm.Script(source, { filename: file });
+  fs.writeFileSync(file, source);
+}
+NODE
+  echo "[patch-amelia] Unchanged build configuration and version files retain their timestamps."
 fi
 
 if [ -f "$AMELIA_PKG" ]; then
@@ -100,6 +169,10 @@ if (content.includes(marCall)) {
   );
 }
 
+const oldMarArguments = "            (0, utils_1.windowsPathToUnix)(constants_1.DIST_DIR),\n            (0, utils_1.windowsPathToUnix)(binary),";
+const marArguments = "            (0, utils_1.windowsPathToUnix)(marPath),\n            (0, utils_1.windowsPathToUnix)(binary),\n            __1.config.binaryName,";
+content = content.replace(oldMarArguments, marArguments);
+
 for (const required of [
   'return localesText.split(\'\\n\').filter(Boolean);',
   'mach package` failed. Aborting to avoid shipping stale artifacts.',
@@ -108,6 +181,7 @@ for (const required of [
   'No configured build for packaging:',
   'dispatch)(machPath, arguments_, constants_1.OBJ_DIR, true)',
   "dispatch)(machPath, ['package-multi-locale', '--locales', ...(await getLocales())], constants_1.OBJ_DIR, true)",
+  marArguments,
 ]) {
   if (!content.includes(required)) {
     throw new Error(`[patch-amelia] Unsupported Amelia packaging code: ${required}`);
@@ -204,6 +278,88 @@ NODE
       echo "[patch-amelia] WARNING: Could not patch branding-patch.js fallbacks."
     fi
   fi
+  node <<'NODE'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const file = 'node_modules/@goastian/amelia/dist/commands/patches/branding-patch.js';
+let source = fs.readFileSync(file, 'utf8');
+if (!source.includes('syncBrandingOutputs')) {
+  const original = `async function apply(name) {
+    const configPath = (0, node_path_1.join)(exports.BRANDING_DIR, name);
+    const outputPath = (0, node_path_1.join)(BRANDING_STORE, name);
+    checkForFaults(name, configPath);
+    const brandingConfig = constructConfig(name);
+    // Remove the output path if it exists and recreate it
+    (0, utils_1.ensureEmpty)(outputPath);
+    await setupImages(configPath, outputPath);
+    await setupLocale(outputPath, { ...brandingConfig, appId: __1.config.appId });
+    await copyMozFiles(outputPath, brandingConfig);
+    await addOptionalIcons(configPath, outputPath);
+    setUpdateURLs();
+}`;
+  if (!source.includes(original)) {
+    throw new Error('[patch-amelia] Cannot identify branding generation; update the incremental import patch.');
+  }
+  source = source.replace(original, `async function apply(name) {
+    const configPath = (0, node_path_1.join)(exports.BRANDING_DIR, name);
+    const destinationPath = (0, node_path_1.join)(BRANDING_STORE, name);
+    checkForFaults(name, configPath);
+    const brandingConfig = constructConfig(name);
+    const outputPath = await promises_1.mkdtemp(destinationPath + '.midori-');
+    try {
+        await setupImages(configPath, outputPath);
+        await setupLocale(outputPath, { ...brandingConfig, appId: __1.config.appId });
+        await copyMozFiles(outputPath, brandingConfig);
+        await addOptionalIcons(configPath, outputPath);
+        setUpdateURLs();
+        await syncBrandingOutputs(outputPath, destinationPath);
+    } finally {
+        await promises_1.rm(outputPath, { recursive: true, force: true });
+    }
+}`);
+  source += `
+async function syncBrandingOutputs(sourcePath, destinationPath) {
+    const previous = await promises_1.lstat(destinationPath).catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+    });
+    if (previous && (!previous.isDirectory() || previous.isSymbolicLink())) {
+        await promises_1.rm(destinationPath, { recursive: true, force: true });
+    }
+    await promises_1.mkdir(destinationPath, { recursive: true });
+    const entries = new Map((await promises_1.readdir(sourcePath, { withFileTypes: true }))
+        .map(entry => [entry.name, entry]));
+    for (const entry of await promises_1.readdir(destinationPath, { withFileTypes: true })) {
+        const replacement = entries.get(entry.name);
+        if (!replacement || entry.isSymbolicLink() || entry.isDirectory() !== replacement.isDirectory()) {
+            await promises_1.rm(node_path_1.join(destinationPath, entry.name), { recursive: true, force: true });
+        }
+    }
+    for (const [name, entry] of entries) {
+        const input = node_path_1.join(sourcePath, name);
+        const output = node_path_1.join(destinationPath, name);
+        if (entry.isDirectory()) {
+            await syncBrandingOutputs(input, output);
+            continue;
+        }
+        if (!entry.isFile()) throw new Error('Unsupported generated branding entry: ' + input);
+        let unchanged = false;
+        try {
+            const old = await promises_1.stat(output);
+            const generated = await promises_1.stat(input);
+            unchanged = old.isFile() && (old.mode & 0o777) === (generated.mode & 0o777) &&
+                (await promises_1.readFile(input)).equals(await promises_1.readFile(output));
+        } catch (error) {
+            if (error.code !== 'ENOENT') throw error;
+        }
+        if (!unchanged) await promises_1.rename(input, output);
+    }
+}
+`;
+  new vm.Script(source, { filename: file });
+  fs.writeFileSync(file, source);
+}
+NODE
+  echo "[patch-amelia] Unchanged branding outputs retain their contents and timestamps."
 fi
 
 if [ -f "$AMELIA_ADDON" ]; then
@@ -223,6 +379,13 @@ if (content.includes(initLine) && !content.includes('Initializing addon... (skip
   content = content.replace(initLine, initReplacement);
 }
 
+const addonDirectory = "    (0, utils_1.ensureDirectory)(outPath);";
+const awaitedAddonDirectory = "    await (0, utils_1.ensureDirectory)(outPath);";
+content = content.replace(addonDirectory, awaitedAddonDirectory);
+if (!content.includes(awaitedAddonDirectory)) {
+  throw new Error('[patch-amelia] Unsupported Amelia addon directory initialization.');
+}
+
 const oldMozbuildSnippet = "    await (0, discard_1.discard)('browser/extensions/moz.build');\n    const path = (0, node_path_1.join)(constants_1.ENGINE_DIR, 'browser', 'extensions', 'moz.build');";
 const firstPatchedMozbuildSnippet = "    const mozbuildPath = (0, node_path_1.join)(constants_1.ENGINE_DIR, 'browser', 'extensions', 'moz.build');\n    const appMozbuildPath = (0, node_path_1.join)(constants_1.ENGINE_DIR, 'browser', 'extensions', 'app.mozbuild');\n    const path = (0, node_fs_1.existsSync)(mozbuildPath) ? mozbuildPath : appMozbuildPath;\n    if ((0, node_fs_1.existsSync)(mozbuildPath)) {\n        await (0, discard_1.discard)('browser/extensions/moz.build');\n    }";
 const robustMozbuildBlock = "    const mozbuildPath = (0, node_path_1.join)(constants_1.ENGINE_DIR, 'browser', 'extensions', 'moz.build');\n    const appMozbuildPath = (0, node_path_1.join)(constants_1.ENGINE_DIR, 'browser', 'extensions', 'app.mozbuild');\n    if ((0, node_fs_1.existsSync)(mozbuildPath)) {\n        await (0, discard_1.discard)('browser/extensions/moz.build');\n    }\n    const targetMozbuildPath = (0, node_fs_1.existsSync)(mozbuildPath)\n        ? mozbuildPath\n        : ((0, node_fs_1.existsSync)(appMozbuildPath) ? appMozbuildPath : mozbuildPath);\n    if (!(0, node_fs_1.existsSync)(targetMozbuildPath)) {\n        (0, node_fs_1.writeFileSync)(targetMozbuildPath, 'DIRS += []\\n');\n    }";
@@ -234,7 +397,7 @@ if (content.includes(oldMozbuildSnippet)) {
 }
 
 content = content.replace(
-  /const mozbuildPath = \(0, node_path_1\.join\)\(constants_1\.ENGINE_DIR, 'browser', 'extensions', 'moz\.build'\);[\s\S]*?\/\/ Append all the files to the bottom/m,
+  /^[ \t]*const mozbuildPath = \(0, node_path_1\.join\)\(constants_1\.ENGINE_DIR, 'browser', 'extensions', 'moz\.build'\);[\s\S]*?\/\/ Append all the files to the bottom/m,
   `${robustMozbuildBlock}\n    // Append all the files to the bottom`
 );
 
@@ -248,6 +411,7 @@ content = content.replace(
   "    (0, node_fs_1.writeFileSync)(targetMozbuildPath, `${(0, node_fs_1.readFileSync)(targetMozbuildPath).toString()}\\nDIRS += [${addons"
 );
 
+new (require('node:vm').Script)(content, { filename: file });
 fs.writeFileSync(file, content, 'utf8');
 NODE
 

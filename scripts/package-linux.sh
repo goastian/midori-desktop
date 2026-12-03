@@ -56,8 +56,14 @@ install -d "$package_root/usr/lib/$app_name" \
 cp -a "$payload_app/." "$package_root/usr/lib/$app_name/"
 ln -s ../lib/$app_name/midori "$package_root/usr/bin/midori"
 install -m 0644 LICENSE "$package_root/usr/share/doc/$app_name/copyright"
+install -m 0755 src/browser/installer/linux/midori-cpu-setup.sh \
+  "$package_root/usr/lib/$app_name/midori-cpu-setup"
+install -m 0644 src/browser/installer/linux/midori-cpu-setup.txt \
+  "$package_root/usr/share/doc/$app_name/cpu-setup.txt"
 install -m 0644 configs/branding/release/logo512.png \
   "$package_root/usr/share/icons/hicolor/512x512/apps/$app_id.png"
+install -d "$package_root/usr/lib/systemd/user"
+cp -a configs/systemd/user/. "$package_root/usr/lib/systemd/user/"
 
 cat > "$package_root/usr/share/applications/$app_id.desktop" <<EOF
 [Desktop Entry]
@@ -81,7 +87,7 @@ Section: web
 Priority: optional
 Architecture: $deb_arch
 Maintainer: Astian, Inc. <support@astian.org>
-Depends: libasound2, libdbus-glib-1-2, libgtk-3-0, libnss3, libpulse0, libxt6
+Depends: coreutils, diffutils, libc-bin, libasound2, libdbus-glib-1-2, libgtk-3-0, libnss3, libpulse0, libxt6
 Description: Midori Browser
  A privacy-focused web browser by Astian.
 EOF
@@ -103,13 +109,15 @@ tar -C "$work_dir" -czf "$rpm_topdir/SOURCES/${app_name}-${version}.tar.gz" \
 cat > "$rpm_topdir/SPECS/$app_name.spec" <<EOF
 Name:           $app_name
 Version:        $version
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Midori Browser
 License:        MPL-2.0
 URL:            https://astian.org/category/midori-browser/
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      $rpm_arch
-Requires:       gtk3, nss, pulseaudio-libs
+Requires:       coreutils, diffutils, /usr/bin/getent, gtk3, nss, pulseaudio-libs
+Provides:       midori-browser = %{version}-%{release}
+Obsoletes:      midori-browser < %{version}-%{release}
 
 %description
 Midori is a privacy-focused web browser by Astian.
@@ -122,7 +130,12 @@ rm -rf %{buildroot}
 cp -a . %{buildroot}
 
 %files
-/usr
+/usr/bin/$app_name
+/usr/lib/$app_name
+/usr/lib/systemd/user/app-*org.astian.midori_browser*.d
+/usr/share/applications/$app_id.desktop
+/usr/share/doc/$app_name
+/usr/share/icons/hicolor/512x512/apps/$app_id.png
 EOF
 rpm_args=(--define "_topdir $rpm_topdir" --target "$rpm_arch")
 if [[ "$arch" == "aarch64" ]]; then
@@ -134,9 +147,14 @@ if [[ "$arch" == "aarch64" ]]; then
 fi
 rpmbuild "${rpm_args[@]}" -bb "$rpm_topdir/SPECS/$app_name.spec"
 
-built_rpm="$(find "$rpm_topdir/RPMS" -type f -name '*.rpm' -print -quit)"
+built_rpm="$(find "$rpm_topdir/RPMS" -type f -name "$app_name-$version-*.$rpm_arch.rpm" -print -quit)"
 if [[ -z "$built_rpm" ]]; then
   echo "RPM package was not generated for $arch" >&2
+  exit 1
+fi
+actual_rpm_name="$(rpm -qp --queryformat '%{NAME}' "$built_rpm")"
+if [[ "$actual_rpm_name" != "$app_name" ]]; then
+  echo "Unexpected RPM package name: $actual_rpm_name (expected $app_name)" >&2
   exit 1
 fi
 actual_rpm_arch="$(rpm -qp --queryformat '%{ARCH}' "$built_rpm")"

@@ -76,7 +76,18 @@ sync_file_to_src() {
         fi
     fi
 
-    cp "$src_file" "$dst_file"
+    if [[ ! -f "$dst_file" ]] || ! cmp -s "$src_file" "$dst_file"; then
+        cp "$src_file" "$dst_file"
+    fi
+}
+
+install_generated_file() {
+    local candidate="$1"
+    local destination="$2"
+    if [[ ! -f "$destination" ]] || ! cmp -s "$candidate" "$destination"; then
+        cp "$candidate" "$destination"
+    fi
+    rm -f "$candidate"
 }
 
 normalize_manifest_locale() {
@@ -147,15 +158,19 @@ apply_source_overlays() {
         while IFS= read -r -d '' overlay_file; do
             local relative_path="${overlay_file#"$overlay_dir/"}"
             mkdir -p "$(dirname "$addon_dir/$relative_path")"
-            cp "$overlay_file" "$addon_dir/$relative_path"
-        done < <(find "$overlay_dir" -type f -print0 | sort -z)
+            if [[ ! -f "$addon_dir/$relative_path" ]] || ! cmp -s "$overlay_file" "$addon_dir/$relative_path"; then
+                cp "$overlay_file" "$addon_dir/$relative_path"
+            fi
+        done < <(find "$overlay_dir" -type f -print0 | LC_ALL=C sort -dfz)
     fi
 
     if [[ "$addon_key" == "midori-newtab" && -f "$addon_dir/index.html" ]]; then
         if ! grep -q 'data-midori-modblur-newtab' "$addon_dir/index.html"; then
             sed -i '0,/<html/s//<html data-midori-modblur-newtab/' "$addon_dir/index.html"
         fi
-        sed -i '\#href="/midori-modblur.css"#d' "$addon_dir/index.html"
+        if grep -qF 'href="/midori-modblur.css"' "$addon_dir/index.html"; then
+            sed -i '\#href="/midori-modblur.css"#d' "$addon_dir/index.html"
+        fi
         rm -f "$addon_dir/midori-modblur.css"
     fi
 }
@@ -169,7 +184,9 @@ remove_retired_addon_references() {
     fi
 
     while IFS= read -r -d '' widget_file; do
-        sed -i 's/midori-protection@astian\.org//g' "$widget_file"
+        if grep -qF 'midori-protection@astian.org' "$widget_file"; then
+            sed -i 's/midori-protection@astian\.org//g' "$widget_file"
+        fi
     done < <(find "$addon_dir/assets" -maxdepth 1 -type f -name 'PrivacyWidget-*.js' -print0 2>/dev/null)
 }
 
@@ -231,8 +248,9 @@ for RETIRED_ADDON in "${RETIRED_ADDONS[@]}"; do
 done
 
 MOZBUILD_FILE="$EXTENSIONS_DIR/moz.build"
-if [[ -f "$MOZBUILD_FILE" ]]; then
-    sed -i -E '/^[[:space:]]*"midori-privacy",?[[:space:]]*$/d; /^[[:space:]]*DIRS[[:space:]]*\+=[[:space:]]*\[[[:space:]]*"midori-privacy"[[:space:]]*\][[:space:]]*$/d' "$MOZBUILD_FILE"
+RETIRED_MOZBUILD_PATTERN='^[[:space:]]*("midori-privacy",?|DIRS[[:space:]]*\+=[[:space:]]*\[[[:space:]]*"midori-privacy"[[:space:]]*\])[[:space:]]*$'
+if [[ -f "$MOZBUILD_FILE" ]] && grep -qE "$RETIRED_MOZBUILD_PATTERN" "$MOZBUILD_FILE"; then
+    sed -i -E "/$RETIRED_MOZBUILD_PATTERN/d" "$MOZBUILD_FILE"
 fi
 
 # Read addons from amelia.json
@@ -421,7 +439,7 @@ for ADDON_KEY in $ADDON_KEYS; do
         while IFS= read -r -d '' file; do
             BASENAME=$(basename "$file")
             echo "FINAL_TARGET_FILES.features[\"$ADDON_ID\"] += [\"$BASENAME\"]"
-        done < <(find "$ADDON_DIR" -maxdepth 1 -type f ! -name "moz.build" ! -name "jar.mn" -print0 | sort -z)
+        done < <(find "$ADDON_DIR" -maxdepth 1 -type f ! -name "moz.build" ! -name "jar.mn" -print0 | LC_ALL=C sort -dfz)
 
         # Add files in subdirectories as FINAL_TARGET_FILES with subdir keys
         while IFS= read -r -d '' dir; do
@@ -443,10 +461,11 @@ for ADDON_KEY in $ADDON_KEYS; do
                     # For deeply nested files, use up to 3 levels of keys
                     echo "FINAL_TARGET_FILES.features[\"$ADDON_ID\"][\"${PARTS[0]}\"][\"${PARTS[1]}\"] += [\"$RELPATH\"]"
                 fi
-            done < <(find "$dir" -type f -print0 | sort -z)
-        done < <(find "$ADDON_DIR" -maxdepth 1 -type d ! -path "$ADDON_DIR" -print0 | sort -z)
+            done < <(find "$dir" -type f -print0 | LC_ALL=C sort -dfz)
+        done < <(find "$ADDON_DIR" -maxdepth 1 -type d ! -path "$ADDON_DIR" -print0 | LC_ALL=C sort -dfz)
 
-    } > "$ADDON_DIR/moz.build"
+    } > "$TMP_DIR/$ADDON_KEY-moz.build"
+    install_generated_file "$TMP_DIR/$ADDON_KEY-moz.build" "$ADDON_DIR/moz.build"
 
     # Also sync to src/ directory for source tracking
     SRC_ADDON_DIR="$PROJECT_DIR/src/browser/extensions/$ADDON_KEY"
@@ -469,7 +488,7 @@ for ADDON_KEY in $ADDON_KEYS; do
             if [[ "$BASENAME" != "manifest.json" && "$BASENAME" != "moz.build" && "$BASENAME" != "jar.mn" ]]; then
                 echo "    builtin-addons/$ADDON_KEY/$BASENAME ($BASENAME)"
             fi
-        done < <(find "$ADDON_DIR" -maxdepth 1 -type f -print0 | sort -z)
+        done < <(find "$ADDON_DIR" -maxdepth 1 -type f -print0 | LC_ALL=C sort -dfz)
 
         # Add directories with glob patterns
         while IFS= read -r -d '' dir; do
@@ -483,9 +502,10 @@ for ADDON_KEY in $ADDON_KEYS; do
             else
                 echo "    builtin-addons/$ADDON_KEY/$DIRNAME/ ($DIRNAME/*)"
             fi
-        done < <(find "$ADDON_DIR" -maxdepth 1 -type d ! -path "$ADDON_DIR" -print0 | sort -z)
+        done < <(find "$ADDON_DIR" -maxdepth 1 -type d ! -path "$ADDON_DIR" -print0 | LC_ALL=C sort -dfz)
 
-    } > "$ADDON_DIR/jar.mn"
+    } > "$TMP_DIR/$ADDON_KEY-jar.mn"
+    install_generated_file "$TMP_DIR/$ADDON_KEY-jar.mn" "$ADDON_DIR/jar.mn"
 
     # Sync jar.mn to src/ too
     sync_file_to_src "$ADDON_DIR/jar.mn" "$SRC_ADDON_DIR/jar.mn"

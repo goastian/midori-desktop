@@ -56,7 +56,7 @@ constexpr uint32_t kBufferedDatagramLimit = 8 * 1024 * 1024;
 thread_local AutoWebRTCAudioSend* sWebRTCAudioSend = nullptr;
 
 struct Bucket {
-  explicit Bucket(bool aUpload = false) : upload(aUpload) {}
+  explicit constexpr Bucket(bool aUpload = false) : upload(aUpload) {}
 
   const bool upload;
   struct DatagramFlow {
@@ -205,8 +205,8 @@ struct Bucket {
   }
 };
 
-Bucket sDownload;
-Bucket sUpload(true);
+constinit Bucket sDownload;
+constinit Bucket sUpload(true);
 
 constexpr char kDownloadUnderusedPref[] =
     "midori.performance.network.experimental.downloadUnderused";
