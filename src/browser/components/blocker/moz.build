@@ -57,7 +57,10 @@ XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
 
 FINAL_LIBRARY = "xul"
 
-LICENSES += ["cc-by-3.0", "gpl-3.0"]
+LICENSES += ["bypass-paywalls-clean", "cc-by-3.0", "gpl-3.0"]
+LICENSES["bypass-paywalls-clean"].title = "Bypass Paywalls Clean MIT License"
+LICENSES["bypass-paywalls-clean"].text = "licenses/bypass-paywalls-clean-mit.txt"
+LICENSES["bypass-paywalls-clean"].spdx = "MIT"
 LICENSES["cc-by-3.0"].title = "Creative Commons Attribution 3.0 Unported License"
 LICENSES["cc-by-3.0"].text = "licenses/cc-by-3.0.txt"
 LICENSES["cc-by-3.0"].spdx = "CC-BY-3.0"
@@ -70,7 +73,10 @@ Midori uses the GNU General Public License version 3 license option
 for those bundled fallback files.</p>
 """
 
-LICENSED_UNDER += ["cc-by-3.0", "gpl-3.0", "mpl"]
+LICENSED_UNDER += ["bypass-paywalls-clean", "cc-by-3.0", "gpl-3.0", "mpl"]
+LICENSED_UNDER["bypass-paywalls-clean"].paths = [
+    "assets/filters/bpc-paywall-filter.txt",
+]
 LICENSED_UNDER["cc-by-3.0"].paths = ["assets/filters/easylist-cookie.txt"]
 LICENSED_UNDER["gpl-3.0"].paths = [
     "assets/filters/adguard-tracking-protection.txt",

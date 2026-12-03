@@ -24,6 +24,7 @@ const MAX_MUTATION_DELTA_CLASSES = 500;
 const MAX_MUTATION_DELTA_IDS = 500;
 const MAX_COSMETIC_SELECTORS = 10000;
 const PROCEDURAL_ACTION_DELAY_MS = 250;
+const MAX_PROCEDURAL_STYLESHEET_LENGTH = 64 * 1024;
 
 /**
  * JSWindowActor child for blocker behaviour in content processes. Receives
@@ -352,7 +353,11 @@ export class MidoriBlockerChild extends JSWindowActorChild {
       return;
     }
 
-    const hadInjectedScript = !!resources.injectedScript;
+    const initiallyEmpty = this._isInitialResourcesResponseEmpty(resources);
+    if (resources.hideSelectors?.length && this._hasInjectionTarget(doc)) {
+      this._applyCosmeticSelectors(resources.hideSelectors);
+      resources = { ...resources, hideSelectors: [] };
+    }
     resources = await this._injectEarlyScriptlet(
       resources,
       doc,
@@ -365,10 +370,7 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     this._pendingInitialResourcesURI = documentURI;
     this._flushInitialResources();
 
-    if (
-      this._isInitialResourcesResponseEmpty(resources) &&
-      !hadInjectedScript
-    ) {
+    if (initiallyEmpty) {
       this._scheduleInitialResourcesRetry(doc);
     }
   }
@@ -596,10 +598,7 @@ export class MidoriBlockerChild extends JSWindowActorChild {
 
     if (resources.injectedScript) {
       this._injectScriptlet(resources.injectedScript).catch(err => {
-        console.error(
-          "[MidoriBlockerChild] failed to inject scriptlet:",
-          err
-        );
+        console.error("[MidoriBlockerChild] failed to inject scriptlet:", err);
       });
     }
 
@@ -625,7 +624,26 @@ export class MidoriBlockerChild extends JSWindowActorChild {
 
     this._teardownProceduralActionObserver();
 
-    this._proceduralActions = this._normalizeProceduralActions(actions);
+    const normalized = this._normalizeProceduralActions(actions);
+    const procedural = [];
+    const rules = [];
+    let length = 0;
+    for (const action of normalized) {
+      const rule = this._proceduralStyleRule(action);
+      if (
+        rule &&
+        length + rule.length + 1 <= MAX_PROCEDURAL_STYLESHEET_LENGTH
+      ) {
+        rules.push(rule);
+        length += rule.length + 1;
+      } else {
+        procedural.push(action);
+      }
+    }
+    this._proceduralActions =
+      rules.length && this._loadProceduralStyles(rules)
+        ? procedural
+        : normalized;
     if (!this._proceduralActions.length) {
       return;
     }
@@ -688,6 +706,67 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     }
 
     return out;
+  }
+
+  _proceduralStyleRule(rule) {
+    if (
+      rule.selector?.length !== 1 ||
+      rule.selector[0]?.type !== "css-selector" ||
+      (rule.action && rule.action.type !== "style")
+    ) {
+      return null;
+    }
+    const selector = rule.selector[0].arg;
+    const declarations = rule.action
+      ? rule.action.arg
+      : "display: none !important";
+    if (
+      typeof selector !== "string" ||
+      selector.length > 4096 ||
+      /[{}\r\n]|:scope|^[>+~]/.test(selector) ||
+      typeof declarations !== "string" ||
+      declarations.length > 4096 ||
+      /[{}\r\n@]|url\s*\(|image-set\s*\(/i.test(declarations) ||
+      !this.contentWindow?.CSS?.supports(`selector(${selector})`)
+    ) {
+      return null;
+    }
+    const style = this.document.createElement("span").style;
+    style.cssText = declarations;
+    if (!style.length) {
+      return null;
+    }
+    for (let index = 0; index < style.length; index++) {
+      if (style.getPropertyPriority(style.item(index)) !== "important") {
+        return null;
+      }
+    }
+    return `${selector} { ${style.cssText} }`;
+  }
+
+  _loadProceduralStyles(rules) {
+    try {
+      const uri = `data:text/css;charset=utf-8,${encodeURIComponent(rules.join("\n"))}`;
+      const utils = this.contentWindow.windowUtils;
+      utils.loadSheetUsingURIString(uri, Ci.nsIDOMWindowUtils.USER_SHEET);
+      this._proceduralStyleSheet = { utils, uri };
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _clearProceduralStyles() {
+    const sheet = this._proceduralStyleSheet;
+    this._proceduralStyleSheet = null;
+    if (sheet) {
+      try {
+        sheet.utils.removeSheetUsingURIString(
+          sheet.uri,
+          Ci.nsIDOMWindowUtils.USER_SHEET
+        );
+      } catch (_) {}
+    }
   }
 
   _applyProceduralActions() {
@@ -1101,6 +1180,7 @@ export class MidoriBlockerChild extends JSWindowActorChild {
   }
 
   _teardownProceduralActionObserver() {
+    this._clearProceduralStyles();
     if (this._proceduralObserver) {
       try {
         this._proceduralObserver.disconnect();
@@ -1524,6 +1604,7 @@ const scriptletGlobals = globalThis.scriptletGlobals;
   }
 
   _clearCosmeticSelectors() {
+    this._clearProceduralStyles();
     const doc = this.document;
     if (!doc) {
       return;
@@ -1628,4 +1709,3 @@ const scriptletGlobals = globalThis.scriptletGlobals;
     return style;
   }
 }
-

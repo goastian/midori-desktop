@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Paywall filter fixture</title>
+    <style>
+      body.tp-modal-open {
+        overflow: hidden;
+      }
+      .tp-modal,
+      .tp-backdrop {
+        position: fixed;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body class="tp-modal-open">
+    <main id="story">Article delivered with the page.</main>
+    <div class="tp-modal">Subscription overlay</div>
+    <div class="tp-backdrop">Backdrop</div>
+    <script>
+      setTimeout(() => document.body.classList.add("tp-modal-open"), 50);
+    </script>
+  </body>
+</html>

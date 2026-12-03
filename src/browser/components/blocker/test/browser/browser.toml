@@ -1,6 +1,6 @@
 [DEFAULT]
 firefox-appdir = "browser"
-support-files = ["file_early_scriptlet_injection.html"]
+support-files = ["file_early_scriptlet_injection.html", "file_paywall_filters.html", "file_cosmetic_native_styles.html"]
 prefs = [
   "midori.sync.enabled=false",
   "midori.sync.background.enabled=false",
@@ -11,6 +11,10 @@ prefs = [
 ["browser_blocked_page_bypass.js"]
 
 ["browser_cosmetic_work.js"]
+
+["browser_cosmetic_native_styles.js"]
+
+["browser_paywall_filters.js"]
 
 ["browser_early_scriptlet_injection.js"]
 

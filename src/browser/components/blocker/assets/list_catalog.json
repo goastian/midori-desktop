@@ -264,6 +264,21 @@
     "bundled": true
   },
   {
+    "id": "bypass-paywalls-clean",
+    "title": "Bypass Paywalls Clean",
+    "category": "core",
+    "default_enabled": true,
+    "bundled": true,
+    "sources": [
+      {
+        "url": "https://gitflic.ru/project/magnolia1234/bypass-paywalls-clean-filters/blob/raw?file=bpc-paywall-filter.txt",
+        "filename": "bpc-paywall-filter.txt",
+        "title": "Bypass Paywalls Clean filter",
+        "format": "Standard"
+      }
+    ]
+  },
+  {
     "id": "regional-arabic",
     "title": "Arabic website ad blocker",
     "desc": "Liste AR",

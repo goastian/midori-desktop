@@ -6,6 +6,8 @@ midori-appdir = "browser"
 
 ["test_engine_async.js"]
 
+["test_paywall_filters.js"]
+
 ["test_list_atomic_writes.js"]
 
 ["test_list_fetch_limits.js"]

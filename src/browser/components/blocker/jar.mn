@@ -15,6 +15,7 @@ browser.jar:
     content/browser/preferences/dialogs/midoriBlockerCustomFilters.css       (content/midoriBlockerCustomFilters.css)
 
 %   resource midori %midori/
+    midori/blocker/assets/filters/bpc-paywall-filter.txt           (assets/filters/bpc-paywall-filter.txt)
     midori/blocker/assets/filters/adguard-tracking-protection.txt   (assets/filters/adguard-tracking-protection.txt)
     midori/blocker/assets/filters/easylist-cookie.txt               (assets/filters/easylist-cookie.txt)
     midori/blocker/assets/filters/easylist.txt                      (assets/filters/easylist.txt)
