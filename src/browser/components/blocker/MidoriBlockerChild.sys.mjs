@@ -1301,6 +1301,7 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     const newIds = [];
     const seenClasses = this._queriedClasses;
     const seenIds = this._queriedIds;
+    const scannedSubtrees = new WeakSet();
 
     const processElement = el => {
       if (!el || el.nodeType !== 1) {
@@ -1337,6 +1338,16 @@ export class MidoriBlockerChild extends JSWindowActorChild {
     for (const mutation of mutations) {
       if (mutation.type === "childList") {
         for (const node of mutation.addedNodes) {
+          if (node.nodeType !== 1) {
+            continue;
+          }
+          let ancestor = node;
+          while (ancestor && !scannedSubtrees.has(ancestor)) {
+            ancestor = ancestor.parentElement;
+          }
+          if (ancestor) {
+            continue;
+          }
           if (processElement(node)) {
             return { classes: newClasses, ids: newIds };
           }
@@ -1346,6 +1357,7 @@ export class MidoriBlockerChild extends JSWindowActorChild {
                 return { classes: newClasses, ids: newIds };
               }
             }
+            scannedSubtrees.add(node);
           }
         }
       } else if (mutation.type === "attributes") {

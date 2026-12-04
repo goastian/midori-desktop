@@ -11,6 +11,14 @@ const { MidoriBlockerService } = ChromeUtils.importESModule(
   "resource:///modules/MidoriBlockerService.sys.mjs"
 );
 
+add_setup(function setup() {
+  registerCleanupFunction(async () => {
+    while (gBrowser.tabs.length > 1) {
+      await BrowserTestUtils.removeTab(gBrowser.tabs.at(-1));
+    }
+  });
+});
+
 function createReceiver() {
   const doc = document.implementation.createHTMLDocument("Cosmetic filters");
   const timers = new Map();
@@ -96,6 +104,56 @@ add_task(async function test_initial_scan_and_mutations_share_tokens() {
     );
   } finally {
     receiver._teardownGenericHideObserver();
+  }
+});
+
+add_task(function test_mutation_batches_do_not_rescan_covered_subtrees() {
+  const { receiver, doc } = createReceiver();
+  receiver._queriedClasses = new Set();
+  receiver._queriedIds = new Set();
+  const root = doc.createElement("section");
+  root.className = "main";
+  root.id = "container";
+  let queries = 0;
+  const querySelectorAll = root.querySelectorAll;
+  function countedQuery(...args) {
+    queries++;
+    return querySelectorAll.apply(this, args);
+  }
+  root.querySelectorAll = countedQuery;
+  const observer = new MutationObserver(() => {});
+  observer.observe(doc.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class", "id"],
+  });
+  try {
+    doc.body.append(root);
+    for (let index = 0; index < 2000; index++) {
+      const child = doc.createElement("div");
+      child.className = "row shared";
+      if (index === 0) {
+        child.id = "first";
+      }
+      child.querySelectorAll = countedQuery;
+      root.append(child);
+    }
+    root.lastElementChild.classList.add("late");
+    const other = doc.createElement("section");
+    other.className = "other";
+    other.id = "other-root";
+    other.querySelectorAll = countedQuery;
+    doc.body.append(other);
+    const records = observer.takeRecords();
+    Assert.greater(records.length, 2000, "The batch contains nested additions");
+    const delta = receiver._extractDeltaFromMutations(records);
+    Assert.deepEqual(delta.classes, ["main", "row", "shared", "late", "other"]);
+    Assert.deepEqual(delta.ids, ["container", "first", "other-root"]);
+    Assert.equal(queries, 2, "Each independent subtree is scanned only once");
+  } finally {
+    observer.disconnect();
+    doc.body.replaceChildren();
   }
 });
 
