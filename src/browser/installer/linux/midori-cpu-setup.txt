@@ -1,0 +1,127 @@
+Midori resource control on Linux
+
+The DEB and RPM include a per-user preparation tool for systems where the CPU
+controller is not available to the systemd user manager. It is an administrator
+command, with no setuid bit, background service or automatic privilege request.
+Installing the package does not run it or change another user's configuration.
+
+In the Performance panel, enable CPU limiting and choose Prepare CPU control.
+The panel first checks the native backend. If preparation is needed, it uses
+pkexec and your desktop's authentication agent to run the installed helper.
+Cancelling authentication keeps your resource settings. No terminal fallback
+is opened and no running session is restarted. A prepared account is shown as
+pending a fresh session until the native backend confirms the limit.
+
+The panel invokes status-current without privileges to inspect this account.
+It returns 0 for the exact saved configuration, 3 when it is absent, and another
+nonzero status for an error. enable-current accepts no user-supplied UID: it
+uses the invoking UID supplied by pkexec in PKEXEC_UID and requires root.
+The numeric administrator commands below remain available.
+
+First inspect the existing policies for the intended user:
+
+    systemctl cat "user@$(id -u).service"
+
+To prepare that user, run from their account:
+
+    sudo /usr/lib/midori/midori-cpu-setup enable "$(id -u)"
+
+This writes only:
+
+    /etc/systemd/system/user@<UID>.service.d/50-midori-cpu-availability.conf
+
+with the contents:
+
+    [Service]
+    CPUWeight=100
+
+It reloads the system manager's unit definitions without restarting the user
+manager. Availability must be checked after the user manager next starts. A
+logout may leave that manager running when lingering or another login is active;
+a normal reboot is another way to start a fresh manager. Save work before ending
+your session. Do not restart user@<UID>.service while applications are running.
+
+The setting enables CPU resource control along the relevant hierarchy. It does
+not set a percentage quota, remove existing administrator limits or override
+DisableControllers. CPUWeight=100 uses the kernel's default weight, but enabling
+the controller can change scheduling between groups. Review local policies before
+enabling it. The browser still needs its packaged application delegation policy
+and a supported launch context. This tool alone does not enable the experimental
+CPU feature or prove that a particular session can enforce its requested limit.
+The panel opts in to that feature when preparing CPU control and only reports
+a limit as applied after receiving the native backend's acknowledgement.
+
+Inspect the saved configuration:
+
+    /usr/lib/midori/midori-cpu-setup status "$(id -u)"
+
+To remove it, including before uninstalling Midori:
+
+    sudo /usr/lib/midori/midori-cpu-setup disable "$(id -u)"
+
+Removal leaves other configuration files intact and does not restart a session.
+Controller availability may persist until the user manager next starts. The tool
+refuses to replace or remove a conflicting file, symlink or unsafe directory. It
+also refuses initial activation over a non-default CPUWeight policy. Enabling
+requires a running systemd system manager so that policy can be inspected.
+
+References:
+https://www.freedesktop.org/software/systemd/man/260/systemd.resource-control.html
+https://systemd.io/CGROUP_DELEGATION/
+
+Memory controller preparation
+
+The packaged application policies request Delegate=cpu memory. At startup Midori
+creates its own child groups and enables memory there when the kernel delegates
+it. An unavailable memory controller does not prevent CPU control. Enabling the
+memory controller does not apply a CPU quota or opt in to strict RAM limiting.
+
+In the Performance panel, enable the memory budget and save the strict option,
+then choose Prepare memory control. The panel checks actual native accounting
+first. If preparation is needed, it runs status-memory-current without privileges
+and uses pkexec enable-memory-current for this account only. Authentication can
+be cancelled without changing the saved budget. A fresh user manager may be
+needed. Preparation alone does not activate strict enforcement or enable private
+limiter preferences; check the enforcement status in the panel.
+
+For an account that lacks memory accounting availability, inspect and prepare it
+separately from CPU control:
+
+    /usr/lib/midori/midori-cpu-setup status-memory "$(id -u)"
+    sudo /usr/lib/midori/midori-cpu-setup enable-memory "$(id -u)"
+
+This writes only the separate file:
+
+    /etc/systemd/system/user@<UID>.service.d/50-midori-memory-availability.conf
+
+with the contents:
+
+    [Service]
+    MemoryAccounting=yes
+
+Accounting also enables the controller along the relevant hierarchy and can
+increase accounting work for related units. It sets no memory high/max, CPU
+weight or quota, and preserves administrator limits and DisableControllers.
+The helper reloads definitions without restarting the user manager. Verify actual
+controller availability after a fresh user manager starts; a requested delegation
+may still be unavailable because of the kernel or administrator policy.
+
+The independent status-memory-current and enable-memory-current operations use
+the same exit codes and pkexec UID validation as their CPU counterparts. They
+are available for the future strict-memory preparation flow. Public strict RAM
+remains disabled until browser allocation protection and recovery are integrated.
+
+Remove only the memory preparation with:
+
+    sudo /usr/lib/midori/midori-cpu-setup disable-memory "$(id -u)"
+
+The CPU preparation file and all unrelated configuration remain intact. The
+helper refuses conflicting content, symlinks and unsafe directories separately
+for each preparation file.
+
+Memory preparation requests MemoryAccounting=yes and, when CPUWeight is unset or
+100, CPUWeight=100 to make the CPU controller available. This matches the kernel
+default weight and does not apply a CPU quota. An existing custom CPUWeight is
+preserved and is not written into the memory preparation. Safe older memory-only
+or CPUAccounting preparations are upgraded after administrator authentication when
+needed; status-memory-current reports code3 until the configuration is current.
