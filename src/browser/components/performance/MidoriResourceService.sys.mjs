@@ -141,10 +141,7 @@ export const MidoriResourceService = {
       if (this._cpuController?.getSnapshot().acknowledgement?.backendReady) {
         this._cpuSetupState = 'ready';
       } else {
-        this._cpuSetupState = await lazy.ResourceCpuSetup.prepare(() => {
-          this._cpuSetupState = 'authenticating';
-          this._publish();
-        });
+        this._cpuSetupState = await lazy.ResourceCpuSetup.prepare();
       }
     } catch (error) {
       console.error(error);
@@ -181,10 +178,7 @@ export const MidoriResourceService = {
       } else if (state.backendReady || ![0, 2, 19].includes(state.nativeError)) {
         this._memorySetupState = 'error';
       } else {
-        this._memorySetupState = await lazy.ResourceMemorySetup.prepare(() => {
-          this._memorySetupState = 'authenticating';
-          this._publish();
-        });
+        this._memorySetupState = await lazy.ResourceMemorySetup.prepare();
       }
     } catch (error) {
       console.error(error);

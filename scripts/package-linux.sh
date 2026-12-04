@@ -56,8 +56,6 @@ install -d "$package_root/usr/lib/$app_name" \
 cp -a "$payload_app/." "$package_root/usr/lib/$app_name/"
 ln -s ../lib/$app_name/midori "$package_root/usr/bin/midori"
 install -m 0644 LICENSE "$package_root/usr/share/doc/$app_name/copyright"
-install -m 0755 src/browser/installer/linux/midori-cpu-setup.sh \
-  "$package_root/usr/lib/$app_name/midori-cpu-setup"
 install -m 0644 src/browser/installer/linux/midori-cpu-setup.txt \
   "$package_root/usr/share/doc/$app_name/cpu-setup.txt"
 install -m 0644 configs/branding/release/logo512.png \
