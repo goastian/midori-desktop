@@ -207,7 +207,15 @@ async function readMidoriUnbreakRecord() {
 }
 
 async function withMidoriUnbreakRecord(listRecords) {
-  return [...listRecords, await readMidoriUnbreakRecord()];
+  const records = listRecords.map(record =>
+    record.filename === "bpc-paywall-filter.txt"
+      ? {
+          ...record,
+          text: `${record.text}\nnytimes.com##+js(set-constant, __preloadedData.config.isOptimisticallyTruncated, false)\n`,
+        }
+      : record
+  );
+  return [...records, await readMidoriUnbreakRecord()];
 }
 
 export const ListStore = {
