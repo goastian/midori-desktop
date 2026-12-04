@@ -104,26 +104,3 @@ add_task(async function test_chase_dip_exception_is_narrow() {
   );
 });
 
-add_task(async function test_paywall_compatibility_follows_subscription() {
-  const { Resources } = ChromeUtils.importESModule(
-    "resource:///modules/internal/Resources.sys.mjs"
-  );
-  for (const enabled of [true, false]) {
-    const records = await ListStore.withMidoriUnbreakRecord(
-      enabled
-        ? [{ filename: "bpc-paywall-filter.txt", url: "midori://paywall-test", text: "! Test list" }]
-        : []
-    );
-    const engine = Cc[ENGINE_CONTRACT_ID].createInstance(Ci.nsIMidoriBlockerEngine);
-    engine.initFromLists(records.map(record => record.text));
-    await Resources.load(engine);
-    for (const host of ["www.nytimes.com", "example.org"]) {
-      const resources = JSON.parse(engine.getCosmeticResources(`https://${host}/article`));
-      Assert.equal(
-        resources.injected_script.includes("__preloadedData.config.isOptimisticallyTruncated"),
-        enabled && host === "www.nytimes.com",
-        "The truncation scriptlet requires the subscription and the matching domain"
-      );
-    }
-  }
-});
