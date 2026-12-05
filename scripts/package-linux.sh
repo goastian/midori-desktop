@@ -105,6 +105,10 @@ cp -a "$package_root" "$source_dir"
 tar -C "$work_dir" -czf "$rpm_topdir/SOURCES/${app_name}-${version}.tar.gz" \
   "${app_name}-${version}"
 cat > "$rpm_topdir/SPECS/$app_name.spec" <<EOF
+# Mach supplies already-stripped release binaries.
+%global debug_package %{nil}
+%global __strip /bin/true
+
 Name:           $app_name
 Version:        $version
 Release:        2%{?dist}
