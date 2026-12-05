@@ -56,6 +56,11 @@
           data-folder="mobile______"
           data-l10n-id="midori-bookmarks-mobile"
         ></button>
+        <h2 data-l10n-id="midori-bookmarks-tags"></h2>
+        <button
+          id="manage-tags"
+          data-l10n-id="midori-bookmarks-manage-tags"
+        ></button>
       </nav>
       <main>
         <form id="search-form" role="search">
@@ -74,6 +79,72 @@
             ></label>
           </div>
         </form>
+        <details id="filters-panel">
+          <summary data-l10n-id="midori-bookmarks-filters"></summary>
+          <template id="filters-template">
+            <form id="filters-form">
+              <div class="filter-field">
+                <label
+                  for="filter-domain"
+                  data-l10n-id="midori-bookmarks-domain"
+                ></label>
+                <input
+                  id="filter-domain"
+                  maxlength="253"
+                  placeholder="example.com"
+                  spellcheck="false"
+                />
+                <label class="scope"
+                  ><input id="filter-subdomains" type="checkbox" checked /><span
+                    data-l10n-id="midori-bookmarks-subdomains"
+                  ></span
+                ></label>
+              </div>
+              <div class="filter-field">
+                <label
+                  for="filter-tags"
+                  data-l10n-id="midori-bookmarks-tags"
+                ></label>
+                <input
+                  id="filter-tags"
+                  maxlength="2020"
+                  aria-describedby="filter-tags-hint"
+                />
+                <p
+                  id="filter-tags-hint"
+                  class="hint"
+                  data-l10n-id="midori-bookmarks-filter-tags-hint"
+                ></p>
+              </div>
+              <div class="filter-field">
+                <label
+                  for="filter-from"
+                  data-l10n-id="midori-bookmarks-from"
+                ></label>
+                <input id="filter-from" type="date" />
+              </div>
+              <div class="filter-field">
+                <label
+                  for="filter-to"
+                  data-l10n-id="midori-bookmarks-to"
+                ></label>
+                <input id="filter-to" type="date" />
+              </div>
+              <div class="filter-actions">
+                <button
+                  type="submit"
+                  data-l10n-id="midori-bookmarks-apply-filters"
+                ></button>
+                <button
+                  id="clear-filters"
+                  type="button"
+                  data-l10n-id="midori-bookmarks-clear-filters"
+                ></button>
+              </div>
+            </form>
+            <p id="filter-error" role="alert" hidden></p>
+          </template>
+        </details>
         <nav id="breadcrumbs" data-l10n-id="midori-bookmarks-path-label"></nav>
         <div class="toolbar">
           <div class="create-actions">
@@ -134,6 +205,11 @@
             id="move"
             disabled
             data-l10n-id="midori-bookmarks-move"
+          ></button>
+          <button
+            id="tag-selection"
+            disabled
+            data-l10n-id="midori-bookmarks-tag-selection"
           ></button>
           <button
             id="remove"

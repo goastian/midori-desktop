@@ -12,6 +12,9 @@ const { BOOKMARK_PAGE_SIZE, MidoriBookmarksStore } = ChromeUtils.importESModule(
 );
 
 add_setup(async function preserve_initial_tabs() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["midori.bookmarks.viewState", ""]],
+  });
   const selected = gBrowser.selectedTab;
   for (const tab of gBrowser.tabs) {
     if (

@@ -36,6 +36,89 @@ const ORDERS = Object.freeze({
   address: "p.url COLLATE NOCASE, b.id",
 });
 
+const escapeLike = value =>
+  value.replaceAll("/", "//").replaceAll("%", "/%").replaceAll("_", "/_");
+const GUID_PARAMS = Array.from(
+  { length: BOOKMARK_PAGE_SIZE },
+  (_, index) => ":guid" + index
+).join(",");
+
+function bindGuids(guids, params = {}) {
+  for (let index = 0; index < BOOKMARK_PAGE_SIZE; index++) {
+    params["guid" + index] = guids[index] ?? null;
+  }
+  return params;
+}
+
+function cleanTags(tags) {
+  if (!Array.isArray(tags) || tags.length > 20) {
+    throw new Error("invalid_query");
+  }
+  const result = [...new Set(tags.map(tag => tag.trim()).filter(Boolean))];
+  if (result.some(tag => tag.length > 100)) {
+    throw new Error("invalid_query");
+  }
+  return result;
+}
+
+function dateBoundary(value, next = false) {
+  if (!value) {
+    return null;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error("invalid_dates");
+  }
+  try {
+    const date = globalThis.Temporal.PlainDate.from(value);
+    return (next ? date.add({ days: 1 }) : date).toZonedDateTime(
+      globalThis.Temporal.Now.timeZoneId()
+    ).epochMilliseconds;
+  } catch {
+    throw new Error("invalid_dates");
+  }
+}
+
+export function normalizeBookmarkFilters({
+  domain = "",
+  subdomains = true,
+  tags = [],
+  from = "",
+  to = "",
+} = {}) {
+  domain = domain.trim();
+  if (domain) {
+    try {
+      if (
+        domain.length > 253 ||
+        /[\s\\/@?#]/.test(domain) ||
+        (!domain.startsWith("[") && domain.includes(":"))
+      ) {
+        throw new Error();
+      }
+      const url = new URL("https://" + domain);
+      if (
+        url.username ||
+        url.password ||
+        url.port ||
+        url.pathname !== "/" ||
+        url.search ||
+        url.hash
+      ) {
+        throw new Error();
+      }
+      domain = url.hostname.toLowerCase();
+    } catch {
+      throw new Error("invalid_domain");
+    }
+  }
+  const start = dateBoundary(from);
+  const end = dateBoundary(to, true);
+  if (start !== null && end !== null && start >= end) {
+    throw new Error("invalid_dates");
+  }
+  return { domain, subdomains: !!subdomains, tags: cleanTags(tags), from, to };
+}
+
 function validGuid(guid) {
   if (!PlacesUtils.isValidGuid(guid)) {
     throw new Error("invalid_folder");
@@ -79,6 +162,8 @@ export class MidoriBookmarksStore {
     order = "manual",
     offset = 0,
     foldersOnly = false,
+    filters = {},
+    candidates = null,
   } = {}) {
     if (!Number.isSafeInteger(offset) || offset < 0 || query.length > 512) {
       throw new Error("invalid_query");
@@ -86,6 +171,20 @@ export class MidoriBookmarksStore {
     const isFolder = !["all", "recent"].includes(folder);
     if (isFolder) {
       validGuid(folder);
+    }
+    const { domain, subdomains, tags, from, to } =
+      normalizeBookmarkFilters(filters);
+    if (candidates !== null) {
+      if (
+        !Array.isArray(candidates) ||
+        candidates.length > BOOKMARK_PAGE_SIZE
+      ) {
+        throw new Error("invalid_query");
+      }
+      candidates.forEach(validGuid);
+      if (!candidates.length) {
+        return { items: [], hasMore: false };
+      }
     }
     const connection = await PlacesUtils.promiseDBConnection();
     const params = { limit: BOOKMARK_PAGE_SIZE + 1, offset };
@@ -104,11 +203,44 @@ export class MidoriBookmarksStore {
     if (foldersOnly) {
       conditions.push("b.type = 2");
     }
+    if (candidates) {
+      bindGuids(candidates, params);
+      conditions.push(`b.guid IN (${GUID_PARAMS})`);
+    }
+    if (domain) {
+      params.host = [...domain].reverse().join("") + ".";
+      if (subdomains) {
+        params.hostEnd = params.host.slice(0, -1) + "/";
+        conditions.push(
+          "b.fk IN (SELECT id FROM moz_places WHERE rev_host >= :host AND rev_host < :hostEnd)"
+        );
+      } else {
+        conditions.push(
+          "b.fk IN (SELECT id FROM moz_places WHERE rev_host = :host)"
+        );
+      }
+    }
+    for (const [index, tag] of tags.entries()) {
+      params["tag" + index] = tag;
+      conditions.push(`b.fk IN (
+        SELECT tagged.fk FROM moz_bookmarks tagged JOIN moz_bookmarks tag ON tag.id = tagged.parent
+        WHERE tag.parent = (SELECT id FROM moz_bookmarks WHERE guid = 'tags________')
+          AND tag.title = :tag${index} COLLATE NOCASE
+      )`);
+    }
+    if (from) {
+      params.from = dateBoundary(from) * 1000;
+      conditions.push("b.dateAdded >= :from");
+    }
+    if (to) {
+      params.to = dateBoundary(to, true) * 1000;
+      conditions.push("b.dateAdded < :to");
+    }
     if (query.trim()) {
-      params.query = `%${query.trim().replaceAll("/", "//").replaceAll("%", "/%").replaceAll("_", "/_")}%`;
-      conditions.push(`(b.title LIKE :query ESCAPE '/' OR p.url LIKE :query ESCAPE '/' OR EXISTS (
-        SELECT 1 FROM moz_bookmarks tagged JOIN moz_bookmarks tag ON tag.id = tagged.parent
-        WHERE tagged.fk = b.fk AND tag.parent = (SELECT id FROM moz_bookmarks WHERE guid = 'tags________')
+      params.query = `%${escapeLike(query.trim())}%`;
+      conditions.push(`(b.title LIKE :query ESCAPE '/' OR p.url LIKE :query ESCAPE '/' OR b.fk IN (
+        SELECT tagged.fk FROM moz_bookmarks tagged JOIN moz_bookmarks tag ON tag.id = tagged.parent
+        WHERE tag.parent = (SELECT id FROM moz_bookmarks WHERE guid = 'tags________')
           AND tag.title LIKE :query ESCAPE '/'
       ))`);
     }
@@ -130,6 +262,88 @@ export class MidoriBookmarksStore {
       items: rows.slice(0, BOOKMARK_PAGE_SIZE).map(fromRow),
       hasMore: rows.length > BOOKMARK_PAGE_SIZE,
     };
+  }
+
+  async readTags({ query = "", offset = 0 } = {}) {
+    if (query.length > 100 || !Number.isSafeInteger(offset) || offset < 0) {
+      throw new Error("invalid_query");
+    }
+    const connection = await PlacesUtils.promiseDBConnection();
+    const rows = await connection.executeCached(
+      `
+      SELECT title FROM moz_bookmarks
+      WHERE parent = (SELECT id FROM moz_bookmarks WHERE guid = 'tags________')
+        AND title LIKE :query ESCAPE '/'
+      ORDER BY title COLLATE NOCASE, id LIMIT :limit OFFSET :offset`,
+      {
+        query: `%${escapeLike(query.trim())}%`,
+        limit: BOOKMARK_PAGE_SIZE + 1,
+        offset,
+      }
+    );
+    return {
+      tags: rows
+        .slice(0, BOOKMARK_PAGE_SIZE)
+        .map(row => row.getResultByName("title")),
+      hasMore: rows.length > BOOKMARK_PAGE_SIZE,
+    };
+  }
+
+  async changeTags(guids, tags, remove = false) {
+    if (!guids.length || guids.length > BOOKMARK_PAGE_SIZE) {
+      throw new Error("invalid_query");
+    }
+    const wanted = cleanTags(tags);
+    if (!wanted.length) {
+      throw new Error("invalid_query");
+    }
+    guids.forEach(editable);
+    const params = bindGuids(guids);
+    const connection = await PlacesUtils.promiseDBConnection();
+    const rows = await connection.executeCached(
+      `
+      SELECT b.guid, p.url FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk
+      WHERE b.guid IN (${GUID_PARAMS})`,
+      params
+    );
+    if (rows.length !== new Set(guids).size) {
+      throw new Error("missing_item");
+    }
+    const urls = new Set(
+      rows.map(row => row.getResultByName("url")).filter(Boolean)
+    );
+    if (urls.size) {
+      await this.#transact([
+        lazy.PlacesTransactions[remove ? "Untag" : "Tag"]({
+          urls: [...urls],
+          tags: wanted,
+        }),
+      ]);
+    }
+  }
+
+  async renameTag(oldTag, tag) {
+    [oldTag, tag] = [oldTag, tag].map(value => cleanTags([value])[0]);
+    if (!oldTag || !tag || oldTag === tag) {
+      throw new Error("invalid_query");
+    }
+    await this.#transact([lazy.PlacesTransactions.RenameTag({ oldTag, tag })]);
+  }
+
+  async removeTag(tag) {
+    [tag] = cleanTags([tag]);
+    if (!tag) {
+      throw new Error("invalid_query");
+    }
+    const urls = new Set();
+    await PlacesUtils.bookmarks.fetch({ tags: [tag] }, item =>
+      urls.add(item.url.href)
+    );
+    if (urls.size) {
+      await this.#transact([
+        lazy.PlacesTransactions.Untag({ urls: [...urls], tags: [tag] }),
+      ]);
+    }
   }
 
   async path(guid) {

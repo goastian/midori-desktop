@@ -2,10 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const { BOOKMARK_PAGE_SIZE, BOOKMARK_ROOTS, MidoriBookmarksStore } =
-  ChromeUtils.importESModule(
-    "resource:///modules/MidoriBookmarksStore.sys.mjs"
-  );
+const {
+  BOOKMARK_PAGE_SIZE,
+  BOOKMARK_ROOTS,
+  MidoriBookmarksStore,
+  normalizeBookmarkFilters,
+} = ChromeUtils.importESModule(
+  "resource:///modules/MidoriBookmarksStore.sys.mjs"
+);
 
 const store = new MidoriBookmarksStore();
 const $ = id => document.getElementById(id);
@@ -14,6 +18,9 @@ const text = (id, args) => document.l10n.formatValue(prefix + id, args);
 const state = {
   folder: "all",
   query: "",
+  scope: false,
+  filters: normalizeBookmarkFilters(),
+  lastSearch: null,
   offset: 0,
   order: "newest",
   cards: false,
@@ -31,7 +38,18 @@ const state = {
 let labels;
 let unsubscribe;
 let refreshTimer;
+let refreshPage = false;
 let searchTimer;
+let tagDialogs;
+let tagDialogsPromise;
+let savedView = "";
+const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
+);
+const privateWindow = PrivateBrowsingUtils.isWindowPrivate(
+  window.browsingContext.topChromeWindow
+);
+const viewPref = "midori.bookmarks.viewState";
 let detailRevision = 0;
 let createFolder = false;
 let createParent;
@@ -59,13 +77,14 @@ function makeButton(label, attributes = {}) {
 async function showError(error, target = $("error")) {
   console.error("Bookmarks:", error);
   const id =
-    error.message === "item_changed"
-      ? "changed"
-      : error.message === "invalid_url"
-        ? "invalid-url"
-        : error.message === "invalid_move"
-          ? "invalid-move"
-          : "error";
+    {
+      item_changed: "changed",
+      invalid_url: "invalid-url",
+      invalid_move: "invalid-move",
+      invalid_domain: "invalid-domain",
+      invalid_dates: "invalid-dates",
+      invalid_query: "invalid-query",
+    }[error.message] ?? "error";
   target.textContent = await text(id);
   target.hidden = false;
 }
@@ -109,13 +128,118 @@ async function discardChanges() {
   return accepted;
 }
 
+function hasFilters() {
+  const { domain, tags, from, to } = state.filters;
+  return !!(state.query || domain || tags.length || from || to);
+}
+
+function saveViewState() {
+  if (privateWindow) {
+    return;
+  }
+  const value = JSON.stringify({
+    version: 1,
+    folder: state.folder,
+    query: state.query,
+    scope: state.scope,
+    order: state.order,
+    filters: state.filters,
+  });
+  if (value !== savedView) {
+    Services.prefs.setStringPref(viewPref, value);
+    savedView = value;
+  }
+}
+
+function initializeFilters() {
+  if ($("filters-form")) {
+    return;
+  }
+  const template = $("filters-template");
+  template.replaceWith(template.content);
+  listen("filters-form", "submit", async event => {
+    event.preventDefault();
+    $("filter-error").hidden = true;
+    try {
+      const filters = normalizeBookmarkFilters({
+        domain: $("filter-domain").value,
+        subdomains: $("filter-subdomains").checked,
+        tags: $("filter-tags").value.split(","),
+        from: $("filter-from").value,
+        to: $("filter-to").value,
+      });
+      if (!(await discardChanges())) {
+        return;
+      }
+      state.filters = filters;
+      state.offset = 0;
+      renderFilters();
+      runSearch();
+    } catch (error) {
+      await showError(error, $("filter-error"));
+    }
+  });
+  listen("clear-filters", "click", async () => {
+    if (await discardChanges()) {
+      state.filters = normalizeBookmarkFilters();
+      state.offset = 0;
+      $("filter-error").hidden = true;
+      renderFilters();
+      runSearch();
+    }
+  });
+}
+
+function renderFilters() {
+  const { domain, subdomains, tags, from, to } = state.filters;
+  const count =
+    Number(!!domain) + Number(!!tags.length) + Number(!!from || !!to);
+  document.l10n.setAttributes(
+    $("filters-panel").querySelector("summary"),
+    prefix + (count ? "filters-active" : "filters"),
+    count ? { count } : null
+  );
+  if (!$("filters-form")) {
+    if (!$("filters-panel").open) {
+      return;
+    }
+    initializeFilters();
+  }
+  $("filter-domain").value = domain;
+  $("filter-subdomains").checked = subdomains;
+  $("filter-tags").value = tags.join(", ");
+  $("filter-from").value = from;
+  $("filter-to").value = to;
+}
+
+function searchCandidates(
+  folder = hasFilters() && !state.scope ? "all" : state.folder
+) {
+  const previous = state.lastSearch;
+  return previous &&
+    !state.offset &&
+    previous.folder === folder &&
+    previous.order === state.order &&
+    previous.filters === state.filters &&
+    state.query.trim().startsWith(previous.query)
+    ? previous.guids
+    : null;
+}
+
+function runSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = null;
+  saveViewState();
+  requestRefresh();
+}
+
 function requestRefresh() {
   if (!state.alive) {
     return;
   }
   state.revision++;
   document.body.dataset.ready = "false";
-  if (!document.hidden && !state.loading && !state.mutating) {
+  if (!document.hidden && !state.loading && !state.mutating && !searchTimer) {
     void loadPage();
   }
 }
@@ -124,16 +248,18 @@ async function loadPage() {
   state.loading = true;
   $("results").setAttribute("aria-busy", "true");
   try {
-    while (state.alive && !document.hidden) {
+    while (state.alive && !document.hidden && !searchTimer && !state.mutating) {
       const revision = state.revision;
       const currentFolder = state.folder;
-      const folder =
-        state.query && !$("search-folder").checked ? "all" : state.folder;
+      const folder = hasFilters() && !state.scope ? "all" : state.folder;
+      const candidates = searchCandidates(folder);
       const page = await store.readPage({
         folder,
         query: state.query,
         order: state.order,
         offset: state.offset,
+        filters: state.filters,
+        candidates,
       });
       if (!state.alive || document.hidden) {
         break;
@@ -142,7 +268,9 @@ async function loadPage() {
         continue;
       }
       const path = !["all", "recent"].includes(currentFolder)
-        ? await store.path(currentFolder)
+        ? state.path.at(-1)?.guid === currentFolder
+          ? state.path
+          : await store.path(currentFolder)
         : [];
       if (!state.alive || document.hidden || revision !== state.revision) {
         continue;
@@ -175,11 +303,32 @@ async function loadPage() {
       if (revision !== state.revision) {
         continue;
       }
+      state.lastSearch =
+        !page.hasMore && !state.offset
+          ? {
+              query: state.query.trim(),
+              folder,
+              order: state.order,
+              filters: state.filters,
+              guids: page.items.map(item => item.guid),
+            }
+          : null;
       document.body.dataset.ready = "true";
       break;
     }
   } catch (error) {
-    await showError(error);
+    if (error.message === "invalid_folder" && state.folder !== "all") {
+      state.folder = "all";
+      state.path = [];
+      state.offset = 0;
+      state.scope = false;
+      $("search-folder").checked = false;
+      history.replaceState(null, "", "#all");
+      saveViewState();
+      queueMicrotask(requestRefresh);
+    } else {
+      await showError(error);
+    }
   } finally {
     state.loading = false;
     $("results").setAttribute("aria-busy", "false");
@@ -226,7 +375,7 @@ function renderItems() {
     empty.className = "empty";
     document.l10n.setAttributes(
       empty,
-      prefix + (state.query ? "no-results" : "empty")
+      prefix + (hasFilters() ? "no-results" : "empty")
     );
     fragment.append(empty);
   } else if (state.cards) {
@@ -303,18 +452,18 @@ function itemRow(item, cards) {
     }
   );
   title.append(icon, button);
-  const address = document.createElement("div");
+  const address = document.createElement(cards ? "div" : "td");
   address.className = "secondary";
   address.textContent =
     item.url ?? (item.type === 2 ? labels.folder : labels.separator);
   address.title = item.url ?? "";
-  const parent = document.createElement("div");
+  const parent = document.createElement(cards ? "div" : "td");
   parent.className = "secondary";
   parent.textContent = labels[item.parentGuid] ?? item.parentTitle ?? "";
-  const date = document.createElement("div");
+  const date = document.createElement(cards ? "div" : "td");
   date.className = "secondary";
   date.textContent = dateFormat.format(item.dateAdded);
-  for (const node of [checkbox, title, address, parent, date]) {
+  for (const node of [checkbox, title]) {
     if (cards) {
       row.append(node);
     } else {
@@ -323,6 +472,7 @@ function itemRow(item, cards) {
       row.append(cell);
     }
   }
+  row.append(address, parent, date);
   return row;
 }
 
@@ -331,6 +481,7 @@ function updateActions() {
   const busy = state.mutating;
   $("open").disabled =
     busy || !selected.length || selected.some(item => item.type !== 1);
+  $("tag-selection").disabled = busy || !selected.some(item => item.type === 1);
   $("move").disabled = $("remove").disabled = busy || !selected.length;
   $("undo").disabled = busy || !store.canUndo;
   $("select-page").checked =
@@ -340,9 +491,17 @@ function updateActions() {
   document.l10n.setAttributes($("selection-count"), prefix + "selected", {
     count: selected.length,
   });
-  for (const id of ["new-bookmark", "new-folder", "import", "export", "save"]) {
+  for (const id of [
+    "new-bookmark",
+    "new-folder",
+    "import",
+    "export",
+    "save",
+    "manage-tags",
+  ]) {
     $(id).disabled = busy;
   }
+  tagDialogs?.setBusy(busy);
   for (const row of $("results").querySelectorAll(".bookmark-row")) {
     const checked = state.selected.has(row.dataset.guid);
     row.classList.toggle("selected", checked);
@@ -417,7 +576,9 @@ async function navigate(folder) {
   if (location.hash.slice(1) !== folder) {
     location.hash = folder;
   }
+  state.scope = false;
   $("search-folder").checked = false;
+  saveViewState();
   requestRefresh();
 }
 
@@ -426,6 +587,7 @@ async function mutate(action, message, errorTarget = $("error")) {
     return false;
   }
   state.mutating = true;
+  state.lastSearch = null;
   errorTarget.hidden = true;
   updateActions();
   try {
@@ -598,38 +760,90 @@ async function importExport(importing) {
 }
 
 function onPlacesChanged(events) {
+  state.lastSearch = null;
   if (!state.alive || window.closed || document.hidden) {
     return;
   }
-  const global = state.query || ["all", "recent"].includes(state.folder);
-  if (
-    !global &&
-    !events.some(
+  const pathChanged = events.some(event =>
+    state.path.some(item => item.guid === event.guid)
+  );
+  if (pathChanged) {
+    state.path = [];
+  }
+  const global = hasFilters() || ["all", "recent"].includes(state.folder);
+  const relevant =
+    pathChanged ||
+    global ||
+    events.some(
       event =>
         event.guid === state.folder ||
         state.visible.has(event.guid) ||
         event.parentGuid === state.folder ||
         event.oldParentGuid === state.folder
-    )
-  ) {
+    );
+  if (!relevant && !tagDialogs?.managerOpen) {
     return;
   }
   if (!state.mutating) {
+    refreshPage ||= relevant;
     clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(requestRefresh, 80);
+    refreshTimer = setTimeout(() => {
+      if (refreshPage) {
+        refreshPage = false;
+        requestRefresh();
+      }
+      if (tagDialogs?.managerOpen) {
+        void tagDialogs.refresh();
+      }
+    }, 80);
   }
 }
 
 function observeVisiblePage() {
+  state.lastSearch = null;
   unsubscribe?.();
   unsubscribe = null;
   clearTimeout(refreshTimer);
+  refreshPage = false;
   clearTimeout(searchTimer);
+  searchTimer = null;
+  tagDialogs?.visibilityChanged();
   if (state.alive && !document.hidden) {
     unsubscribe = store.observe(onPlacesChanged);
+    saveViewState();
     requestRefresh();
   } else {
     state.revision++;
+  }
+}
+
+async function getTagDialogs() {
+  try {
+    tagDialogsPromise ??=
+      import("chrome://browser/content/bookmarks/bookmarksTags.mjs")
+        .then(({ createTagDialogs }) =>
+          createTagDialogs({
+            state,
+            store,
+            text,
+            listen,
+            makeButton,
+            showError,
+            discardChanges,
+            confirmAction,
+            mutate,
+            showDetails,
+            renderFilters,
+            runSearch,
+            normalizeBookmarkFilters,
+            BOOKMARK_PAGE_SIZE,
+          })
+        )
+        .then(dialogs => (tagDialogs = dialogs));
+    return await tagDialogsPromise;
+  } catch (error) {
+    tagDialogsPromise = null;
+    throw error;
   }
 }
 
@@ -675,13 +889,62 @@ async function init() {
   );
   state.cards = Services.prefs.getBoolPref("midori.bookmarks.cards", false);
   $("view").setAttribute("aria-pressed", state.cards);
+  if (!privateWindow) {
+    try {
+      const value = Services.prefs.getStringPref(viewPref, "");
+      savedView = value;
+      const saved = value.length <= 4096 ? JSON.parse(value) : null;
+      if (
+        saved?.version === 1 &&
+        /^(all|recent|[A-Za-z0-9_-]{12})$/.test(saved.folder) &&
+        typeof saved.query === "string" &&
+        saved.query.length <= 512 &&
+        ["manual", "title", "newest", "oldest", "address"].includes(saved.order)
+      ) {
+        state.filters = normalizeBookmarkFilters(saved.filters);
+        state.folder = saved.folder;
+        state.query = saved.query;
+        state.order = saved.order;
+        state.scope = saved.scope === true;
+      }
+    } catch {}
+  }
   const initial = location.hash.slice(1);
-  state.folder = /^(all|recent|[A-Za-z0-9_-]{12})$/.test(initial)
-    ? initial
-    : "all";
-  state.order = ["all", "recent"].includes(state.folder) ? "newest" : "manual";
+  if (
+    /^(all|recent|[A-Za-z0-9_-]{12})$/.test(initial) &&
+    initial !== state.folder
+  ) {
+    state.folder = initial;
+    state.order = ["all", "recent"].includes(initial) ? "newest" : "manual";
+  }
+  if (!["all", "recent"].includes(state.folder)) {
+    try {
+      state.path = await store.path(state.folder);
+    } catch {
+      state.folder = "all";
+      state.scope = false;
+    }
+  } else {
+    state.scope = false;
+  }
+  $("search").value = state.query;
+  $("search-folder").checked = state.scope;
   $("sort").value = state.order;
   $("sort").disabled = state.folder === "recent";
+  $("filters-panel").open =
+    hasFilters() &&
+    !!(
+      state.filters.domain ||
+      state.filters.tags.length ||
+      state.filters.from ||
+      state.filters.to
+    );
+  renderFilters();
+  listen("filters-panel", "toggle", () => {
+    if ($("filters-panel").open) {
+      renderFilters();
+    }
+  });
   $("move-roots").replaceChildren(
     ...BOOKMARK_ROOTS.map(guid =>
       makeButton(labels[guid], { "data-move-folder": guid })
@@ -708,24 +971,28 @@ async function init() {
     state.offset = 0;
     state.revision++;
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(requestRefresh, 180);
+    searchTimer = setTimeout(runSearch, searchCandidates() === null ? 160 : 40);
   };
   listen("search", "input", searchInput);
   listen("search", "compositionend", searchInput);
   listen("search-form", "submit", event => {
     event.preventDefault();
-    clearTimeout(searchTimer);
-    requestRefresh();
+    runSearch();
   });
-  listen("search-folder", "change", () => {
+  listen("search-folder", "change", async () => {
+    if (!(await discardChanges())) {
+      $("search-folder").checked = state.scope;
+      return;
+    }
+    state.scope = $("search-folder").checked;
     state.offset = 0;
-    requestRefresh();
+    runSearch();
   });
   listen("sort", "change", async () => {
     if (await discardChanges()) {
       state.order = $("sort").value;
       state.offset = 0;
-      requestRefresh();
+      runSearch();
     } else {
       $("sort").value = state.order;
     }
@@ -896,6 +1163,12 @@ async function init() {
       await showDetails();
     }
   });
+  listen("tag-selection", "click", async () =>
+    (await getTagDialogs())?.openSelection()
+  );
+  listen("manage-tags", "click", async () =>
+    (await getTagDialogs())?.openManager()
+  );
   listen("import", "click", () => importExport(true));
   listen("export", "click", () => importExport(false));
   listen("results", "dragstart", event => {
@@ -952,7 +1225,7 @@ async function init() {
         item &&
         state.path.length &&
         state.order === "manual" &&
-        !state.query
+        !hasFilters()
       ) {
         await mutate(
           () => store.move(guids, state.folder, item.index),
@@ -981,11 +1254,15 @@ async function init() {
   });
   document.addEventListener("visibilitychange", observeVisiblePage);
   const release = () => {
+    state.lastSearch = null;
+    saveViewState();
     state.alive = false;
     unsubscribe?.();
     unsubscribe = null;
     clearTimeout(refreshTimer);
     clearTimeout(searchTimer);
+    searchTimer = null;
+    tagDialogs?.release();
     ++state.revision;
     ++detailRevision;
   };
