@@ -1,0 +1,12 @@
+[DEFAULT]
+prefs = [
+  "midori.sync.enabled=false",
+  "midori.sync.background.enabled=false",
+  "midori.blocker.enabled=false",
+  "midori.workspaces.enabled=false",
+  "ui.prefersReducedMotion=1",
+]
+
+["browser_bookmarks.js"]
+
+["browser_bookmarks_performance.js"]

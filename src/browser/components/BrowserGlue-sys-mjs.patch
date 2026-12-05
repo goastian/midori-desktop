@@ -1,7 +1,7 @@
 diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/BrowserGlue.sys.mjs
 --- a/browser/components/BrowserGlue.sys.mjs
 +++ b/browser/components/BrowserGlue.sys.mjs
-@@ -78,6 +78,8 @@
+@@ -76,6 +76,8 @@
    WebChannel: "resource://gre/modules/WebChannel.sys.mjs",
    WebProtocolHandlerRegistrar:
      "moz-src:///browser/components/protocolhandler/WebProtocolHandlerRegistrar.sys.mjs",
@@ -10,7 +10,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
    setTimeout: "resource://gre/modules/Timer.sys.mjs",
  });
 
-@@ -199,6 +201,9 @@
+@@ -197,6 +199,9 @@
        case "notifications-open-settings":
          this._openPreferences("privacy-permissions");
          break;
@@ -20,7 +20,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
        case "final-ui-startup":
          this._beforeUIStartup();
          break;
-@@ -208,6 +213,7 @@
+@@ -206,6 +211,7 @@
          break;
        case "sessionstore-windows-restored":
          this._onWindowsRestored();
@@ -28,7 +28,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
          break;
        case "browser:purge-session-history":
          // reset the console service's error buffer
-@@ -222,6 +228,24 @@
+@@ -220,6 +226,24 @@
          break;
        case "quit-application-granted":
          this._onQuitApplicationGranted();
@@ -53,7 +53,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
          break;
        case "browser-lastwindow-close-requested":
          if (OBSERVE_LASTWINDOW_CLOSE_TOPICS) {
-@@ -342,8 +366,10 @@
+@@ -346,8 +370,10 @@
      let os = Services.obs;
      [
        "notifications-open-settings",
@@ -64,7 +64,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
        "sessionstore-windows-restored",
        "browser:purge-session-history",
        "quit-application-requested",
-@@ -367,6 +393,12 @@
+@@ -371,6 +397,12 @@
 
    // cleanup (called on application shutdown)
    _dispose: function BG__dispose() {
@@ -77,9 +77,30 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // AboutHomeStartupCache might write to the cache during
      // quit-application-granted, so we defer uninitialization
      // until here.
-@@ -391,6 +423,19 @@
+@@ -394,7 +426,40 @@
+   // runs on startup, before the first command line handler is invoked
    // (i.e. before the first window is opened)
    _beforeUIStartup: function BG__beforeUIStartup() {
++    const bookmarksContract =
++      "@mozilla.org/network/protocol/about;1?what=bookmarks";
++    if (!(bookmarksContract in Cc)) {
++      Components.manager
++        .QueryInterface(Ci.nsIComponentRegistrar)
++        .registerFactory(
++          Components.ID("{9d0ce790-c46d-4fd2-950f-e12a0f1de020}"),
++          "Midori bookmarks",
++          bookmarksContract,
++          {
++            QueryInterface: ChromeUtils.generateQI(["nsIFactory"]),
++            createInstance(iid) {
++              const { AboutBookmarks } = ChromeUtils.importESModule(
++                "resource:///modules/AboutBookmarks.sys.mjs"
++              );
++              return new AboutBookmarks().QueryInterface(iid);
++            },
++          }
++        );
++    }
      lazy.SessionStartup.init();
 +
 +    try {
@@ -97,7 +118,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
 
      // check if we're in safe mode
      if (Services.appinfo.inSafeMode) {
-@@ -711,8 +756,69 @@
+@@ -707,8 +772,69 @@
      Glean.gfxDisplay.scaling.accumulateSingleSample(scaling);
    },
 
@@ -167,7 +188,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // A channel for "remote troubleshooting" code...
      let channel = new lazy.WebChannel(
        "remote-troubleshooting",
-@@ -737,7 +843,10 @@
+@@ -733,7 +859,10 @@
      this._checkForOldBuildUpdates();
 
      // Check if Sync is configured
@@ -179,7 +200,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
        lazy.WeaveService.init();
      }
 
-@@ -827,7 +936,14 @@
+@@ -806,7 +935,14 @@
      }
      this._windowsWereRestored = true;
 
@@ -195,7 +216,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      lazy.BrowserUsageTelemetry.init();
      lazy.SearchSERPTelemetry.init();
 
-@@ -1594,6 +1710,48 @@
+@@ -1573,6 +1709,48 @@
    },
 
    async _maybeShowDefaultBrowserPrompt() {
@@ -244,7 +265,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // Ensuring the user is notified arranges the following ordering.  Highest
      // priority is datareporting policy modal, if present.  Second highest
      // priority is the upgrade dialog, which can include a "primary browser"
-@@ -1712,4 +1870,21 @@
+@@ -1691,4 +1869,21 @@
      "nsIObserver",
      "nsISupportsWeakReference",
    ]),

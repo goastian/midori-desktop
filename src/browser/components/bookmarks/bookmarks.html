@@ -1,0 +1,298 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src chrome: resource:; style-src chrome:; img-src chrome: resource: page-icon: data:; object-src 'none'; base-uri 'none'"
+    />
+    <title data-l10n-id="midori-bookmarks-title">Bookmarks</title>
+    <link rel="localization" href="browser/midori/bookmarks.ftl" />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/bookmarks/bookmarks.css"
+    />
+    <script
+      type="module"
+      src="chrome://browser/content/bookmarks/bookmarks.sys.mjs"
+    ></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <div>
+        <h1 data-l10n-id="midori-bookmarks-title">Bookmarks</h1>
+        <p data-l10n-id="midori-bookmarks-intro"></p>
+      </div>
+      <div class="file-actions">
+        <button id="import" data-l10n-id="midori-bookmarks-import"></button>
+        <button id="export" data-l10n-id="midori-bookmarks-export"></button>
+      </div>
+    </header>
+    <div class="workspace">
+      <nav id="folders" data-l10n-id="midori-bookmarks-folders-label">
+        <h2 data-l10n-id="midori-bookmarks-library"></h2>
+        <button data-folder="all" data-l10n-id="midori-bookmarks-all"></button>
+        <button
+          data-folder="recent"
+          data-l10n-id="midori-bookmarks-recent"
+        ></button>
+        <h2 data-l10n-id="midori-bookmarks-folders"></h2>
+        <button
+          data-folder="toolbar_____"
+          data-l10n-id="midori-bookmarks-toolbar"
+        ></button>
+        <button
+          data-folder="menu________"
+          data-l10n-id="midori-bookmarks-menu"
+        ></button>
+        <button
+          data-folder="unfiled_____"
+          data-l10n-id="midori-bookmarks-other"
+        ></button>
+        <button
+          data-folder="mobile______"
+          data-l10n-id="midori-bookmarks-mobile"
+        ></button>
+      </nav>
+      <main>
+        <form id="search-form" role="search">
+          <label for="search" data-l10n-id="midori-bookmarks-search"></label>
+          <div class="search-controls">
+            <input
+              id="search"
+              type="search"
+              maxlength="512"
+              data-l10n-id="midori-bookmarks-search-input"
+            />
+            <label class="scope"
+              ><input id="search-folder" type="checkbox" /><span
+                data-l10n-id="midori-bookmarks-search-folder"
+              ></span
+            ></label>
+          </div>
+        </form>
+        <nav id="breadcrumbs" data-l10n-id="midori-bookmarks-path-label"></nav>
+        <div class="toolbar">
+          <div class="create-actions">
+            <button
+              id="new-bookmark"
+              class="primary"
+              data-l10n-id="midori-bookmarks-add"
+            ></button>
+            <button
+              id="new-folder"
+              data-l10n-id="midori-bookmarks-new-folder"
+            ></button>
+          </div>
+          <div class="view-actions">
+            <label for="sort" data-l10n-id="midori-bookmarks-sort"></label>
+            <select id="sort">
+              <option
+                value="manual"
+                data-l10n-id="midori-bookmarks-manual"
+              ></option>
+              <option
+                value="title"
+                data-l10n-id="midori-bookmarks-by-title"
+              ></option>
+              <option
+                value="newest"
+                data-l10n-id="midori-bookmarks-newest"
+              ></option>
+              <option
+                value="oldest"
+                data-l10n-id="midori-bookmarks-oldest"
+              ></option>
+              <option
+                value="address"
+                data-l10n-id="midori-bookmarks-by-address"
+              ></option>
+            </select>
+            <button
+              id="view"
+              aria-pressed="false"
+              data-l10n-id="midori-bookmarks-cards"
+            ></button>
+          </div>
+        </div>
+        <div class="selection-actions">
+          <label
+            ><input id="select-page" type="checkbox" /><span
+              data-l10n-id="midori-bookmarks-select-page"
+            ></span
+          ></label>
+          <span id="selection-count"></span>
+          <button
+            id="open"
+            disabled
+            data-l10n-id="midori-bookmarks-open"
+          ></button>
+          <button
+            id="move"
+            disabled
+            data-l10n-id="midori-bookmarks-move"
+          ></button>
+          <button
+            id="remove"
+            disabled
+            data-l10n-id="midori-bookmarks-delete"
+          ></button>
+          <button
+            id="undo"
+            disabled
+            data-l10n-id="midori-bookmarks-undo"
+          ></button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div
+          id="results"
+          tabindex="0"
+          role="region"
+          data-l10n-id="midori-bookmarks-results-label"
+          aria-busy="true"
+        ></div>
+        <footer class="pagination">
+          <span id="page-range"></span>
+          <button
+            id="previous"
+            disabled
+            data-l10n-id="midori-bookmarks-previous"
+          ></button>
+          <button
+            id="next"
+            disabled
+            data-l10n-id="midori-bookmarks-next"
+          ></button>
+        </footer>
+        <p id="status" role="status"></p>
+      </main>
+      <aside id="details" hidden>
+        <div class="detail-heading">
+          <h2 data-l10n-id="midori-bookmarks-details"></h2>
+          <button
+            id="close-details"
+            data-l10n-id="midori-bookmarks-close"
+          ></button>
+        </div>
+        <form id="detail-form">
+          <label
+            for="detail-title"
+            data-l10n-id="midori-bookmarks-name"
+          ></label>
+          <input id="detail-title" maxlength="4096" />
+          <div id="detail-link-fields">
+            <label
+              for="detail-url"
+              data-l10n-id="midori-bookmarks-address"
+            ></label>
+            <input
+              id="detail-url"
+              type="url"
+              required
+              maxlength="65536"
+              spellcheck="false"
+            />
+            <label
+              for="detail-tags"
+              data-l10n-id="midori-bookmarks-tags"
+            ></label>
+            <p id="tags-hint" data-l10n-id="midori-bookmarks-tags-hint"></p>
+            <input id="detail-tags" aria-describedby="tags-hint" />
+          </div>
+          <button
+            id="show-folder"
+            type="button"
+            data-l10n-id="midori-bookmarks-show-folder"
+          ></button>
+          <button
+            id="save"
+            type="submit"
+            class="primary"
+            data-l10n-id="midori-bookmarks-save"
+          ></button>
+        </form>
+        <p id="detail-message" role="status"></p>
+      </aside>
+    </div>
+    <dialog id="create-dialog" aria-labelledby="create-title">
+      <form id="create-form">
+        <h1 id="create-title"></h1>
+        <p id="create-location"></p>
+        <label for="create-name" data-l10n-id="midori-bookmarks-name"></label>
+        <input id="create-name" maxlength="4096" autofocus />
+        <div id="create-url-fields">
+          <label
+            for="create-url"
+            data-l10n-id="midori-bookmarks-address"
+          ></label
+          ><input
+            id="create-url"
+            type="url"
+            required
+            maxlength="65536"
+            spellcheck="false"
+          />
+        </div>
+        <p id="create-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button
+            type="button"
+            command="close"
+            commandfor="create-dialog"
+            data-l10n-id="midori-bookmarks-cancel"
+          ></button
+          ><button
+            type="submit"
+            class="primary"
+            data-l10n-id="midori-bookmarks-create"
+          ></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="move-dialog" aria-labelledby="move-title">
+      <h1 id="move-title" data-l10n-id="midori-bookmarks-move"></h1>
+      <div id="move-roots"></div>
+      <div id="move-path"></div>
+      <div id="move-folders"></div>
+      <div class="pagination">
+        <button
+          id="move-previous"
+          data-l10n-id="midori-bookmarks-previous"
+        ></button
+        ><button id="move-next" data-l10n-id="midori-bookmarks-next"></button>
+      </div>
+      <p id="move-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button
+          command="close"
+          commandfor="move-dialog"
+          data-l10n-id="midori-bookmarks-cancel"
+        ></button
+        ><button
+          id="move-confirm"
+          class="primary"
+          data-l10n-id="midori-bookmarks-move-here"
+        ></button>
+      </div>
+    </dialog>
+    <dialog
+      id="confirm-dialog"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-description"
+    >
+      <h1 id="confirm-title"></h1>
+      <p id="confirm-description"></p>
+      <form method="dialog" class="dialog-actions">
+        <button
+          value="cancel"
+          autofocus
+          data-l10n-id="midori-bookmarks-cancel"
+        ></button
+        ><button id="confirm-accept" value="accept"></button>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+browser.jar:
+% content browser %content/browser/ contentaccessible=yes
+  content/browser/bookmarks/bookmarks.html (bookmarks.html)
+  content/browser/bookmarks/bookmarks.css (bookmarks.css)
+  content/browser/bookmarks/bookmarks.sys.mjs (bookmarks.sys.mjs)
+

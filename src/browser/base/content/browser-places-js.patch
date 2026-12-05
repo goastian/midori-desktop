@@ -1,0 +1,41 @@
+diff --git a/browser/base/content/browser-places.js b/browser/base/content/browser-places.js
+--- a/browser/base/content/browser-places.js
++++ b/browser/base/content/browser-places.js
+@@ -557,6 +557,37 @@
+    *                      AllBookmarks, History, Downloads.
+    */
+   showPlacesOrganizer(item) {
++    if (
++      [
++        "AllBookmarks",
++        "UnfiledBookmarks",
++        "BookmarksMenu",
++        "BookmarksToolbar",
++      ].includes(item)
++    ) {
++      const folder = {
++        BookmarksMenu: "menu________",
++        BookmarksToolbar: "toolbar_____",
++      }[item];
++      const url = "about:bookmarks" + (folder ? "#" + folder : "");
++      const existing = gBrowser.tabs.find(
++        tab =>
++          !tab.closing &&
++          tab.linkedBrowser.currentURI.specIgnoringRef === "about:bookmarks"
++      );
++      if (existing) {
++        gBrowser.selectedTab = existing;
++        if (folder) {
++          existing.linkedBrowser.loadURI(Services.io.newURI(url), {
++            triggeringPrincipal:
++              Services.scriptSecurityManager.getSystemPrincipal(),
++          });
++        }
++      } else {
++        gBrowser.selectedTab = gBrowser.addTrustedTab(url);
++      }
++      return;
++    }
+     var organizer = Services.wm.getMostRecentWindow("Places:Organizer");
+     // Due to bug 528706, getMostRecentWindow can return closed windows.
+     if (!organizer || organizer.closed) {

@@ -1,0 +1,537 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+:root {
+  color-scheme: light dark;
+  --bookmark-accent: light-dark(#096642, #70d6a8);
+  --bookmark-tint: light-dark(#e7f4ec, #183729);
+  --bookmark-border: light-dark(#dce3de, #3b4640);
+  --bookmark-muted: light-dark(#56625b, #b0beb6);
+  --in-content-page-background: light-dark(#f8faf8, #101813);
+  --in-content-page-color: light-dark(#17261d, #e8f0ea);
+  accent-color: var(--bookmark-accent);
+  font: message-box;
+  font-size: 0.875rem;
+}
+body {
+  margin: 0;
+  padding: 0;
+  min-inline-size: 360px;
+  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--in-content-page-background);
+  color: var(--in-content-page-color);
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  min-block-size: 32px;
+  margin: 0;
+  cursor: pointer;
+  padding: 6px 12px;
+  background: light-dark(white, #1d2b22);
+  color: inherit;
+  border: 1px solid var(--bookmark-border);
+  border-radius: 6px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+input:not([type="checkbox"]),
+select {
+  min-block-size: 34px;
+  margin: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--bookmark-border);
+  border-radius: 5px;
+  padding: 6px 9px;
+  background: light-dark(white, #17231b);
+  color: inherit;
+}
+button.primary {
+  background: var(--bookmark-accent);
+  color: light-dark(white, #07281a);
+  border-color: transparent;
+}
+:is(button, input, select):focus-visible {
+  outline: 2px solid var(--bookmark-accent);
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 650;
+}
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.page-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 32px;
+  border-block-end: 1px solid var(--bookmark-border);
+}
+.page-header p {
+  margin-block-start: 6px;
+  color: var(--bookmark-muted);
+}
+.file-actions,
+.toolbar,
+.create-actions,
+.view-actions,
+.selection-actions,
+.pagination,
+.dialog-actions,
+.detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr);
+  min-block-size: 0;
+}
+.workspace:has(#details:not([hidden])) {
+  grid-template-columns: 204px minmax(0, 1fr) 282px;
+}
+#folders {
+  overflow: auto;
+  padding: 24px 14px;
+  border-inline-end: 1px solid var(--bookmark-border);
+}
+#folders h2 {
+  margin: 6px 10px 12px;
+  color: var(--bookmark-muted);
+  font-size: 12px;
+}
+#folders h2:not(:first-child) {
+  margin-block-start: 30px;
+}
+#folders button {
+  display: block;
+  inline-size: 100%;
+  text-align: start;
+  margin-block: 3px;
+  padding: 9px 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+#folders button[aria-current="page"] {
+  background: var(--bookmark-tint);
+  color: var(--bookmark-accent);
+  font-weight: 600;
+}
+#folders button:hover {
+  border-color: var(--bookmark-border);
+}
+main {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 16px 24px;
+}
+#search-form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#search-form > label {
+  display: block;
+  margin-block-end: 0;
+  font-weight: 600;
+}
+.search-controls {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+#search {
+  flex: 1;
+  min-inline-size: 180px;
+}
+.scope,
+.selection-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+input[type="checkbox"] {
+  margin: 0;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.scope {
+  color: var(--bookmark-muted);
+}
+#breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block: 8px;
+  min-block-size: 32px;
+}
+#breadcrumbs button,
+#move-path button {
+  background: transparent;
+  border: 0;
+  color: var(--bookmark-accent);
+  padding-inline: 5px;
+  max-inline-size: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolbar {
+  justify-content: space-between;
+  padding-block-end: 8px;
+}
+.view-actions label {
+  color: var(--bookmark-muted);
+}
+.selection-actions {
+  border-block: 1px solid var(--bookmark-border);
+  padding-block: 6px;
+  min-block-size: 34px;
+}
+#selection-count {
+  margin-inline-end: auto;
+  color: var(--bookmark-muted);
+}
+#results {
+  flex: 1;
+  overflow: auto;
+  min-block-size: 120px;
+  scrollbar-width: thin;
+}
+table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--in-content-page-background);
+}
+th {
+  text-align: start;
+  font-weight: 500;
+  color: var(--bookmark-muted);
+  font-size: 12px;
+}
+td,
+th {
+  padding: 8px 10px;
+  border-block-end: 1px solid var(--bookmark-border);
+}
+th:first-child {
+  inline-size: 26px;
+}
+th:nth-child(2) {
+  inline-size: 36%;
+}
+th:last-child {
+  inline-size: 100px;
+}
+.bookmark-row:hover {
+  background: color-mix(in srgb, var(--bookmark-tint) 50%, transparent);
+}
+.bookmark-row.selected {
+  background: var(--bookmark-tint);
+}
+.item-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+.item-title button {
+  background: transparent;
+  border: 0;
+  padding: 3px 0;
+  min-inline-size: 0;
+  text-align: start;
+  color: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-icon {
+  inline-size: 18px;
+  block-size: 18px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.item-icon.folder {
+  background: url("chrome://global/skin/icons/folder.svg") center / contain no-repeat;
+}
+.secondary {
+  color: var(--bookmark-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  padding: 16px 1px;
+  margin: 0;
+  list-style: none;
+}
+.cards .bookmark-row {
+  border: 1px solid var(--bookmark-border);
+  border-radius: 8px;
+  padding: 14px;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+.cards .item-title {
+  align-items: start;
+}
+.cards .item-title button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  padding: 0;
+}
+.cards .secondary {
+  grid-column: 2;
+}
+.empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--bookmark-muted);
+}
+.pagination {
+  justify-content: flex-end;
+  margin-block-start: 8px;
+}
+#page-range {
+  margin-inline-end: auto;
+  color: var(--bookmark-muted);
+}
+#status {
+  min-block-size: 20px;
+  margin-block-start: 14px;
+  color: var(--bookmark-accent);
+}
+#status:empty {
+  display: none;
+}
+#error,
+#create-error,
+#move-error {
+  margin-block: 12px;
+  padding: 10px;
+  border: 1px solid currentColor;
+  color: light-dark(#a02020, #ffaaa4);
+  border-radius: 4px;
+}
+#details {
+  overflow: auto;
+  border-inline-start: 1px solid var(--bookmark-border);
+  padding: 24px 18px;
+}
+.detail-heading {
+  justify-content: space-between;
+  margin-block-end: 24px;
+}
+#detail-form label,
+dialog label {
+  display: block;
+  margin-block: 16px 6px;
+}
+#detail-form input,
+dialog input {
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+#detail-form button {
+  margin-block-start: 18px;
+}
+#detail-form #save {
+  inline-size: 100%;
+}
+#tags-hint,
+#detail-message,
+#create-location {
+  color: var(--bookmark-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-block: 8px;
+}
+dialog {
+  border: 1px solid var(--bookmark-border);
+  border-radius: 10px;
+  padding: 26px;
+  background: var(--in-content-page-background);
+  color: inherit;
+  inline-size: min(480px, calc(100vw - 80px));
+  max-block-size: 80vh;
+  overflow: auto;
+}
+dialog h1 {
+  font-size: 20px;
+  margin-block-end: 16px;
+}
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #0007;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.dialog-actions {
+  justify-content: flex-end;
+  margin-block-start: 24px;
+}
+#move-roots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block-end: 16px;
+}
+#move-path {
+  margin-block-end: 10px;
+}
+#move-folders {
+  max-block-size: 35vh;
+  overflow: auto;
+}
+#move-folders button {
+  display: block;
+  text-align: start;
+  inline-size: 100%;
+  margin-block: 3px;
+}
+#confirm-description {
+  white-space: pre-line;
+  line-height: 1.6;
+}
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 1100px) {
+  body:has(#details:not([hidden])) {
+    block-size: auto;
+  }
+  body:has(#details:not([hidden])) #results {
+    max-block-size: 50vh;
+  }
+  .workspace,
+  .workspace:has(#details:not([hidden])) {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+  #details {
+    grid-column: 2;
+    border-block-start: 1px solid var(--bookmark-border);
+    border-inline-start: 0;
+  }
+  main {
+    padding: 20px;
+  }
+}
+@media (max-width: 700px) {
+  #search-form {
+    display: block;
+  }
+  #search-form > label {
+    margin-block-end: 8px;
+  }
+  body {
+    block-size: auto;
+  }
+  #results {
+    max-block-size: 50vh;
+  }
+  .page-header {
+    padding: 20px 16px;
+    align-items: start;
+    flex-direction: column;
+  }
+  .workspace,
+  .workspace:has(#details:not([hidden])) {
+    display: block;
+  }
+  #folders {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--bookmark-border);
+    padding: 12px;
+  }
+  #folders h2 {
+    display: none;
+  }
+  #folders button {
+    inline-size: auto;
+  }
+  main {
+    padding: 16px;
+  }
+  th:nth-child(4),
+  td:nth-child(4),
+  th:nth-child(5),
+  td:nth-child(5) {
+    display: none;
+  }
+  th:nth-child(2) {
+    inline-size: 52%;
+  }
+  #details {
+    padding: 20px 16px;
+  }
+}
+@media (max-height: 600px) {
+  body {
+    block-size: auto;
+  }
+  #results {
+    max-block-size: 50vh;
+  }
+}
+@media (forced-colors: active) {
+  #folders button[aria-current="page"],
+  .bookmark-row.selected {
+    outline: 1px solid Highlight;
+  }
+}
