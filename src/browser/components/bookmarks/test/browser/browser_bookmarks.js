@@ -203,14 +203,21 @@ add_task(
       doc.getElementById("breadcrumbs").lastElementChild.dataset.folder,
       PlacesUtils.bookmarks.toolbarGuid
     );
-    const opened = BrowserTestUtils.domWindowOpenedAndLoaded();
     PlacesCommandHook.showPlacesOrganizer("History");
-    const history = await opened;
-    Assert.equal(
-      history.document.documentElement.getAttribute("windowtype"),
-      "Places:Organizer"
+    const history = gBrowser.selectedTab;
+    await BrowserTestUtils.browserLoaded(
+      history.linkedBrowser,
+      false,
+      "about:history"
     );
-    await BrowserTestUtils.closeWindow(history);
+    Assert.notEqual(history, tab);
+    Assert.equal(gBrowser.tabs.length, count + 1);
+    Assert.equal(
+      tab.linkedBrowser.currentURI.specIgnoringRef,
+      "about:bookmarks"
+    );
+    Assert.ok(!Services.wm.getEnumerator("Places:Organizer").hasMoreElements());
+    await BrowserTestUtils.removeTab(history);
     await BrowserTestUtils.removeTab(tab);
     gBrowser.selectedTab = previous;
   }

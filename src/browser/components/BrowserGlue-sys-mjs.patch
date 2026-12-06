@@ -77,29 +77,28 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // AboutHomeStartupCache might write to the cache during
      // quit-application-granted, so we defer uninitialization
      // until here.
-@@ -394,7 +426,40 @@
+@@ -394,7 +426,39 @@
    // runs on startup, before the first command line handler is invoked
    // (i.e. before the first window is opened)
    _beforeUIStartup: function BG__beforeUIStartup() {
-+    const bookmarksContract =
-+      "@mozilla.org/network/protocol/about;1?what=bookmarks";
-+    if (!(bookmarksContract in Cc)) {
-+      Components.manager
-+        .QueryInterface(Ci.nsIComponentRegistrar)
-+        .registerFactory(
-+          Components.ID("{9d0ce790-c46d-4fd2-950f-e12a0f1de020}"),
-+          "Midori bookmarks",
-+          bookmarksContract,
-+          {
++    for (const [page, id, module] of [
++      ["bookmarks", "{9d0ce790-c46d-4fd2-950f-e12a0f1de020}", "AboutBookmarks"],
++      ["history", "{ea5667fe-7e84-4caf-8764-dfd264eefad6}", "AboutHistory"],
++    ]) {
++      const contract = "@mozilla.org/network/protocol/about;1?what=" + page;
++      if (!(contract in Cc)) {
++        Components.manager
++          .QueryInterface(Ci.nsIComponentRegistrar)
++          .registerFactory(Components.ID(id), "Midori " + page, contract, {
 +            QueryInterface: ChromeUtils.generateQI(["nsIFactory"]),
 +            createInstance(iid) {
-+              const { AboutBookmarks } = ChromeUtils.importESModule(
-+                "resource:///modules/AboutBookmarks.sys.mjs"
-+              );
-+              return new AboutBookmarks().QueryInterface(iid);
++              const constructor = ChromeUtils.importESModule(
++                "resource:///modules/" + module + ".sys.mjs"
++              )[module];
++              return new constructor().QueryInterface(iid);
 +            },
-+          }
-+        );
++          });
++      }
 +    }
      lazy.SessionStartup.init();
 +
@@ -118,7 +117,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
 
      // check if we're in safe mode
      if (Services.appinfo.inSafeMode) {
-@@ -707,8 +772,69 @@
+@@ -707,8 +771,69 @@
      Glean.gfxDisplay.scaling.accumulateSingleSample(scaling);
    },
 
@@ -188,7 +187,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // A channel for "remote troubleshooting" code...
      let channel = new lazy.WebChannel(
        "remote-troubleshooting",
-@@ -733,7 +859,10 @@
+@@ -733,7 +858,10 @@
      this._checkForOldBuildUpdates();
 
      // Check if Sync is configured
@@ -200,7 +199,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
        lazy.WeaveService.init();
      }
 
-@@ -806,7 +935,14 @@
+@@ -806,7 +934,14 @@
      }
      this._windowsWereRestored = true;
 
@@ -216,7 +215,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      lazy.BrowserUsageTelemetry.init();
      lazy.SearchSERPTelemetry.init();
 
-@@ -1573,6 +1709,48 @@
+@@ -1573,6 +1708,48 @@
    },
 
    async _maybeShowDefaultBrowserPrompt() {
@@ -265,7 +264,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // Ensuring the user is notified arranges the following ordering.  Highest
      // priority is datareporting policy modal, if present.  Second highest
      // priority is the upgrade dialog, which can include a "primary browser"
-@@ -1691,4 +1869,21 @@
+@@ -1691,4 +1868,21 @@
      "nsIObserver",
      "nsISupportsWeakReference",
    ]),

@@ -1,11 +1,12 @@
 diff --git a/browser/base/content/browser-places.js b/browser/base/content/browser-places.js
 --- a/browser/base/content/browser-places.js
 +++ b/browser/base/content/browser-places.js
-@@ -557,6 +557,37 @@
+@@ -557,6 +557,39 @@
     *                      AllBookmarks, History, Downloads.
     */
    showPlacesOrganizer(item) {
 +    if (
++      item === "History" ||
 +      [
 +        "AllBookmarks",
 +        "UnfiledBookmarks",
@@ -17,11 +18,12 @@ diff --git a/browser/base/content/browser-places.js b/browser/base/content/brows
 +        BookmarksMenu: "menu________",
 +        BookmarksToolbar: "toolbar_____",
 +      }[item];
-+      const url = "about:bookmarks" + (folder ? "#" + folder : "");
++      const page = item === "History" ? "about:history" : "about:bookmarks";
++      const url = page + (folder ? "#" + folder : "");
 +      const existing = gBrowser.tabs.find(
 +        tab =>
 +          !tab.closing &&
-+          tab.linkedBrowser.currentURI.specIgnoringRef === "about:bookmarks"
++          tab.linkedBrowser.currentURI.specIgnoringRef === page
 +      );
 +      if (existing) {
 +        gBrowser.selectedTab = existing;

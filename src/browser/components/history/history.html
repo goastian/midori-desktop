@@ -1,0 +1,248 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src chrome: resource:; style-src chrome:; img-src chrome: page-icon:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title data-l10n-id="midori-history-title">History</title>
+    <link rel="localization" href="browser/midori/history.ftl" />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/skin/midori/design-tokens.css"
+    />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/history/history.css"
+    />
+    <script
+      type="module"
+      src="chrome://browser/content/history/history.mjs"
+    ></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <h1 data-l10n-id="midori-history-title">History</h1>
+      <form id="search-form" role="search" hidden>
+        <input
+          id="search"
+          type="search"
+          maxlength="512"
+          data-l10n-id="midori-history-search"
+        />
+      </form>
+      <button
+        id="bookmarks"
+        class="quiet"
+        data-l10n-id="midori-history-bookmarks"
+      ></button>
+      <button
+        id="clear"
+        class="quiet"
+        data-l10n-id="midori-history-clear"
+        hidden
+      ></button>
+    </header>
+
+    <p
+      id="private"
+      class="message"
+      data-l10n-id="midori-history-private"
+      hidden
+    ></p>
+    <div id="workspace" hidden>
+      <div class="toolbar">
+        <div
+          id="modes"
+          class="segmented"
+          role="group"
+          data-l10n-id="midori-history-views"
+        >
+          <button
+            data-mode="list"
+            aria-pressed="true"
+            data-l10n-id="midori-history-list"
+          ></button>
+          <button
+            data-mode="day"
+            aria-pressed="false"
+            data-l10n-id="midori-history-day"
+          ></button>
+          <button
+            data-mode="week"
+            aria-pressed="false"
+            data-l10n-id="midori-history-week"
+          ></button>
+          <button
+            data-mode="month"
+            aria-pressed="false"
+            data-l10n-id="midori-history-month"
+          ></button>
+        </div>
+        <div class="date-controls">
+          <div id="period-buttons" class="period-buttons" hidden>
+            <button
+              id="previous-period"
+              class="icon previous"
+              data-l10n-id="midori-history-previous-period"
+            ></button>
+            <button id="today" data-l10n-id="midori-history-today"></button>
+            <button
+              id="next-period"
+              class="icon next"
+              data-l10n-id="midori-history-next-period"
+            ></button>
+          </div>
+          <label class="date-field">
+            <span data-l10n-id="midori-history-date-picker"></span>
+            <input id="date" type="date" />
+          </label>
+        </div>
+        <button
+          id="toggle-activity"
+          class="quiet"
+          aria-controls="activity"
+          aria-expanded="true"
+          data-l10n-id="midori-history-activity"
+        ></button>
+      </div>
+
+      <div class="layout">
+        <main>
+          <div id="calendar-panel" hidden>
+            <h2 id="calendar-title"></h2>
+            <div id="weekdays" aria-hidden="true"></div>
+            <div
+              id="calendar"
+              role="group"
+              aria-labelledby="calendar-title"
+            ></div>
+          </div>
+          <div class="list-header">
+            <h2 id="list-title" tabindex="-1"></h2>
+            <button
+              id="whole-period"
+              class="quiet"
+              data-l10n-id="midori-history-whole-period"
+              hidden
+            ></button>
+          </div>
+          <div id="results" aria-busy="true">
+            <p
+              id="status"
+              role="status"
+              class="message"
+              data-l10n-id="midori-history-loading"
+            ></p>
+            <table id="visits" aria-labelledby="list-title" hidden>
+              <thead>
+                <tr>
+                  <th scope="col" data-l10n-id="midori-history-page"></th>
+                  <th
+                    scope="col"
+                    class="address"
+                    data-l10n-id="midori-history-address"
+                  ></th>
+                  <th
+                    scope="col"
+                    class="time"
+                    aria-sort="descending"
+                    data-l10n-id="midori-history-time"
+                  ></th>
+                  <th
+                    scope="col"
+                    class="actions"
+                    data-l10n-id="midori-history-actions"
+                  ></th>
+                </tr>
+              </thead>
+            </table>
+          </div>
+          <div id="pagination" class="pagination" hidden>
+            <button
+              id="previous-page"
+              data-l10n-id="midori-history-previous-page"
+            ></button>
+            <span id="page-number" role="status"></span>
+            <button
+              id="next-page"
+              data-l10n-id="midori-history-next-page"
+            ></button>
+          </div>
+        </main>
+        <aside id="activity" aria-labelledby="activity-title" aria-busy="true">
+          <div class="activity-section">
+            <h2 id="activity-title" data-l10n-id="midori-history-activity"></h2>
+            <p id="activity-range" class="secondary"></p>
+            <p
+              id="activity-status"
+              role="status"
+              class="secondary"
+              data-l10n-id="midori-history-loading"
+            ></p>
+            <div id="activity-data" hidden>
+              <dl class="totals">
+                <div>
+                  <dt data-l10n-id="midori-history-unique-pages"></dt>
+                  <dd id="pages"></dd>
+                </div>
+                <div>
+                  <dt data-l10n-id="midori-history-page-views"></dt>
+                  <dd id="views"></dd>
+                </div>
+              </dl>
+              <div
+                id="activity-chart"
+                role="group"
+                aria-labelledby="activity-title"
+              ></div>
+              <div id="chart-axis" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div id="types-section" class="activity-section" hidden>
+            <h2 data-l10n-id="midori-history-navigation"></h2>
+            <ul id="types"></ul>
+          </div>
+          <div id="domains-section" class="activity-section" hidden>
+            <h2 data-l10n-id="midori-history-domains"></h2>
+            <ul id="domains"></ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div id="row-menu" popover>
+      <button
+        id="bookmark-page"
+        data-l10n-id="midori-history-bookmark-page"
+      ></button>
+      <button
+        id="remove-page"
+        data-l10n-id="midori-history-remove-page"
+      ></button>
+    </div>
+    <dialog id="remove-dialog" aria-labelledby="remove-title">
+      <form method="dialog">
+        <h2 id="remove-title" data-l10n-id="midori-history-remove-title"></h2>
+        <p id="remove-message"></p>
+        <div class="dialog-actions">
+          <button
+            value="cancel"
+            autofocus
+            data-l10n-id="midori-history-cancel"
+          ></button>
+          <button
+            value="confirm"
+            class="danger"
+            data-l10n-id="midori-history-remove"
+          ></button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+browser.jar:
+  content/browser/history/history.html (history.html)
+  content/browser/history/history.css (history.css)
+  content/browser/history/history.mjs (history.mjs)
+  content/browser/history/historyActivity.mjs (historyActivity.mjs)

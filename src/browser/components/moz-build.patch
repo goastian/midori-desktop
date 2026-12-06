@@ -5,7 +5,7 @@
  ]
  
 +# Midori custom components
-+DIRS += ["autohide", "blocker", "bookmarks", "center", "cws", "gradient", "lifecycle", "memory", "msidebar", "performance", "profilemigration", "setup", "shortcuts", "sync", "tabprotect", "tabsleep", "verticaltabs", "webapps", "workspace"]
++DIRS += ["autohide", "blocker", "bookmarks", "center", "cws", "gradient", "history", "lifecycle", "memory", "msidebar", "performance", "profilemigration", "setup", "shortcuts", "sync", "tabprotect", "tabsleep", "verticaltabs", "webapps", "workspace"]
 +
  DIRS += ["build"]
  

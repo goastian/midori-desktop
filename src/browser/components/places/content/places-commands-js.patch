@@ -1,0 +1,16 @@
+diff --git a/browser/components/places/content/places-commands.js b/browser/components/places/content/places-commands.js
+--- a/browser/components/places/content/places-commands.js
++++ b/browser/components/places/content/places-commands.js
+@@ -15,11 +15,7 @@
+       PlacesCommandHook.showPlacesOrganizer("UnfiledBookmarks");
+       break;
+     case "Browser:ShowAllHistory":
+-      if (AIWindow.isAIWindowActive(window)) {
+-        FirefoxViewHandler.openTab("history");
+-      } else {
+-        PlacesCommandHook.showPlacesOrganizer("History");
+-      }
++      PlacesCommandHook.showPlacesOrganizer("History");
+       break;
+ 
+     case "placesCmd_open":

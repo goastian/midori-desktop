@@ -1,0 +1,9 @@
+[DEFAULT]
+prefs = [
+  "midori.sync.enabled=false",
+  "midori.sync.background.enabled=false",
+  "midori.blocker.enabled=false",
+  "midori.workspaces.enabled=false",
+]
+
+["browser_history.js"]
