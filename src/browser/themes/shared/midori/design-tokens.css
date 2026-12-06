@@ -1,0 +1,63 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+@layer midori.tokens {
+  :root {
+    color-scheme: light dark;
+    --midori-color-accent: light-dark(#235e4b, #9bd3b8);
+    --midori-color-on-accent: light-dark(#fff, #163226);
+    --midori-color-text: light-dark(#202d25, #edf3ee);
+    --midori-color-text-muted: light-dark(#58685e, #b4c1b7);
+    --midori-color-danger: light-dark(#a32c26, #ffb4aa);
+    --midori-surface-base: light-dark(#fff, #202822);
+    --midori-surface-subtle: light-dark(#f5f7f6, #18211b);
+    --midori-surface-control: light-dark(#eef2ef, #2a362d);
+    --midori-surface-hover: light-dark(#e7eee9, #334338);
+    --midori-surface-pressed: light-dark(#dce7df, #3b5041);
+    --midori-surface-selected: light-dark(#e5eee8, #2c4333);
+    --midori-surface-track: light-dark(#e9eeeb, #131e17);
+    --midori-border-subtle: light-dark(#e2e8e3, #344439);
+    --midori-border-field: light-dark(#7f9186, #758a7b);
+    --midori-overlay: light-dark(#14281d4d, #07100999);
+    --midori-font-family: system-ui, sans-serif;
+    --midori-font-size-body: 14px;
+    --midori-font-size-control: 13px;
+    --midori-font-size-small: 12px;
+    --midori-font-size-meta: 11px;
+    --midori-font-size-heading: 18px;
+    --midori-font-size-title: 20px;
+    --midori-line-height: 1.45;
+    --midori-radius-control: 6px;
+    --midori-radius-panel: 8px;
+    --midori-radius-dialog: 12px;
+    --midori-space-1: 4px;
+    --midori-space-2: 8px;
+    --midori-space-3: 12px;
+    --midori-space-4: 16px;
+    --midori-space-6: 24px;
+    --midori-space-8: 32px;
+    --midori-duration-feedback: 75ms;
+    --midori-duration-entry: 140ms;
+    --midori-shadow-dialog: 0 16px 48px #0e211b26;
+  }
+
+  @media (forced-colors: active) {
+    :root {
+      --midori-color-accent: Highlight;
+      --midori-color-on-accent: HighlightText;
+      --midori-color-text: CanvasText;
+      --midori-color-text-muted: CanvasText;
+      --midori-color-danger: CanvasText;
+      --midori-surface-base: Canvas;
+      --midori-surface-subtle: Canvas;
+      --midori-surface-control: ButtonFace;
+      --midori-surface-hover: ButtonFace;
+      --midori-surface-pressed: ButtonFace;
+      --midori-surface-selected: Canvas;
+      --midori-surface-track: Canvas;
+      --midori-border-subtle: CanvasText;
+      --midori-border-field: ButtonText;
+    }
+  }
+}

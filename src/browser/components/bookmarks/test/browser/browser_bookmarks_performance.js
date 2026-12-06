@@ -13,6 +13,7 @@ async function collectMemory(url) {
   );
   await new Promise(resolve => manager.minimizeMemoryUsage(resolve));
   let windowBytes = 0;
+  const breakdown = {};
   await new Promise(resolve =>
     manager.getReports(
       (process, path, kind, units, amount) => {
@@ -23,6 +24,10 @@ async function collectMemory(url) {
           units === Ci.nsIMemoryReporter.UNITS_BYTES
         ) {
           windowBytes += amount;
+          if (Services.env.get("MIDORI_BOOKMARK_MEMORY_DETAILS")) {
+            const key = path.split("/").slice(-2).join("/");
+            breakdown[key] = (breakdown[key] || 0) + amount;
+          }
         }
       },
       null,
@@ -31,10 +36,10 @@ async function collectMemory(url) {
       false
     )
   );
-  return { windowBytes, resident: manager.resident };
+  return { windowBytes, resident: manager.resident, breakdown };
 }
 
-function registerBaselineUI() {
+function registerComparisonUI() {
   const directory = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
   directory.initWithPath(Services.env.get("MIDORI_BOOKMARK_BASELINE_UI"));
   directory.append("bookmarks.html");
@@ -45,6 +50,16 @@ function registerBaselineUI() {
     "midori-bookmarks-baseline",
     Services.io.newURI(".", null, Services.io.newFileURI(directory))
   );
+  const currentUI = Services.env.get("MIDORI_BOOKMARK_CURRENT_UI");
+  if (currentUI) {
+    const current = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    current.initWithPath(currentUI);
+    current.append("bookmarks.html");
+    handler.setSubstitution(
+      "midori-bookmarks-current",
+      Services.io.newURI(".", null, Services.io.newFileURI(current))
+    );
+  }
   const module = {
     QueryInterface: ChromeUtils.generateQI(["nsIAboutModule"]),
     getURIFlags: () =>
@@ -52,7 +67,11 @@ function registerBaselineUI() {
     newChannel(uri, loadInfo) {
       const channel = Services.io.newChannelFromURIWithLoadInfo(
         Services.io.newURI(
-          "resource://midori-bookmarks-baseline/bookmarks.html"
+          uri.spec.includes("?ui=phase1")
+            ? "resource://midori-bookmarks-baseline/bookmarks.html"
+            : currentUI
+              ? "resource://midori-bookmarks-current/bookmarks.html"
+              : "chrome://browser/content/bookmarks/bookmarks.html"
         ),
         loadInfo
       );
@@ -70,18 +89,24 @@ function registerBaselineUI() {
   registrar.registerFactory(
     cid,
     "Bookmarks benchmark baseline",
-    "@mozilla.org/network/protocol/about;1?what=midori-bookmarks-baseline",
+    "@mozilla.org/network/protocol/about;1?what=midori-bookmarks-benchmark",
     factory
   );
   registerCleanupFunction(() => {
     registrar.unregisterFactory(cid, factory);
     handler.setSubstitution("midori-bookmarks-baseline", null);
+    if (currentUI) {
+      handler.setSubstitution("midori-bookmarks-current", null);
+    }
   });
 }
 
 add_task(async function compare_manager_with_library() {
   await SpecialPowers.pushPrefEnv({
-    set: [["midori.bookmarks.viewState", ""]],
+    set: [
+      ["midori.bookmarks.viewState", ""],
+      ["ui.prefersReducedMotion", 0],
+    ],
   });
   const modeOnly = Services.env.get("MIDORI_BOOKMARK_BENCHMARK_MODE");
   const modes =
@@ -90,9 +115,12 @@ add_task(async function compare_manager_with_library() {
       : modeOnly
         ? [modeOnly]
         : ["library", "bookmarks"];
-  const samples = modeOnly === "compare-ui" ? 5 : 3;
+  const samples =
+    Number(Services.env.get("MIDORI_BOOKMARK_BENCHMARK_SAMPLES")) ||
+    (modeOnly === "compare-ui" ? 5 : 3);
+  Assert.ok(Number.isInteger(samples) && samples >= 1 && samples <= 20);
   if (modes.includes("phase1")) {
-    registerBaselineUI();
+    registerComparisonUI();
   }
   await PlacesUtils.bookmarks.eraseEverything();
   await PlacesUtils.bookmarks.insertTree({
@@ -121,7 +149,11 @@ add_task(async function compare_manager_with_library() {
   };
   for (let sample = 0; sample < samples; sample++) {
     for (const mode of sample % 2 ? [...modes].reverse() : modes) {
-      const before = await collectMemory("before-opening");
+      const before = await collectMemory(
+        modes.includes("phase1")
+          ? "about:midori-bookmarks-benchmark"
+          : "before-opening"
+      );
       const started = performance.now();
       let win;
       let tab;
@@ -145,8 +177,8 @@ add_task(async function compare_manager_with_library() {
       } else {
         tab = await BrowserTestUtils.openNewForegroundTab(
           gBrowser,
-          (mode === "phase1"
-            ? "about:midori-bookmarks-baseline"
+          (modes.includes("phase1")
+            ? `about:midori-bookmarks-benchmark?ui=${mode}&sample=${sample}`
             : "about:bookmarks") + "#unfiled_____"
         );
         doc = tab.linkedBrowser.contentDocument;
@@ -166,13 +198,16 @@ add_task(async function compare_manager_with_library() {
         );
       }
       const openingMs = performance.now() - started;
+      const documentReadyMs = win.performance.now();
+      await new Promise(resolve =>
+        win.requestAnimationFrame(() => win.requestAnimationFrame(resolve))
+      );
+      const firstFrameMs = performance.now() - started;
       const nodes = doc.querySelectorAll("*").length;
       const memory = await collectMemory(
         mode === "library"
           ? "chrome://browser/content/places/places.xhtml"
-          : mode === "phase1"
-            ? "about:midori-bookmarks-baseline"
-            : "about:bookmarks"
+          : doc.documentURI
       );
       Assert.greater(
         memory.windowBytes,
@@ -205,12 +240,17 @@ add_task(async function compare_manager_with_library() {
         mode,
         sample,
         openingMs,
+        documentReadyMs,
+        firstFrameMs,
         nodes,
         loadedRows: rows,
         width: win.innerWidth,
         height: win.innerHeight,
         documentURI: doc.documentURI,
+        reducedMotion: win.matchMedia("(prefers-reduced-motion: reduce)")
+          .matches,
         residentBefore: before.resident,
+        previousDocumentBytes: before.windowBytes,
         residentDelta: memory.resident - before.resident,
         ...memory,
       });
@@ -235,6 +275,7 @@ add_task(async function compare_manager_with_library() {
             mode,
             {
               openingMs: median(mode, "openingMs"),
+              firstFrameMs: median(mode, "firstFrameMs"),
               windowBytes: median(mode, "windowBytes"),
               resident: median(mode, "resident"),
               residentDelta: median(mode, "residentDelta"),

@@ -4,3 +4,8 @@ browser.jar:
   content/browser/bookmarks/bookmarks.css (bookmarks.css)
   content/browser/bookmarks/bookmarks.sys.mjs (bookmarks.sys.mjs)
   content/browser/bookmarks/bookmarksTags.mjs (bookmarksTags.mjs)
+  content/browser/bookmarks/bookmarksActions.mjs (bookmarksActions.mjs)
+  content/browser/bookmarks/bookmarksForms.mjs (bookmarksForms.mjs)
+  content/browser/bookmarks/bookmarksCollections.css (bookmarksCollections.css)
+  content/browser/bookmarks/bookmarksDetails.css (bookmarksDetails.css)
+  content/browser/bookmarks/bookmarksForms.css (bookmarksForms.css)

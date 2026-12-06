@@ -1,0 +1,149 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+@layer bookmarks {
+  .detail-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #details {
+    background: var(--bookmark-panel);
+    padding: 12px 24px 18px 46px;
+    border-block-end: 1px solid var(--bookmark-border);
+  }
+  .detail-heading {
+    min-block-size: 28px;
+    margin-block-end: 10px;
+  }
+  .detail-heading h2 {
+    font-size: var(--midori-font-size-small);
+    font-weight: 600;
+    color: var(--bookmark-muted);
+  }
+  #edit-state {
+    margin-inline-start: auto;
+    color: var(--bookmark-accent);
+    font-size: var(--midori-font-size-small);
+  }
+  #close-details {
+    border-color: transparent;
+    background: transparent;
+    font-size: var(--midori-font-size-small);
+    box-shadow: none;
+  }
+  #detail-form {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) minmax(240px, 1.6fr);
+    gap: 5px 24px;
+  }
+  #detail-form > label {
+    grid-column: 1;
+    color: var(--bookmark-muted);
+    font-size: var(--midori-font-size-small);
+  }
+  #detail-title {
+    grid-column: 1;
+    align-self: start;
+    inline-size: 100%;
+    font-size: var(--midori-font-size-body);
+  }
+  #detail-link-fields {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    display: grid;
+    grid-template-columns: 65px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px 8px;
+  }
+  #detail-link-fields[hidden] + .detail-actions {
+    grid-column: 1;
+  }
+  #detail-link-fields label {
+    font-size: var(--midori-font-size-small);
+    color: var(--bookmark-muted);
+  }
+  #detail-link-fields input {
+    inline-size: 100%;
+    font-size: var(--midori-font-size-small);
+  }
+  #tags-hint {
+    grid-column: 2;
+    grid-row: 3;
+    color: var(--bookmark-muted);
+    font-size: var(--midori-font-size-small);
+    line-height: 1.45;
+  }
+  .detail-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 8px;
+    margin-block-start: 12px;
+  }
+  #show-folder {
+    margin-inline-end: auto;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--bookmark-accent);
+    font-size: var(--midori-font-size-small);
+    padding-inline: 0;
+  }
+  #save {
+    font-size: var(--midori-font-size-small);
+  }
+  #detail-message {
+    color: var(--bookmark-muted);
+    font-size: var(--midori-font-size-small);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #details {
+      transition:
+        opacity var(--midori-duration-entry) ease-out,
+        translate var(--midori-duration-entry) cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    @starting-style {
+      #details:not([hidden]) {
+        opacity: 0;
+        translate: 0 4px;
+      }
+    }
+  }
+  @media (max-width: 1050px) {
+    #detail-form {
+      grid-template-columns: minmax(130px, 1fr) minmax(200px, 1.6fr);
+      gap: 5px 16px;
+    }
+    #tags-hint {
+      font-size: var(--midori-font-size-small);
+    }
+  }
+  @media (max-width: 780px) {
+    #details {
+      padding: 10px 16px 16px;
+    }
+    #detail-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #detail-link-fields {
+      margin-block-start: 6px;
+    }
+    #tags-hint {
+      font-size: var(--midori-font-size-small);
+    }
+  }
+
+  body[data-presentation="index"] .workspace > #details {
+    max-block-size: 40dvh;
+    overflow: auto;
+    border-block-start: 1px solid var(--bookmark-border);
+    border-block-end: 0;
+    padding-inline: 24px;
+  }
+}

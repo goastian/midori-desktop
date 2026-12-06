@@ -321,8 +321,8 @@ add_task(
           );
           Assert.equal(peak, 1, "Queries never overlap");
           Assert.equal(
-            doc.querySelector(".bookmark-row .item-title button").textContent,
-            "Find this"
+            doc.querySelector(".bookmark-row .item-title").textContent,
+            "Find thishttps://restore.example/one"
           );
           await refresh(doc, () => {
             doc.getElementById("search").value = "Find this!";
@@ -504,7 +504,7 @@ add_task(
         doc.getElementById("rename-tag").value = "UI renamed tag";
         doc.getElementById("rename-tag-form").requestSubmit();
         await TestUtils.waitForCondition(
-          () => doc.getElementById("confirm-dialog").open
+          () => doc.getElementById("confirm-dialog")?.open
         );
         await refresh(doc, () => doc.getElementById("confirm-accept").click());
         await TestUtils.waitForCondition(() =>
@@ -514,7 +514,7 @@ add_task(
         doc.getElementById("delete-tag").scrollIntoView({ block: "nearest" });
         doc.getElementById("delete-tag").click();
         await TestUtils.waitForCondition(
-          () => doc.getElementById("confirm-dialog").open
+          () => doc.getElementById("confirm-dialog")?.open
         );
         await refresh(doc, () => doc.getElementById("confirm-accept").click());
         Assert.deepEqual(PlacesUtils.tagging.getTagsForURI(uri), []);

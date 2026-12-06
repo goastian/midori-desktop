@@ -11,6 +11,8 @@ prefs = [
 
 ["browser_bookmarks_organization.js"]
 
+["browser_bookmarks_presentation.js"]
+
 ["browser_bookmarks_performance.js"]
 
 ["browser_bookmarks_search_performance.js"]

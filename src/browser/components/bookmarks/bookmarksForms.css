@@ -1,0 +1,152 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+@layer bookmarks {
+  .dialog-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #move-path button {
+    max-inline-size: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding-inline: 0;
+    min-block-size: 24px;
+  }
+  dialog {
+    background: var(--bookmark-paper);
+    color: inherit;
+    border: 1px solid var(--bookmark-border);
+    border-radius: var(--midori-radius-dialog);
+    padding: var(--midori-space-6);
+    box-shadow: var(--midori-shadow-dialog);
+    inline-size: min(480px, calc(100vw - 32px));
+    max-block-size: 85dvh;
+    overflow: auto;
+  }
+  dialog h1 {
+    font-size: var(--midori-font-size-heading);
+    font-weight: 600;
+    margin-block-end: 16px;
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: var(--midori-overlay);
+  }
+  dialog label {
+    display: block;
+    margin-block: 16px 6px;
+  }
+  dialog input {
+    inline-size: 100%;
+  }
+  .dialog-actions {
+    justify-content: end;
+    margin-block-start: var(--midori-space-6);
+  }
+  #move-roots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-block-end: 16px;
+  }
+  #move-path {
+    margin-block-end: 10px;
+  }
+  #move-folders,
+  #tag-list {
+    max-block-size: 35dvh;
+    overflow: auto;
+  }
+  #move-folders button,
+  #tag-list button {
+    display: block;
+    text-align: start;
+    inline-size: 100%;
+    margin-block: 3px;
+    overflow-wrap: anywhere;
+  }
+  #tag-list {
+    margin-block-start: 12px;
+  }
+  #tag-list button[aria-pressed="true"] {
+    background: var(--bookmark-tint);
+    font-weight: 600;
+  }
+  #current-tag {
+    margin-block-start: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  #confirm-description {
+    white-space: pre-line;
+    line-height: 1.6;
+  }
+  #create-location {
+    color: var(--bookmark-muted);
+    font-size: var(--midori-font-size-small);
+    margin-block: 8px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      transition:
+        opacity var(--midori-duration-entry) ease-out,
+        translate var(--midori-duration-entry) ease-out;
+    }
+    @starting-style {
+      dialog[open] {
+        opacity: 0;
+        translate: 0 4px;
+      }
+    }
+  }
+
+  #filters-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 10px;
+  }
+  .filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 150px;
+    min-inline-size: 0;
+    font-size: var(--midori-font-size-small);
+  }
+  .filter-field input:not([type="checkbox"]) {
+    inline-size: 100%;
+  }
+  .filter-actions {
+    display: flex;
+    align-items: start;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hint {
+    font-size: var(--midori-font-size-small);
+    color: var(--bookmark-muted);
+    line-height: 1.5;
+  }
+  #create-error,
+  #move-error,
+  #filter-error,
+  #bulk-tag-error,
+  #tag-error {
+    margin-block: 10px;
+    padding: 10px;
+    border: 1px solid currentColor;
+    color: var(--midori-color-danger);
+    border-radius: var(--midori-radius-control);
+  }
+}

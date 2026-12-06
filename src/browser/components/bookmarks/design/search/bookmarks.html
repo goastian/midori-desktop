@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="es" data-presentation="search">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marcadores — Índice</title>
+    <link rel="stylesheet" href="../bookmarks.css" />
+    <link rel="stylesheet" href="bookmarks.css" />
+    <script src="../bookmarks.js" defer></script>
+    <script src="../presentation.js" defer></script>
+    <script src="bookmarks.js" defer></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-folder" viewBox="0 0 20 20">
+        <path d="M2.5 5.5h5l2-2h7.5v13h-15zM2.5 7.5h15" />
+      </symbol>
+      <symbol id="i-site" viewBox="0 0 20 20">
+        <circle cx="10" cy="10" r="7.5" />
+        <path d="M2.5 10h15M10 2.5c4 4 4 11 0 15-4-4-4-11 0-15" />
+      </symbol>
+      <symbol id="i-bookmark" viewBox="0 0 20 20">
+        <path d="M5 3h10v14l-5-3-5 3z" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 20 20">
+        <circle cx="8.5" cy="8.5" r="5.5" />
+        <path d="m13 13 4 4" />
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 20 20">
+        <path d="M3 5h14M7 5V3h6v2M5 5l1 12h8l1-12M8 8v6m4-6v6" />
+      </symbol>
+      <symbol id="i-copy" viewBox="0 0 20 20">
+        <rect x="6" y="6" width="11" height="11" rx="1" />
+        <path d="M13 6V3H3v10h3" />
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 20 20">
+        <path d="M3 3h5v5H3zm9 0h5v5h-5zM3 12h5v5H3zm9 0h5v5h-5z" />
+      </symbol>
+      <symbol id="i-list" viewBox="0 0 20 20">
+        <path d="M3 4h2m3 0h9M3 10h2m3 0h9M3 16h2m3 0h9" />
+      </symbol>
+      <symbol id="i-panel" viewBox="0 0 20 20">
+        <rect x="2.5" y="3.5" width="15" height="13" rx="1" />
+        <path d="M12 4v12" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 20 20">
+        <path d="M10 3v14M3 10h14" />
+      </symbol>
+      <symbol id="i-more" viewBox="0 0 20 20">
+        <circle cx="4" cy="10" r=".8" />
+        <circle cx="10" cy="10" r=".8" />
+        <circle cx="16" cy="10" r=".8" />
+      </symbol>
+      <symbol id="i-back" viewBox="0 0 20 20">
+        <path d="m11 5-5 5 5 5M6 10h11" />
+      </symbol>
+      <symbol id="i-restore" viewBox="0 0 20 20">
+        <path d="M3 9a7 7 0 1 1 2 6M3 4v5h5M10 6v4l3 2" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 20 20">
+        <path d="m7 5 5 5-5 5" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 20 20">
+        <path d="m5 5 10 10M15 5 5 15" />
+      </symbol>
+    </svg>
+    <header class="titlebar">
+      <button
+        class="icon-button"
+        id="toggle-folders"
+        aria-label="Mostrar u ocultar carpetas"
+        aria-expanded="true"
+      >
+        <svg><use href="#i-panel" /></svg>
+      </button>
+      <span class="app-title">Marcadores</span>
+      <span class="prototype-label"
+        >Propuesta interactiva · datos de muestra</span
+      >
+      <button id="reset-demo" class="text-button">Reiniciar muestra</button>
+    </header>
+    <div class="workbench">
+      <nav id="folder-pane" aria-label="Carpetas de marcadores">
+        <div class="pane-heading">
+          <span>Biblioteca</span
+          ><button
+            id="new-folder"
+            class="icon-button"
+            aria-label="Nueva carpeta"
+          >
+            <svg><use href="#i-plus" /></svg>
+          </button>
+        </div>
+        <div id="collections"></div>
+        <div class="section-label">Carpetas</div>
+        <div id="folder-tree"></div>
+        <div class="library-tools">
+          <button data-folder="duplicates">
+            <svg><use href="#i-copy" /></svg><span>Revisar duplicados</span>
+          </button>
+          <button data-folder="trash">
+            <svg><use href="#i-trash" /></svg><span>Papelera</span
+            ><span id="trash-count" class="nav-count"></span>
+          </button>
+        </div>
+      </nav>
+      <main>
+        <div class="commandbar">
+          <button id="new-bookmark">
+            <svg><use href="#i-plus" /></svg>Nuevo marcador
+          </button>
+          <button id="delete-selected">
+            <svg><use href="#i-trash" /></svg><span>Enviar a papelera</span>
+          </button>
+          <button id="restore-selected" hidden>
+            <svg><use href="#i-restore" /></svg>Restaurar
+          </button>
+          <button id="empty-trash" class="text-button danger" hidden>
+            Vaciar papelera…
+          </button>
+          <span class="toolbar-space"></span>
+          <button id="filter-toggle" aria-expanded="false">Filtros</button>
+          <div class="view-switch" aria-label="Presentación">
+            <button
+              id="list-view"
+              class="icon-button"
+              aria-label="Lista"
+              aria-pressed="true"
+            >
+              <svg><use href="#i-list" /></svg>
+            </button>
+            <button
+              id="gallery-view"
+              class="icon-button"
+              aria-label="Miniaturas"
+              aria-pressed="false"
+            >
+              <svg><use href="#i-grid" /></svg>
+            </button>
+          </div>
+          <button
+            id="toggle-inspector"
+            class="icon-button"
+            aria-label="Mostrar u ocultar inspector"
+            aria-expanded="true"
+          >
+            <svg><use href="#i-panel" /></svg>
+          </button>
+        </div>
+        <div class="locationbar">
+          <nav id="path" aria-label="Ubicación"></nav>
+          <label class="search-box"
+            ><svg><use href="#i-search" /></svg
+            ><span class="sr-only">Buscar marcadores</span
+            ><input
+              id="search"
+              type="search"
+              placeholder="Buscar en marcadores"
+              autocomplete="off"
+            /><kbd>Ctrl K</kbd></label
+          >
+        </div>
+        <form id="filters" hidden>
+          <label>Dominio<input id="domain" placeholder="ejemplo.com" /></label>
+          <label>Etiqueta<input id="tag" placeholder="Todas" /></label>
+          <label>Añadido desde<input id="from" type="date" /></label>
+          <label>Hasta<input id="to" type="date" /></label>
+          <button type="submit">Aplicar</button
+          ><button type="reset" class="text-button">Quitar filtros</button>
+        </form>
+        <div id="selection-bar" hidden>
+          <span id="selection-label"></span
+          ><button id="clear-selection" class="text-button">
+            Quitar selección
+          </button>
+        </div>
+        <p id="view-note" hidden></p>
+        <div
+          id="list-region"
+          class="results"
+          role="region"
+          aria-label="Lista de marcadores"
+          tabindex="0"
+        >
+          <table id="bookmark-table">
+            <caption class="sr-only">
+              Marcadores de la ubicación actual
+            </caption>
+            <thead>
+              <tr>
+                <th class="check-column">
+                  <input
+                    id="select-all"
+                    type="checkbox"
+                    aria-label="Seleccionar elementos visibles"
+                  />
+                </th>
+                <th data-column="title" aria-sort="ascending">
+                  <button
+                    type="button"
+                    data-sort="title"
+                    aria-description="Ordenable"
+                  >
+                    Nombre<span class="sort-arrow" aria-hidden="true">↑</span>
+                  </button>
+                </th>
+                <th data-column="url">
+                  <button
+                    type="button"
+                    data-sort="url"
+                    aria-description="Ordenable"
+                  >
+                    Dirección
+                  </button>
+                </th>
+                <th id="third-heading">Descripción</th>
+                <th data-column="added" class="date-column">
+                  <button
+                    type="button"
+                    data-sort="added"
+                    aria-description="Ordenable"
+                  >
+                    Añadido
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="bookmark-rows"></tbody>
+          </table>
+          <div id="gallery" hidden></div>
+          <div id="duplicate-groups" hidden></div>
+          <div id="empty-state" hidden>
+            <svg><use href="#i-folder" /></svg>
+            <h1 id="empty-title"></h1>
+            <p id="empty-description"></p>
+          </div>
+        </div>
+        <footer class="statusbar">
+          <span id="range"></span><span id="status" role="status"></span
+          ><span id="view-status">Lista</span>
+        </footer>
+      </main>
+      <aside id="inspector" aria-label="Inspector del marcador">
+        <div class="pane-heading">
+          <span id="inspector-heading">Marcador</span
+          ><button
+            id="close-inspector"
+            class="icon-button"
+            aria-label="Ocultar inspector"
+          >
+            <svg><use href="#i-close" /></svg>
+          </button>
+        </div>
+        <div id="nothing-selected">
+          <svg><use href="#i-bookmark" /></svg>
+          <p>Selecciona un marcador para ver sus detalles.</p>
+        </div>
+        <form id="detail-form">
+          <div class="thumbnail">
+            <img
+              id="thumbnail-image"
+              alt="Miniatura personalizada"
+              hidden
+            /><span id="thumbnail-placeholder"
+              ><svg aria-hidden="true"><use href="#i-bookmark" /></svg></span
+            ><span id="thumbnail-caption">Sin miniatura personalizada</span>
+          </div>
+          <div class="thumbnail-actions">
+            <button type="button" id="choose-image" class="text-button">
+              Elegir imagen…</button
+            ><button type="button" id="remove-image" class="text-button" hidden>
+              Quitar</button
+            ><input
+              id="image-file"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              hidden
+            />
+          </div>
+          <label for="detail-title">Nombre</label
+          ><input
+            id="detail-title"
+            class="name-field"
+            required
+            maxlength="4096"
+          />
+          <label for="detail-url">Dirección</label
+          ><input id="detail-url" type="url" required spellcheck="false" />
+          <label for="detail-description">Descripción</label
+          ><textarea
+            id="detail-description"
+            rows="5"
+            maxlength="4096"
+            placeholder="Una nota para recordar por qué guardaste esta página"
+          ></textarea>
+          <label for="detail-tags">Etiquetas</label
+          ><input id="detail-tags" placeholder="Separadas por comas" />
+          <div class="detail-meta">
+            <span>Ubicación</span
+            ><button type="button" id="show-folder" class="text-button"></button
+            ><span id="date-label">Añadido</span><time id="detail-date"></time>
+          </div>
+          <div id="trash-detail" hidden>
+            <p>Se restaurará en su carpeta de origen.</p>
+            <button type="button" id="restore-one">
+              <svg><use href="#i-restore" /></svg>Restaurar marcador
+            </button>
+          </div>
+          <div class="detail-actions">
+            <button type="button" id="open-bookmark">Abrir en pestaña</button
+            ><button type="submit" id="save" class="primary" disabled>
+              Guardar cambios
+            </button>
+          </div>
+        </form>
+      </aside>
+    </div>
+    <dialog
+      id="confirm-dialog"
+      aria-labelledby="confirm-title"
+      aria-describedby="confirm-message"
+    >
+      <form method="dialog">
+        <h1 id="confirm-title"></h1>
+        <p id="confirm-message"></p>
+        <div class="dialog-actions">
+          <button value="cancel" autofocus>Cancelar</button
+          ><button id="confirm-accept" value="accept">Continuar</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="new-dialog" aria-labelledby="new-title">
+      <form id="new-form">
+        <h1 id="new-title">Nuevo marcador</h1>
+        <label>Nombre<input id="new-name" required /></label
+        ><label id="new-url-label"
+          >Dirección<input
+            id="new-url"
+            type="url"
+            required
+            placeholder="https://"
+        /></label>
+        <div class="dialog-actions">
+          <button type="button" commandfor="new-dialog" command="close">
+            Cancelar</button
+          ><button type="submit" class="primary">Crear</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

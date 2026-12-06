@@ -234,13 +234,16 @@ add_task(async function test_ui_paging_cards_editing_and_live_updates() {
       Assert.ok(!doc.getElementById("next").disabled);
       const first = doc.querySelector(".bookmark-row").dataset.guid;
       doc.getElementById("view").click();
+      await TestUtils.waitForCondition(
+        () => doc.body.dataset.presentation === "collections"
+      );
       Assert.equal(doc.querySelectorAll(".cards .bookmark-row").length, 100);
       Assert.equal(
-        doc.querySelectorAll("table").length,
+        doc.querySelectorAll(".index").length,
         0,
         "The alternative view does not retain a second DOM tree"
       );
-      doc.getElementById("view").click();
+      doc.getElementById("index-view").click();
       await refreshed(doc, () => doc.getElementById("next").click());
       Assert.equal(doc.querySelectorAll(".bookmark-row").length, 100);
       Assert.notEqual(doc.querySelector(".bookmark-row").dataset.guid, first);
@@ -273,7 +276,7 @@ add_task(async function test_ui_paging_cards_editing_and_live_updates() {
       );
       doc.getElementById("remove").click();
       await TestUtils.waitForCondition(
-        () => doc.getElementById("confirm-dialog").open
+        () => doc.getElementById("confirm-dialog")?.open
       );
       await refreshed(doc, () => doc.getElementById("confirm-accept").click());
       Assert.equal(await PlacesUtils.bookmarks.fetch(guid), null);
@@ -350,7 +353,7 @@ add_task(async function test_create_move_and_html_round_trip() {
       await ready(doc);
       doc.getElementById("new-bookmark").click();
       await TestUtils.waitForCondition(
-        () => doc.getElementById("create-dialog").open
+        () => doc.getElementById("create-dialog")?.open
       );
       doc.getElementById("create-name").value = "Round trip bookmark";
       doc.getElementById("create-url").value =
@@ -359,7 +362,7 @@ add_task(async function test_create_move_and_html_round_trip() {
         doc.getElementById("create-form").requestSubmit()
       );
       await TestUtils.waitForCondition(
-        () => !doc.getElementById("create-dialog").open
+        () => !doc.getElementById("create-dialog")?.open
       );
       const row = doc.querySelector(".bookmark-row");
       const guid = row.dataset.guid;
@@ -369,7 +372,7 @@ add_task(async function test_create_move_and_html_round_trip() {
       );
       doc.getElementById("move").click();
       await TestUtils.waitForCondition(
-        () => doc.getElementById("move-dialog").open
+        () => doc.getElementById("move-dialog")?.open
       );
       doc
         .querySelector("#move-roots [data-move-folder='toolbar_____']")
@@ -381,7 +384,7 @@ add_task(async function test_create_move_and_html_round_trip() {
       );
       await refreshed(doc, () => doc.getElementById("move-confirm").click());
       await TestUtils.waitForCondition(
-        () => !doc.getElementById("move-dialog").open
+        () => !doc.getElementById("move-dialog")?.open
       );
       Assert.equal(
         (await PlacesUtils.bookmarks.fetch(guid)).parentGuid,

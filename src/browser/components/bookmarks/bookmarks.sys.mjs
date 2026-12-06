@@ -40,6 +40,12 @@ let unsubscribe;
 let refreshTimer;
 let refreshPage = false;
 let searchTimer;
+let bookmarkActions;
+let actionsPromise;
+let dialogsPromise;
+let detailsPromise;
+let filtersPromise;
+let confirmationClosing;
 let tagDialogs;
 let tagDialogsPromise;
 let savedView = "";
@@ -51,13 +57,14 @@ const privateWindow = PrivateBrowsingUtils.isWindowPrivate(
 );
 const viewPref = "midori.bookmarks.viewState";
 let detailRevision = 0;
-let createFolder = false;
-let createParent;
-let moveFolder;
-let moveOffset = 0;
-let moveGuids = [];
-let moveRevision = 0;
-let moveLoading = false;
+const rowNodes = new Map();
+const rowItems = new WeakMap();
+let renderedCards = null;
+let resultContainer;
+let inlineEditor;
+const optionalStyles = new Map();
+let presentationRevision = 0;
+
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 function titleFor(item) {
@@ -90,7 +97,12 @@ async function showError(error, target = $("error")) {
 }
 
 async function confirmAction(title, description, accept) {
-  if ($("confirm-dialog").open) {
+  if ($("confirm-dialog")?.open) {
+    return false;
+  }
+  await confirmationClosing;
+  await getDialogs();
+  if (!state.alive || $("confirm-dialog")?.open) {
     return false;
   }
   $("confirm-title").textContent = title;
@@ -109,11 +121,15 @@ async function confirmAction(title, description, accept) {
       { once: true }
     )
   );
+  confirmationClosing = closed;
   dialog.showModal();
   return closed;
 }
 
 async function discardChanges() {
+  if (state.mutating) {
+    return false;
+  }
   if (!state.dirty) {
     return true;
   }
@@ -152,11 +168,6 @@ function saveViewState() {
 }
 
 function initializeFilters() {
-  if ($("filters-form")) {
-    return;
-  }
-  const template = $("filters-template");
-  template.replaceWith(template.content);
   listen("filters-form", "submit", async event => {
     event.preventDefault();
     $("filter-error").hidden = true;
@@ -200,10 +211,16 @@ function renderFilters() {
     count ? { count } : null
   );
   if (!$("filters-form")) {
-    if (!$("filters-panel").open) {
-      return;
+    if ($("filters-panel").open) {
+      void getFilters()
+        .then(() => {
+          if (state.alive && $("filters-form")) {
+            renderFilters();
+          }
+        })
+        .catch(error => showError(error));
     }
-    initializeFilters();
+    return;
   }
   $("filter-domain").value = domain;
   $("filter-subdomains").checked = subdomains;
@@ -368,8 +385,161 @@ function renderPath() {
   $("search-folder").disabled = !state.path.length;
 }
 
+function moveElement(parent, node, before = null) {
+  if (parent.moveBefore && node.isConnected) {
+    parent.moveBefore(node, before);
+  } else {
+    parent.insertBefore(node, before);
+  }
+}
+
+function parkDetails() {
+  moveElement($("detail-parking"), $("details"));
+  inlineEditor?.remove();
+  inlineEditor = null;
+}
+
+function placeDetails() {
+  if ($("details").hidden) {
+    parkDetails();
+    return;
+  }
+  if (state.cards) {
+    moveElement(document.querySelector(".workspace"), $("details"));
+  } else {
+    const row = rowNodes.get(state.original?.guid);
+    if (!row) {
+      if (state.dirty) {
+        moveElement(document.querySelector(".workspace"), $("details"));
+        document.l10n.setAttributes(
+          $("detail-message"),
+          prefix + "draft-outside"
+        );
+      } else {
+        parkDetails();
+      }
+      return;
+    }
+    if ($("detail-message").dataset.l10nId === prefix + "draft-outside") {
+      $("detail-message").removeAttribute("data-l10n-id");
+      $("detail-message").textContent = "";
+    }
+    if (!inlineEditor) {
+      inlineEditor = document.createElement("div");
+      inlineEditor.className = "inline-editor";
+    }
+    row.append(inlineEditor);
+    moveElement(inlineEditor, $("details"));
+  }
+}
+
+async function setPresentation(cards) {
+  const revision = ++presentationRevision;
+  if (state.cards === cards) {
+    return;
+  }
+  if (cards) {
+    await loadStyle("bookmarksCollections.css");
+    if (!state.alive || revision !== presentationRevision) {
+      return;
+    }
+  }
+  state.cards = cards;
+  if (!privateWindow) {
+    Services.prefs.setBoolPref("midori.bookmarks.cards", cards);
+  }
+  document.body.dataset.presentation = cards ? "collections" : "index";
+  $("view").setAttribute("aria-pressed", cards);
+  $("index-view").setAttribute("aria-pressed", !cards);
+  renderItems();
+  if (!cards && !$("details").hidden) {
+    $("details").scrollIntoView({ block: "nearest", behavior: "instant" });
+  }
+}
+
+function loadStyle(name) {
+  if (!optionalStyles.has(name)) {
+    const pending = new Promise((resolve, reject) => {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "chrome://browser/content/bookmarks/" + name;
+      link.addEventListener("load", () => resolve(), { once: true });
+      link.addEventListener(
+        "error",
+        () => {
+          link.remove();
+          optionalStyles.delete(name);
+          reject(new Error("style_failed"));
+        },
+        { once: true }
+      );
+      document.head.append(link);
+    });
+    optionalStyles.set(name, pending);
+  }
+  return optionalStyles.get(name);
+}
+
 function renderItems() {
-  const fragment = document.createDocumentFragment();
+  const focus = document.activeElement;
+  const focusGuid = focus?.closest(".bookmark-row")?.dataset.guid;
+  const focusAction = focus?.dataset.action;
+  parkDetails();
+  if (renderedCards !== state.cards || !resultContainer?.isConnected) {
+    rowNodes.clear();
+    renderedCards = state.cards;
+    resultContainer = document.createElement("ul");
+    resultContainer.className = state.cards ? "cards" : "index";
+    const heading = document.createElement("div");
+    heading.className = "index-heading";
+    heading.setAttribute("aria-hidden", "true");
+    for (const name of ["", labels.name, labels.folder, labels.date]) {
+      const span = document.createElement("span");
+      span.textContent = name;
+      heading.append(span);
+    }
+    $("results").replaceChildren(
+      ...(state.cards ? [resultContainer] : [heading, resultContainer])
+    );
+  }
+  $("results").querySelector(".empty")?.remove();
+  const wanted = state.visible;
+  for (const [guid, row] of rowNodes) {
+    if (!wanted.has(guid)) {
+      row.remove();
+      rowNodes.delete(guid);
+    }
+  }
+  const fragment = rowNodes.size ? null : document.createDocumentFragment();
+  let nextRow = resultContainer.firstElementChild;
+  for (const item of state.items) {
+    let row = rowNodes.get(item.guid);
+    const previous = row && rowItems.get(row);
+    if (
+      !previous ||
+      ["title", "url", "type", "parentGuid", "parentTitle", "dateAdded"].some(
+        key => previous[key] !== item[key]
+      )
+    ) {
+      const replacement = itemRow(item, state.cards);
+      if (nextRow === row) {
+        nextRow = replacement;
+      }
+      row?.replaceWith(replacement);
+      row = replacement;
+      rowNodes.set(item.guid, row);
+    }
+    rowItems.set(row, item);
+    if (fragment) {
+      fragment.append(row);
+    } else if (row !== nextRow) {
+      moveElement(resultContainer, row, nextRow);
+    }
+    nextRow = row.nextElementSibling;
+  }
+  if (fragment) {
+    resultContainer.append(fragment);
+  }
   if (!state.items.length) {
     const empty = document.createElement("p");
     empty.className = "empty";
@@ -377,47 +547,21 @@ function renderItems() {
       empty,
       prefix + (hasFilters() ? "no-results" : "empty")
     );
-    fragment.append(empty);
-  } else if (state.cards) {
-    const list = document.createElement("ul");
-    list.className = "cards";
-    for (const item of state.items) {
-      list.append(itemRow(item, true));
-    }
-    fragment.append(list);
-  } else {
-    const table = document.createElement("table");
-    const caption = document.createElement("caption");
-    caption.className = "visually-hidden";
-    caption.textContent = labels.title;
-    const head = document.createElement("thead");
-    const row = document.createElement("tr");
-    for (const name of [
-      "",
-      labels.name,
-      labels.address,
-      labels.folder,
-      labels.date,
-    ]) {
-      const cell = document.createElement("th");
-      cell.scope = "col";
-      cell.textContent = name;
-      row.append(cell);
-    }
-    head.append(row);
-    const body = document.createElement("tbody");
-    for (const item of state.items) {
-      body.append(itemRow(item, false));
-    }
-    table.append(caption, head, body);
-    fragment.append(table);
+    $("results").append(empty);
   }
-  $("results").replaceChildren(fragment);
   updateActions();
+  placeDetails();
+  if (focusGuid && !focus?.isConnected) {
+    const row = rowNodes.get(focusGuid);
+    (focusAction
+      ? row?.querySelector("[data-action]")
+      : row?.querySelector("input")
+    )?.focus({ preventScroll: true });
+  }
 }
 
 function itemRow(item, cards) {
-  const row = document.createElement(cards ? "li" : "tr");
+  const row = document.createElement("li");
   row.className = "bookmark-row";
   row.dataset.guid = item.guid;
   row.dataset.type = item.type;
@@ -430,8 +574,6 @@ function itemRow(item, cards) {
     "aria-label",
     labels.select.replace("\uFFFC", titleFor(item))
   );
-  const title = document.createElement("div");
-  title.className = "item-title";
   const icon = document.createElement(item.type === 1 ? "img" : "span");
   icon.className = "item-icon" + (item.type === 2 ? " folder" : "");
   if (item.type === 1) {
@@ -445,40 +587,46 @@ function itemRow(item, cards) {
   } else {
     icon.setAttribute("aria-hidden", "true");
   }
-  const button = makeButton(
+  const title = makeButton(
     item.type === 3 ? labels.separator : titleFor(item),
     {
+      class: "item-title",
       "data-action": item.type === 2 ? "folder" : "details",
     }
   );
-  title.append(icon, button);
-  const address = document.createElement(cards ? "div" : "td");
-  address.className = "secondary";
+  title.prepend(icon);
+  const address = document.createElement("span");
+  address.className = "secondary item-address";
   address.textContent =
     item.url ?? (item.type === 2 ? labels.folder : labels.separator);
   address.title = item.url ?? "";
-  const parent = document.createElement(cards ? "div" : "td");
-  parent.className = "secondary";
-  parent.textContent = labels[item.parentGuid] ?? item.parentTitle ?? "";
-  const date = document.createElement(cards ? "div" : "td");
-  date.className = "secondary";
-  date.textContent = dateFormat.format(item.dateAdded);
-  for (const node of [checkbox, title]) {
-    if (cards) {
-      row.append(node);
-    } else {
-      const cell = document.createElement("td");
-      cell.append(node);
-      row.append(cell);
-    }
+  row.append(checkbox, title);
+  if (cards) {
+    const preview = document.createElement("span");
+    preview.className = "tile-preview";
+    preview.append(icon);
+    row.prepend(preview);
+    row.append(address);
+  } else {
+    title.append(address);
+    const parent = document.createElement("span");
+    parent.className = "secondary item-parent";
+    parent.textContent = labels[item.parentGuid] ?? item.parentTitle ?? "";
+    const date = document.createElement("time");
+    date.className = "secondary item-date";
+    date.dateTime = new Date(item.dateAdded).toISOString();
+    date.textContent = dateFormat.format(item.dateAdded);
+    row.append(parent, date);
   }
-  row.append(address, parent, date);
   return row;
 }
 
 function updateActions() {
   const selected = state.items.filter(item => state.selected.has(item.guid));
   const busy = state.mutating;
+  document.querySelector(".selection-actions").dataset.selected = String(
+    !!selected.length
+  );
   $("open").disabled =
     busy || !selected.length || selected.some(item => item.type !== 1);
   $("tag-selection").disabled = busy || !selected.some(item => item.type === 1);
@@ -496,7 +644,6 @@ function updateActions() {
     "new-folder",
     "import",
     "export",
-    "save",
     "manage-tags",
   ]) {
     $(id).disabled = busy;
@@ -507,6 +654,15 @@ function updateActions() {
     row.classList.toggle("selected", checked);
     row.querySelector("input").checked = checked;
   }
+  const form = $("detail-form");
+  if (form) {
+    $("save").disabled = busy || !state.dirty;
+    form.setAttribute("aria-busy", busy);
+    for (const field of form.querySelectorAll("input, textarea")) {
+      field.readOnly = busy;
+    }
+  }
+  document.body.dataset.mutating = String(busy);
 }
 
 async function selectItem(guid, toggle = false) {
@@ -523,18 +679,22 @@ async function selectItem(guid, toggle = false) {
     state.selected.add(guid);
   }
   updateActions();
-  await showDetails();
+  await showDetails(true);
 }
 
-async function showDetails() {
+async function showDetails(reveal = false) {
   const revision = ++detailRevision;
   if (state.selected.size !== 1) {
     state.original = null;
     $("details").hidden = true;
+    parkDetails();
     return;
   }
   try {
-    const item = await store.details([...state.selected][0]);
+    const [item] = await Promise.all([
+      store.details([...state.selected][0]),
+      getDetails(),
+    ]);
     if (revision !== detailRevision) {
       return;
     }
@@ -545,8 +705,15 @@ async function showDetails() {
     $("detail-tags").value = item.tags.join(", ");
     $("detail-url").required = !!item.url;
     $("detail-link-fields").hidden = !item.url;
+    $("detail-message").removeAttribute("data-l10n-id");
     $("detail-message").textContent = "";
     $("details").hidden = item.type === 3;
+    document.l10n.setAttributes($("edit-state"), prefix + "edit-ready");
+    placeDetails();
+    updateActions();
+    if (reveal && !state.cards && !$("details").hidden) {
+      $("details").scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
   } catch (error) {
     await showError(error);
   }
@@ -645,120 +812,6 @@ async function openSelected() {
   }
 }
 
-async function createItem(folder) {
-  if (!(await discardChanges())) {
-    return;
-  }
-  createFolder = folder;
-  createParent = state.path.at(-1)?.guid ?? "unfiled_____";
-  $("create-title").textContent = await text(folder ? "new-folder" : "add");
-  $("create-location").textContent = titleFor(
-    state.path.at(-1) ?? { guid: createParent }
-  );
-  $("create-name").value = "";
-  $("create-url").value = "";
-  $("create-url").required = !folder;
-  $("create-url-fields").hidden = folder;
-  $("create-error").hidden = true;
-  $("create-dialog").showModal();
-}
-
-async function loadMoveFolders() {
-  ++moveRevision;
-  if (moveLoading) {
-    return;
-  }
-  moveLoading = true;
-  $("move-confirm").disabled = true;
-  try {
-    while ($("move-dialog").open) {
-      const revision = moveRevision;
-      const page = await store.readPage({
-        folder: moveFolder,
-        offset: moveOffset,
-        foldersOnly: true,
-        order: "title",
-      });
-      const path = await store.path(moveFolder);
-      if (revision !== moveRevision) {
-        continue;
-      }
-      const fragment = document.createDocumentFragment();
-      for (const item of page.items) {
-        const button = makeButton(titleFor(item), {
-          "data-move-folder": item.guid,
-        });
-        button.disabled = moveGuids.includes(item.guid);
-        fragment.append(button);
-      }
-      $("move-folders").replaceChildren(fragment);
-      $("move-path").replaceChildren(
-        ...path.map(item =>
-          makeButton(titleFor(item), { "data-move-folder": item.guid })
-        )
-      );
-      $("move-previous").disabled = moveOffset === 0;
-      $("move-next").disabled = !page.hasMore;
-      $("move-confirm").disabled = moveGuids.includes(moveFolder);
-      break;
-    }
-  } catch (error) {
-    await showError(error, $("move-error"));
-  } finally {
-    moveLoading = false;
-  }
-}
-
-async function chooseMove() {
-  if (!(await discardChanges())) {
-    return;
-  }
-  moveGuids = [...state.selected];
-  moveFolder = state.path.at(-1)?.guid ?? "unfiled_____";
-  moveOffset = 0;
-  $("move-error").hidden = true;
-  $("move-dialog").showModal();
-  await loadMoveFolders();
-}
-
-async function importExport(importing) {
-  if (!(await discardChanges())) {
-    return;
-  }
-  const picker = Cc["@mozilla.org/filepicker;1"].createInstance(
-    Ci.nsIFilePicker
-  );
-  picker.init(
-    window.browsingContext,
-    await text(importing ? "import-title" : "export-title"),
-    importing ? Ci.nsIFilePicker.modeOpen : Ci.nsIFilePicker.modeSave
-  );
-  picker.appendFilters(Ci.nsIFilePicker.filterHTML);
-  picker.defaultExtension = "html";
-  picker.defaultString = "bookmarks.html";
-  const result = await new Promise(resolve => picker.open(resolve));
-  if (
-    ![Ci.nsIFilePicker.returnOK, Ci.nsIFilePicker.returnReplace].includes(
-      result
-    )
-  ) {
-    return;
-  }
-  await mutate(
-    async () => {
-      const { BookmarkHTMLUtils } = ChromeUtils.importESModule(
-        "resource://gre/modules/BookmarkHTMLUtils.sys.mjs"
-      );
-      if (importing) {
-        await BookmarkHTMLUtils.importFromFile(picker.file.path);
-      } else {
-        await BookmarkHTMLUtils.exportToFile(picker.file.path);
-      }
-    },
-    importing ? "imported" : "exported"
-  );
-}
-
 function onPlacesChanged(events) {
   state.lastSearch = null;
   if (!state.alive || window.closed || document.hidden) {
@@ -808,6 +861,7 @@ function observeVisiblePage() {
   clearTimeout(searchTimer);
   searchTimer = null;
   tagDialogs?.visibilityChanged();
+  bookmarkActions?.visibilityChanged();
   if (state.alive && !document.hidden) {
     unsubscribe = store.observe(onPlacesChanged);
     saveViewState();
@@ -817,29 +871,178 @@ function observeVisiblePage() {
   }
 }
 
+async function getDialogs() {
+  try {
+    dialogsPromise ??= Promise.all([
+      import("chrome://browser/content/bookmarks/bookmarksForms.mjs"),
+      loadStyle("bookmarksForms.css"),
+    ]).then(([{ createBookmarkDialogs }]) => {
+      if (!state.alive) {
+        dialogsPromise = null;
+        return;
+      }
+      createBookmarkDialogs();
+    });
+    return await dialogsPromise;
+  } catch (error) {
+    dialogsPromise = null;
+    throw error;
+  }
+}
+
+async function getFilters() {
+  try {
+    filtersPromise ??= Promise.all([
+      import("chrome://browser/content/bookmarks/bookmarksForms.mjs"),
+      loadStyle("bookmarksForms.css"),
+    ]).then(([{ createBookmarkFilters }]) => {
+      if (!state.alive) {
+        filtersPromise = null;
+        return;
+      }
+      createBookmarkFilters();
+      initializeFilters();
+    });
+    return await filtersPromise;
+  } catch (error) {
+    filtersPromise = null;
+    throw error;
+  }
+}
+
+async function getDetails() {
+  try {
+    detailsPromise ??= Promise.all([
+      import("chrome://browser/content/bookmarks/bookmarksForms.mjs"),
+      loadStyle("bookmarksDetails.css"),
+    ]).then(([{ createBookmarkEditor }]) => {
+      if (!state.alive) {
+        detailsPromise = null;
+        return;
+      }
+      createBookmarkEditor();
+      initializeDetails();
+    });
+    return await detailsPromise;
+  } catch (error) {
+    detailsPromise = null;
+    throw error;
+  }
+}
+
+function initializeDetails() {
+  listen("detail-form", "input", () => {
+    if (state.dirty) {
+      return;
+    }
+    state.dirty = true;
+    document.l10n.setAttributes($("edit-state"), prefix + "unsaved");
+    $("save").disabled = state.mutating;
+  });
+  listen("detail-form", "submit", async event => {
+    event.preventDefault();
+    const original = state.original;
+    if (!original) {
+      return;
+    }
+    const url = original.url ? validateURL($("detail-url").value) : null;
+    const tags =
+      $("detail-tags").value === original.tags.join(", ")
+        ? original.tags
+        : $("detail-tags").value.split(",");
+    document.l10n.setAttributes($("save"), prefix + "saving");
+    if (
+      await mutate(
+        () =>
+          store.save(original, { title: $("detail-title").value, url, tags }),
+        "saved"
+      )
+    ) {
+      state.dirty = false;
+      await showDetails();
+      document.l10n.setAttributes($("edit-state"), prefix + "saved");
+    }
+    document.l10n.setAttributes($("save"), prefix + "save");
+  });
+  listen("close-details", "click", async () => {
+    if (await discardChanges()) {
+      const guid = state.original?.guid;
+      state.selected.clear();
+      await showDetails();
+      updateActions();
+      (rowNodes.get(guid)?.querySelector("[data-action]") ?? $("search")).focus(
+        { preventScroll: true }
+      );
+    }
+  });
+  listen(
+    "show-folder",
+    "click",
+    () => state.original && navigate(state.original.parentGuid)
+  );
+}
+
+async function getActions() {
+  try {
+    actionsPromise ??= Promise.all([
+      import("chrome://browser/content/bookmarks/bookmarksActions.mjs"),
+      getDialogs(),
+    ]).then(([{ createBookmarkActions }]) => {
+      if (!state.alive) {
+        actionsPromise = null;
+        return null;
+      }
+      bookmarkActions = createBookmarkActions({
+        $,
+        state,
+        store,
+        text,
+        labels,
+        listen,
+        makeButton,
+        titleFor,
+        showError,
+        showDetails,
+        discardChanges,
+        mutate,
+        validateURL,
+        BOOKMARK_ROOTS,
+        BOOKMARK_PAGE_SIZE,
+      });
+      return bookmarkActions;
+    });
+    return await actionsPromise;
+  } catch (error) {
+    actionsPromise = null;
+    throw error;
+  }
+}
+
 async function getTagDialogs() {
   try {
-    tagDialogsPromise ??=
-      import("chrome://browser/content/bookmarks/bookmarksTags.mjs")
-        .then(({ createTagDialogs }) =>
-          createTagDialogs({
-            state,
-            store,
-            text,
-            listen,
-            makeButton,
-            showError,
-            discardChanges,
-            confirmAction,
-            mutate,
-            showDetails,
-            renderFilters,
-            runSearch,
-            normalizeBookmarkFilters,
-            BOOKMARK_PAGE_SIZE,
-          })
-        )
-        .then(dialogs => (tagDialogs = dialogs));
+    tagDialogsPromise ??= Promise.all([
+      import("chrome://browser/content/bookmarks/bookmarksTags.mjs"),
+      getDialogs(),
+    ])
+      .then(([{ createTagDialogs }]) =>
+        createTagDialogs({
+          state,
+          store,
+          text,
+          listen,
+          makeButton,
+          showError,
+          discardChanges,
+          confirmAction,
+          mutate,
+          showDetails,
+          renderFilters,
+          runSearch,
+          normalizeBookmarkFilters,
+          BOOKMARK_PAGE_SIZE,
+        })
+      )
+      .then(dialogs => (tagDialogs = dialogs));
     return await tagDialogsPromise;
   } catch (error) {
     tagDialogsPromise = null;
@@ -888,7 +1091,12 @@ async function init() {
     }
   );
   state.cards = Services.prefs.getBoolPref("midori.bookmarks.cards", false);
+  if (state.cards) {
+    await loadStyle("bookmarksCollections.css");
+  }
+  document.body.dataset.presentation = state.cards ? "collections" : "index";
   $("view").setAttribute("aria-pressed", state.cards);
+  $("index-view").setAttribute("aria-pressed", !state.cards);
   if (!privateWindow) {
     try {
       const value = Services.prefs.getStringPref(viewPref, "");
@@ -939,17 +1147,15 @@ async function init() {
       state.filters.from ||
       state.filters.to
     );
+  if ($("filters-panel").open) {
+    await getFilters();
+  }
   renderFilters();
   listen("filters-panel", "toggle", () => {
     if ($("filters-panel").open) {
       renderFilters();
     }
   });
-  $("move-roots").replaceChildren(
-    ...BOOKMARK_ROOTS.map(guid =>
-      makeButton(labels[guid], { "data-move-folder": guid })
-    )
-  );
 
   for (const id of ["folders", "breadcrumbs"]) {
     listen(id, "click", event => {
@@ -997,12 +1203,8 @@ async function init() {
       $("sort").value = state.order;
     }
   });
-  listen("view", "click", () => {
-    state.cards = !state.cards;
-    Services.prefs.setBoolPref("midori.bookmarks.cards", state.cards);
-    $("view").setAttribute("aria-pressed", state.cards);
-    renderItems();
-  });
+  listen("view", "click", () => setPresentation(true));
+  listen("index-view", "click", () => setPresentation(false));
   for (const [id, delta] of [
     ["previous", -1],
     ["next", 1],
@@ -1018,7 +1220,11 @@ async function init() {
   }
   listen("results", "click", async event => {
     const row = event.target.closest(".bookmark-row");
-    if (!row || event.target.matches("input")) {
+    if (
+      !row ||
+      event.target.closest("#details") ||
+      event.target.matches("input")
+    ) {
       return;
     }
     if (event.target.closest("[data-action='folder']")) {
@@ -1027,12 +1233,25 @@ async function init() {
       await selectItem(row.dataset.guid, event.ctrlKey || event.metaKey);
     }
   });
-  listen("results", "change", event =>
-    selectItem(event.target.closest(".bookmark-row").dataset.guid, true)
-  );
+  listen("results", "change", event => {
+    const row = event.target.closest(".bookmark-row");
+    if (
+      row &&
+      !event.target.closest("#details") &&
+      event.target.matches("input[type='checkbox']")
+    ) {
+      return selectItem(row.dataset.guid, true);
+    }
+    return undefined;
+  });
   listen("results", "dblclick", event => {
     const row = event.target.closest(".bookmark-row");
-    if (row?.dataset.type === "1") {
+    if (
+      row?.dataset.type === "1" &&
+      !event.target.closest("#details") &&
+      !state.dirty &&
+      !document.querySelector("dialog[open]")
+    ) {
       return openSelected();
     }
   });
@@ -1046,63 +1265,11 @@ async function init() {
     updateActions();
   });
   listen("open", "click", openSelected);
-  listen("new-bookmark", "click", () => createItem(false));
-  listen("new-folder", "click", () => createItem(true));
-  listen("create-form", "submit", async event => {
-    event.preventDefault();
-    const url = createFolder ? null : validateURL($("create-url").value);
-    if (
-      await mutate(
-        () =>
-          store.create({
-            parentGuid: createParent,
-            title: $("create-name").value,
-            url,
-            folder: createFolder,
-          }),
-        "created",
-        $("create-error")
-      )
-    ) {
-      $("create-dialog").close();
-    }
-  });
-  listen("detail-form", "input", () => {
-    state.dirty = true;
-  });
-  listen("detail-form", "submit", async event => {
-    event.preventDefault();
-    const original = state.original;
-    if (!original) {
-      return;
-    }
-    const url = original.url ? validateURL($("detail-url").value) : null;
-    const tags =
-      $("detail-tags").value === original.tags.join(", ")
-        ? original.tags
-        : $("detail-tags").value.split(",");
-    if (
-      await mutate(
-        () =>
-          store.save(original, { title: $("detail-title").value, url, tags }),
-        "saved"
-      )
-    ) {
-      state.dirty = false;
-      await showDetails();
-    }
-  });
-  listen("close-details", "click", async () => {
-    if (await discardChanges()) {
-      state.selected.clear();
-      await showDetails();
-      updateActions();
-    }
-  });
-  listen(
-    "show-folder",
-    "click",
-    () => state.original && navigate(state.original.parentGuid)
+  listen("new-bookmark", "click", async () =>
+    (await getActions())?.createItem(false)
+  );
+  listen("new-folder", "click", async () =>
+    (await getActions())?.createItem(true)
   );
   listen("remove", "click", async () => {
     const guids = [...state.selected];
@@ -1130,48 +1297,23 @@ async function init() {
       await showDetails();
     }
   });
-  listen("move", "click", chooseMove);
-  for (const id of ["move-roots", "move-path", "move-folders"]) {
-    listen(id, "click", event => {
-      const button = event.target.closest("[data-move-folder]");
-      if (button) {
-        moveFolder = button.dataset.moveFolder;
-        moveOffset = 0;
-        return loadMoveFolders();
-      }
-    });
-  }
-  for (const [id, delta] of [
-    ["move-previous", -1],
-    ["move-next", 1],
-  ]) {
-    listen(id, "click", () => {
-      moveOffset += delta * BOOKMARK_PAGE_SIZE;
-      return loadMoveFolders();
-    });
-  }
-  listen("move-confirm", "click", async () => {
-    if (
-      await mutate(
-        () => store.move(moveGuids, moveFolder),
-        "moved",
-        $("move-error")
-      )
-    ) {
-      $("move-dialog").close();
-      state.selected.clear();
-      await showDetails();
-    }
-  });
+  listen("move", "click", async () => (await getActions())?.chooseMove());
   listen("tag-selection", "click", async () =>
     (await getTagDialogs())?.openSelection()
   );
   listen("manage-tags", "click", async () =>
     (await getTagDialogs())?.openManager()
   );
-  listen("import", "click", () => importExport(true));
-  listen("export", "click", () => importExport(false));
+  listen("import", "click", async () =>
+    (await getActions())?.importExport(true)
+  );
+  listen("export", "click", async () =>
+    (await getActions())?.importExport(false)
+  );
   listen("results", "dragstart", event => {
+    if (event.target.closest("#details")) {
+      return;
+    }
     const row = event.target.closest(".bookmark-row");
     if (!row || state.dirty) {
       event.preventDefault();
@@ -1184,10 +1326,12 @@ async function init() {
       "application/x-midori-bookmark-guids",
       JSON.stringify(guids)
     );
+    event.dataTransfer.setDragImage(row.querySelector("[data-action]"), 0, 0);
     event.dataTransfer.effectAllowed = "move";
   });
   document.addEventListener("dragover", event => {
     if (
+      !event.target.closest("#details") &&
       event.dataTransfer.types.includes(
         "application/x-midori-bookmark-guids"
       ) &&
@@ -1197,6 +1341,9 @@ async function init() {
     }
   });
   document.addEventListener("drop", async event => {
+    if (event.target.closest("#details")) {
+      return;
+    }
     const data = event.dataTransfer.getData(
       "application/x-midori-bookmark-guids"
     );
@@ -1237,10 +1384,35 @@ async function init() {
     }
   });
   $("results").addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+    if (
+      !event.target.closest("#details") &&
+      !event.target.matches("input:not([type=checkbox]), textarea, select") &&
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === "a"
+    ) {
       event.preventDefault();
       $("select-page").checked = true;
       $("select-page").dispatchEvent(new Event("change"));
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      event.key.toLowerCase() === "k" &&
+      !document.querySelector("dialog[open]")
+    ) {
+      event.preventDefault();
+      $("search").focus();
+      $("search").select();
+    }
+    if (
+      event.key === "F2" &&
+      state.selected.size === 1 &&
+      !document.querySelector("dialog[open]")
+    ) {
+      event.preventDefault();
+      $("detail-title")?.focus();
+      $("detail-title")?.select();
     }
   });
   window.addEventListener("hashchange", () => {

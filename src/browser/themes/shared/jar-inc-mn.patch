@@ -2,12 +2,13 @@ diff --git a/browser/themes/shared/jar.inc.mn b/browser/themes/shared/jar.inc.mn
 index e3bdc11e449fb2cd2a4033a1d8c1bba00455e748..a7d086f3b8ab265e9d1f6aa45f4fe276bfb867f3 100644
 --- a/browser/themes/shared/jar.inc.mn
 +++ b/browser/themes/shared/jar.inc.mn
-@@ -18,7 +18,18 @@
+@@ -18,7 +18,19 @@
    skin/classic/browser/aiWindowSidebar.css                     (../shared/aiWindowSidebar.css)
    skin/classic/browser/blockedSite.css                         (../shared/blockedSite.css)
    skin/classic/browser/browser-colors.css                      (../shared/browser-colors.css)
 -  skin/classic/browser/browser-shared.css                      (../shared/browser-shared.css)
 +* skin/classic/browser/browser-shared.css                      (../shared/browser-shared.css)
++  skin/classic/browser/midori/design-tokens.css                (../shared/midori/design-tokens.css)
 +  skin/classic/browser/modblur-assets/close-themes.svg         (../custom/shared/modblur-assets/close-themes.svg)
 +  skin/classic/browser/modblur-assets/files.svg                (../custom/shared/modblur-assets/files.svg)
 +  skin/classic/browser/modblur-assets/github.svg               (../custom/shared/modblur-assets/github.svg)
