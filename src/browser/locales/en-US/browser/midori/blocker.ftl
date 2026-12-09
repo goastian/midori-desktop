@@ -4,7 +4,9 @@
 
 ## Ad blocking
 
-midori-blocker-header = Ad Blocking
+midori-blocker-header =
+    .label = Ad Blocking
+    .description = Blocks ads, tracking scripts, and other unwanted requests for faster page loads and fewer distractions.
 
 midori-blocker-intro-description = Blocks ads, tracking scripts, and other unwanted requests for faster page loads and fewer distractions.
 

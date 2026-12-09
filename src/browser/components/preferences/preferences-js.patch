@@ -9,7 +9,7 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
        "ipprotection",
        "cookiesAndSiteData",
        "history",
-@@ -599,9 +600,15 @@
+@@ -599,6 +600,12 @@
        );
    }
  
@@ -21,11 +21,7 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
 +  }
    register_module("paneSearchResults", gSearchResultsPane);
    for (let [id, config] of Object.entries(CONFIG_PANES)) {
--    if (!redesignEnabled && config.replaces) {
-+    if ((id === "sync" && !accountsEnabled) || (!redesignEnabled && config.replaces)) {
-       continue;
-     }
- 
+     if (!redesignEnabled && config.replaces) {
 @@ -635,6 +642,11 @@
  
    let categories = document.getElementById("categories");
