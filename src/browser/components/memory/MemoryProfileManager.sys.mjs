@@ -157,7 +157,6 @@ export const MemoryProfileManager = {
       return false;
     }
 
-    console.log(`MemoryProfileManager: Applying profile "${profile.name}" (${profileIndex})`);
 
     const lastAppliedProfile = Services.prefs.getIntPref(
       this.PREF_MEMORY_PROFILE_APPLIED,
@@ -186,7 +185,6 @@ export const MemoryProfileManager = {
       profileIndex
     );
 
-    console.log(`MemoryProfileManager: Profile "${profile.name}" applied successfully`);
     return true;
   },
 
@@ -455,7 +453,6 @@ export const MemoryProfileManager = {
     }
 
     const currentProfile = this._migrateLegacyAutomaticProfile();
-    console.log(`MemoryProfileManager: Initialized with profile ${currentProfile}`);
 
     // Register preference observer
     Services.prefs.addObserver(this.PREF_MEMORY_PROFILE, this);
