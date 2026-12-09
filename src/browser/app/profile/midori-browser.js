@@ -414,7 +414,7 @@ pref('midori.workspaces.shortcut.switch9', '');
 
 pref('sidebar.revamp', false);
 pref('sidebar.verticalTabs', false);
-pref('sidebar.visibility', 'hide');
+pref('sidebar.visibility', 'hide-launcher');
 
 // ============================================================================
 // MIDORI AUTO-HIDE TOOLBAR
