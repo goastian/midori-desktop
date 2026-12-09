@@ -55,6 +55,82 @@ const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
 const privateWindow = PrivateBrowsingUtils.isWindowPrivate(
   window.browsingContext.topChromeWindow
 );
+
+function syncThemeSurface() {
+  const chromeWindow = window.browsingContext.topChromeWindow;
+  if (!chromeWindow) {
+    return;
+  }
+  const root = document.documentElement;
+  const chromeRoot = chromeWindow.document.documentElement;
+  const style = chromeWindow.getComputedStyle(chromeRoot);
+  for (const [target, source] of Object.entries({
+    accent: "accent-color",
+    text: "text-color",
+    panel: "panel-bgcolor",
+    bg: "browser-bgcolor",
+  })) {
+    const value = style.getPropertyValue(`--pf-${source}`).trim();
+    if (value) {
+      root.style.setProperty(`--midori-theme-${target}`, value);
+    }
+  }
+  const scheme = chromeRoot.hasAttribute("lwtheme")
+    ? style.getPropertyValue("--toolbar-color-scheme").trim()
+    : style.colorScheme;
+  const systemDark =
+    chromeWindow.matchMedia("(-moz-system-dark-theme)").matches;
+  root.style.colorScheme =
+    scheme === "dark" || (scheme !== "light" && systemDark)
+      ? "dark"
+      : "light";
+}
+
+function watchThemeSurface() {
+  const chromeWindow = window.browsingContext.topChromeWindow;
+  if (!chromeWindow) {
+    return;
+  }
+  syncThemeSurface();
+  let frame;
+  const schedule = () => {
+    if (frame) {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        syncThemeSurface();
+      });
+    });
+  };
+  const prefs = [
+    "midori.colorway",
+    "extensions.activeThemeID",
+    "ui.systemUsesDarkTheme",
+  ];
+  for (const pref of prefs) {
+    Services.prefs.addObserver(pref, schedule);
+  }
+  chromeWindow.addEventListener("windowlwthemeupdate", schedule);
+  const darkMode = chromeWindow.matchMedia("(-moz-system-dark-theme)");
+  darkMode.addEventListener("change", schedule);
+  window.addEventListener(
+    "unload",
+    () => {
+      cancelAnimationFrame(frame);
+      for (const pref of prefs) {
+        Services.prefs.removeObserver(pref, schedule);
+      }
+      chromeWindow.removeEventListener("windowlwthemeupdate", schedule);
+      darkMode.removeEventListener("change", schedule);
+    },
+    { once: true }
+  );
+}
+
+watchThemeSurface();
+
 const viewPref = "midori.bookmarks.viewState";
 let detailRevision = 0;
 const rowNodes = new Map();

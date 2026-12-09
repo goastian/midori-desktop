@@ -5,20 +5,24 @@
 @layer midori.tokens {
   :root {
     color-scheme: light dark;
-    --midori-color-accent: light-dark(#235e4b, #9bd3b8);
+    --midori-theme-accent: #0eae5b;
+    --midori-theme-text: hsl(210 8% 16%);
+    --midori-theme-panel: hsl(200 5% 96%);
+    --midori-theme-bg: hsl(200 5% 93%);
+    --midori-color-accent: color-mix(in srgb, var(--midori-theme-accent) 62%, var(--midori-theme-text));
     --midori-color-on-accent: light-dark(#fff, #163226);
-    --midori-color-text: light-dark(#202d25, #edf3ee);
-    --midori-color-text-muted: light-dark(#58685e, #b4c1b7);
+    --midori-color-text: var(--midori-theme-text);
+    --midori-color-text-muted: color-mix(in srgb, var(--midori-theme-text) 66%, var(--midori-theme-panel));
     --midori-color-danger: light-dark(#a32c26, #ffb4aa);
-    --midori-surface-base: light-dark(#fff, #202822);
-    --midori-surface-subtle: light-dark(#f5f7f6, #18211b);
-    --midori-surface-control: light-dark(#eef2ef, #2a362d);
-    --midori-surface-hover: light-dark(#e7eee9, #334338);
-    --midori-surface-pressed: light-dark(#dce7df, #3b5041);
-    --midori-surface-selected: light-dark(#e5eee8, #2c4333);
-    --midori-surface-track: light-dark(#e9eeeb, #131e17);
-    --midori-border-subtle: light-dark(#e2e8e3, #344439);
-    --midori-border-field: light-dark(#7f9186, #758a7b);
+    --midori-surface-base: var(--midori-theme-panel);
+    --midori-surface-subtle: var(--midori-theme-bg);
+    --midori-surface-control: color-mix(in srgb, var(--midori-theme-text) 6%, var(--midori-theme-panel));
+    --midori-surface-hover: color-mix(in srgb, var(--midori-theme-text) 10%, var(--midori-theme-panel));
+    --midori-surface-pressed: color-mix(in srgb, var(--midori-theme-text) 15%, var(--midori-theme-panel));
+    --midori-surface-selected: color-mix(in srgb, var(--midori-color-accent) 13%, var(--midori-theme-panel));
+    --midori-surface-track: color-mix(in srgb, var(--midori-theme-text) 7%, var(--midori-theme-bg));
+    --midori-border-subtle: color-mix(in srgb, var(--midori-theme-text) 14%, var(--midori-theme-panel));
+    --midori-border-field: color-mix(in srgb, var(--midori-theme-text) 45%, var(--midori-theme-panel));
     --midori-overlay: light-dark(#14281d4d, #07100999);
     --midori-font-family: system-ui, sans-serif;
     --midori-font-size-body: 14px;
@@ -52,8 +56,92 @@
     --midori-shadow-dialog: 0 16px 48px #0e211b26;
   }
 
+  @media -moz-pref("midori.colorway", "system") {
+    :root {
+      color-scheme: light;
+      --midori-theme-accent: #0eae5b;
+      --midori-theme-text: hsl(210 8% 16%);
+      --midori-theme-panel: hsl(200 5% 96%);
+      --midori-theme-bg: hsl(200 5% 93%);
+    }
+
+    @media (-moz-system-dark-theme) {
+      :root {
+        color-scheme: dark;
+        --midori-theme-accent: #29c58b;
+        --midori-theme-text: hsl(200 5% 94%);
+        --midori-theme-panel: hsl(240 2% 20%);
+        --midori-theme-bg: hsl(240 2% 13%);
+      }
+    }
+  }
+
+  @media -moz-pref("midori.colorway", "jade") {
+    :root {
+      color-scheme: light;
+      --midori-theme-accent: #0eae5b;
+      --midori-theme-text: #142a24;
+      --midori-theme-panel: #ffffff;
+      --midori-theme-bg: #eff8f3;
+    }
+  }
+
+  @media -moz-pref("midori.colorway", "ocean") {
+    :root {
+      color-scheme: light;
+      --midori-theme-accent: #0e9dae;
+      --midori-theme-text: #12303a;
+      --midori-theme-panel: #ffffff;
+      --midori-theme-bg: #eefafe;
+    }
+  }
+
+  @media -moz-pref("midori.colorway", "sunrise") {
+    :root {
+      color-scheme: light;
+      --midori-theme-accent: #d98b2b;
+      --midori-theme-text: #352617;
+      --midori-theme-panel: #fffefd;
+      --midori-theme-bg: #fff6e8;
+    }
+  }
+
+  @media -moz-pref("midori.colorway", "forest") {
+    :root {
+      color-scheme: dark;
+      --midori-theme-accent: #29c58b;
+      --midori-theme-text: #eaf3f2;
+      --midori-theme-panel: #151d1a;
+      --midori-theme-bg: #07150d;
+    }
+  }
+
+  @media -moz-pref("midori.colorway", "midnight") {
+    :root {
+      color-scheme: dark;
+      --midori-theme-accent: #2f9de2;
+      --midori-theme-text: #eaf3f2;
+      --midori-theme-panel: #151d27;
+      --midori-theme-bg: #0a1020;
+    }
+  }
+
+  @media -moz-pref("midori.colorway", "ember") {
+    :root {
+      color-scheme: dark;
+      --midori-theme-accent: #e15d42;
+      --midori-theme-text: #fff1ed;
+      --midori-theme-panel: #24191d;
+      --midori-theme-bg: #201111;
+    }
+  }
+
   @media (forced-colors: active) {
     :root {
+      --midori-theme-accent: Highlight;
+      --midori-theme-text: CanvasText;
+      --midori-theme-panel: Canvas;
+      --midori-theme-bg: Canvas;
       --midori-color-accent: Highlight;
       --midori-color-on-accent: HighlightText;
       --midori-color-text: CanvasText;

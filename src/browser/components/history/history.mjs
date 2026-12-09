@@ -25,6 +25,85 @@ const $ = id => document.getElementById(id);
 const setText = (node, id, args) =>
   document.l10n.setAttributes(node, "midori-history-" + id, args);
 const browserWindow = window.browsingContext.topChromeWindow;
+
+function syncThemeSurface() {
+  if (!browserWindow) {
+    return;
+  }
+  const root = document.documentElement;
+  const chromeRoot = browserWindow.document.documentElement;
+  const style = browserWindow.getComputedStyle(chromeRoot);
+  for (const [target, source] of Object.entries({
+    accent: "accent-color",
+    text: "text-color",
+    panel: "panel-bgcolor",
+    bg: "browser-bgcolor",
+  })) {
+    const value = style.getPropertyValue(`--pf-${source}`).trim();
+    if (value) {
+      root.style.setProperty(`--midori-theme-${target}`, value);
+    }
+  }
+  const scheme = chromeRoot.hasAttribute("lwtheme")
+    ? style.getPropertyValue("--toolbar-color-scheme").trim()
+    : style.colorScheme;
+  const systemDark =
+    browserWindow.matchMedia("(-moz-system-dark-theme)").matches;
+  root.style.colorScheme =
+    scheme === "dark" || (scheme !== "light" && systemDark)
+      ? "dark"
+      : "light";
+}
+
+function watchThemeSurface() {
+  if (!browserWindow) {
+    return;
+  }
+  syncThemeSurface();
+  let frame;
+  const schedule = () => {
+    if (frame) {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        syncThemeSurface();
+      });
+    });
+  };
+  const prefs = [
+    "midori.colorway",
+    "extensions.activeThemeID",
+    "ui.systemUsesDarkTheme",
+  ];
+  const prefService = globalThis.Services?.prefs;
+  if (prefService) {
+    for (const pref of prefs) {
+      prefService.addObserver(pref, schedule);
+    }
+  }
+  browserWindow.addEventListener("windowlwthemeupdate", schedule);
+  const darkMode = browserWindow.matchMedia("(-moz-system-dark-theme)");
+  darkMode.addEventListener("change", schedule);
+  window.addEventListener(
+    "unload",
+    () => {
+      cancelAnimationFrame(frame);
+      if (prefService) {
+        for (const pref of prefs) {
+          prefService.removeObserver(pref, schedule);
+        }
+      }
+      browserWindow.removeEventListener("windowlwthemeupdate", schedule);
+      darkMode.removeEventListener("change", schedule);
+    },
+    { once: true }
+  );
+}
+
+watchThemeSurface();
+
 const sanitize = browserWindow?.document.getElementById("Tools:Sanitize");
 const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle: "short" });
 const itemsByButton = new WeakMap();

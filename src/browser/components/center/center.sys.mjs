@@ -2426,6 +2426,118 @@ function initVersionInfo() {
   } catch {}
 }
 
+const THEME_SURFACE_PROPS = [
+  "--mc-bg",
+  "--mc-bg-subtle",
+  "--mc-surface",
+  "--mc-border",
+  "--mc-border-hover",
+  "--mc-text",
+  "--mc-text-muted",
+  "--mc-sidebar-bg",
+  "--mc-sidebar-active-bg",
+  "--mc-sidebar-active-text",
+  "--mc-green-50",
+  "--mc-green-100",
+  "--mc-green-400",
+  "--mc-green-500",
+  "--mc-green-600",
+  "--mc-green-700",
+];
+
+function syncThemeSurface() {
+  const chromeWindow = window.browsingContext.topChromeWindow;
+  const root = document.documentElement;
+  if (!chromeWindow || !chromeWindow.document.documentElement.hasAttribute("lwtheme")) {
+    for (const prop of THEME_SURFACE_PROPS) {
+      root.style.removeProperty(prop);
+    }
+    root.style.colorScheme = "";
+    return;
+  }
+  const chromeRoot = chromeWindow.document.documentElement;
+  const style = chromeWindow.getComputedStyle(chromeRoot);
+  const read = name => style.getPropertyValue(name).trim();
+  const accent = read("--pf-accent-color");
+  const text = read("--pf-text-color");
+  const panel = read("--pf-panel-bgcolor");
+  const browser = read("--pf-browser-bgcolor");
+  const scheme = style.getPropertyValue("--toolbar-color-scheme").trim();
+  const systemDark = chromeWindow.matchMedia("(-moz-system-dark-theme)").matches;
+  const dark = scheme === "dark" || (scheme !== "light" && systemDark);
+  const towardText = dark ? panel : text;
+  const towardLight = dark ? text : panel;
+  const values = {
+    "--mc-bg": browser,
+    "--mc-bg-subtle": read("--pf-browser-bgcolor-2") || browser,
+    "--mc-surface": panel,
+    "--mc-border": read("--pf-border-color"),
+    "--mc-border-hover": `color-mix(in srgb, ${text} 32%, ${panel})`,
+    "--mc-text": text,
+    "--mc-text-muted": `color-mix(in srgb, ${text} 62%, ${panel})`,
+    "--mc-sidebar-bg": read("--pf-sidebar-bgcolor") || browser,
+    "--mc-sidebar-active-bg": `color-mix(in srgb, ${accent} 13%, ${read("--pf-sidebar-bgcolor") || browser})`,
+    "--mc-sidebar-active-text": `color-mix(in srgb, ${accent} 65%, ${text})`,
+    "--mc-green-50": `color-mix(in srgb, ${accent} 8%, ${panel})`,
+    "--mc-green-100": `color-mix(in srgb, ${accent} 16%, ${panel})`,
+    "--mc-green-400": `color-mix(in srgb, ${accent} 78%, ${towardLight})`,
+    "--mc-green-500": accent,
+    "--mc-green-600": `color-mix(in srgb, ${accent} 82%, ${towardText})`,
+    "--mc-green-700": `color-mix(in srgb, ${accent} 65%, ${towardText})`,
+  };
+  for (const [prop, value] of Object.entries(values)) {
+    if (value) {
+      root.style.setProperty(prop, value);
+    }
+  }
+  root.style.colorScheme = dark ? "dark" : "light";
+}
+
+function watchThemeSurface() {
+  const chromeWindow = window.browsingContext.topChromeWindow;
+  if (!chromeWindow) {
+    return;
+  }
+  syncThemeSurface();
+  let frame;
+  const schedule = () => {
+    if (frame) {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        syncThemeSurface();
+      });
+    });
+  };
+  const prefs = [
+    "midori.colorway",
+    "extensions.activeThemeID",
+    "ui.systemUsesDarkTheme",
+  ];
+  for (const pref of prefs) {
+    Services.prefs.addObserver(pref, schedule);
+  }
+  chromeWindow.addEventListener("windowlwthemeupdate", schedule);
+  const darkMode = chromeWindow.matchMedia("(-moz-system-dark-theme)");
+  darkMode.addEventListener("change", schedule);
+  window.addEventListener(
+    "unload",
+    () => {
+      cancelAnimationFrame(frame);
+      for (const pref of prefs) {
+        Services.prefs.removeObserver(pref, schedule);
+      }
+      chromeWindow.removeEventListener("windowlwthemeupdate", schedule);
+      darkMode.removeEventListener("change", schedule);
+    },
+    { once: true }
+  );
+}
+
+watchThemeSurface();
+
 // ---- Boot ----
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
