@@ -17,6 +17,7 @@ pref("browser.cache.disk.enable", true);
 pref("network.http.speculative-parallel-limit", 20);
 pref("network.dns.disablePrefetch", false);
 pref("network.dns.disablePrefetchFromHTTPS", false);
+pref("browser.nova.enabled", false);
 pref("network.prefetch-next", true);
 pref("browser.urlbar.speculativeConnect.enabled", true);
 pref("browser.places.speculativeConnect.enabled", true);
