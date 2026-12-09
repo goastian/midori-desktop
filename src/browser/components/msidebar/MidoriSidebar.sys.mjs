@@ -646,7 +646,7 @@ export const MidoriSidebar = {
         Services.prefs.setBoolPref('sidebar.verticalTabs', false);
       } catch {}
       try {
-        Services.prefs.setCharPref('sidebar.visibility', 'hide');
+        Services.prefs.setCharPref('sidebar.visibility', 'hide-launcher');
       } catch {}
       return;
     }
@@ -658,7 +658,7 @@ export const MidoriSidebar = {
       Services.prefs.setBoolPref('sidebar.verticalTabs', false);
     } catch {}
     try {
-      Services.prefs.setCharPref('sidebar.visibility', 'hide');
+      Services.prefs.setCharPref('sidebar.visibility', 'hide-launcher');
     } catch {}
   },
 
