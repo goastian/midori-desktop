@@ -151,7 +151,6 @@ export const MidoriWorkspaces = {
       }
     }
 
-    console.log(`MidoriWorkspaces: Initialized (enabled=${this.isEnabled()})`);
   },
 
   isEnabled() {
@@ -584,7 +583,6 @@ export const MidoriWorkspaces = {
     if (!this.showButton()) return;
 
     const isVertical = this._isVerticalMode();
-    console.log(`MidoriWorkspaces: _injectUI (vertical=${isVertical})`);
 
     if (isVertical) {
       this._injectVerticalWithRetry(win, state, 0);
@@ -612,9 +610,6 @@ export const MidoriWorkspaces = {
 
     if (attempt < MAX_ATTEMPTS - 1) {
       const delay = DELAYS[attempt + 1] || 1000;
-      console.log(
-        `MidoriWorkspaces: Vertical DOM not ready (attempt ${attempt + 1}/${MAX_ATTEMPTS}), retrying in ${delay}ms...`
-      );
       state._verticalRetryTimer = win.setTimeout(() => {
         state._verticalRetryTimer = null;
         this._injectVerticalWithRetry(win, state, attempt + 1);
@@ -742,7 +737,6 @@ export const MidoriWorkspaces = {
 
     const verticalTabs = doc.getElementById('vertical-tabs');
 
-    console.log(`MidoriWorkspaces: _injectVerticalUI — vertical-tabs=${!!verticalTabs}`);
 
     if (!verticalTabs) {
       return false;
@@ -820,7 +814,6 @@ export const MidoriWorkspaces = {
       popup.openPopup(dropdown, 'after_start', 0, 0, false, false);
     });
 
-    console.log('MidoriWorkspaces: Vertical UI injected successfully');
     return true;
   },
 

@@ -110,7 +110,6 @@ export const MidoriVerticalTabs = {
       this._applyToWindow(win);
     }
 
-    console.log(`MidoriVerticalTabs: Initialized (enabled=${this.isEnabled()})`);
   },
 
   isEnabled() {
