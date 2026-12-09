@@ -1,7 +1,20 @@
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -446,6 +446,7 @@
+@@ -391,7 +391,11 @@
+       "chrome://browser/content/preferences/config/passwords-autofill.mjs",
+   },
+   profiles: {
+-    parent: srdSectionEnabled("sync") ? "sync" : "general",
++    parent:
++      srdSectionEnabled("sync") &&
++      Services.prefs.getBoolPref("identity.fxaccounts.enabled", true)
++        ? "sync"
++        : "home",
+     l10nId: "preferences-profiles-group-header",
+     groupIds: ["profilePane"],
+   },
+@@ -446,6 +450,7 @@
        "securityPrivacyStatus",
        "securityPrivacyWarnings",
        "etpStatus",
@@ -9,7 +22,7 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
        "ipprotection",
        "cookiesAndSiteData",
        "history",
-@@ -599,6 +600,12 @@
+@@ -599,9 +604,15 @@
        );
    }
  
@@ -21,8 +34,12 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
 +  }
    register_module("paneSearchResults", gSearchResultsPane);
    for (let [id, config] of Object.entries(CONFIG_PANES)) {
-     if (!redesignEnabled && config.replaces) {
-@@ -635,6 +642,11 @@
+-    if (!redesignEnabled && config.replaces) {
++    if ((id === "sync" && !accountsEnabled) || (!redesignEnabled && config.replaces)) {
+       continue;
+     }
+ 
+@@ -635,6 +646,11 @@
  
    let categories = document.getElementById("categories");
    categories.addEventListener("change-view", event => {
@@ -34,7 +51,7 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
      gotoPref(event.target.view);
    });
  
-@@ -728,10 +740,13 @@
+@@ -728,10 +744,13 @@
  ) {
    let redesignEnabled = srdSectionPrefs.all;
    let categories = document.getElementById("categories");
@@ -50,7 +67,7 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
    let hash = document.location.hash;
    let category = aCategory || hash.substring(1) || kDefaultCategoryInternalName;
  
-@@ -754,6 +769,9 @@
+@@ -754,6 +773,9 @@
    }
  
    category = friendlyPrefCategoryNameToInternalName(category);
@@ -60,3 +77,27 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
    if (category != "paneSearchResults") {
      gSearchResultsPane.query = null;
      gSearchResultsPane.searchInput.value = "";
+@@ -929,9 +951,20 @@
+   categoryInfo.init();
+ 
+   if (document.hasPendingL10nMutations) {
+-    await new Promise(r =>
+-      document.addEventListener("L10nMutationsFinished", r, { once: true })
+-    );
++    if (aShowReason === "Initial") {
++      await new Promise(r =>
++        document.addEventListener("L10nMutationsFinished", r, { once: true })
++      );
++    } else {
++      // Idle category initialization can keep Fluent busy for seconds;
++      // don't block showing the pane on the full backlog.
++      await Promise.race([
++        new Promise(r =>
++          document.addEventListener("L10nMutationsFinished", r, { once: true })
++        ),
++        new Promise(r => setTimeout(r, 1000)),
++      ]);
++    }
+     // Bail out of this goToPref if the category
+     // or subcategory changed during async operation.
+     if (
