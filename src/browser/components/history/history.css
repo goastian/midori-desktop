@@ -14,10 +14,11 @@
     --accent: var(--midori-color-accent);
     --selected: var(--midori-surface-selected);
     --visit-color: light-dark(#717b9b, #a7b2d8);
+    --midori-radius-control: 8px;
     font: var(--midori-font-size-body) / var(--midori-line-height) var(--midori-font-family);
     accent-color: var(--accent);
     color: var(--text);
-    background: var(--paper);
+    background: var(--panel);
   }
 
   *,
@@ -36,6 +37,10 @@
     block-size: 100dvh;
     display: flex;
     flex-direction: column;
+    background:
+      radial-gradient(1100px 480px at 85% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
+      radial-gradient(800px 420px at -10% 110%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 55%),
+      var(--panel);
   }
 
   h1,
@@ -68,7 +73,7 @@
     min-block-size: var(--midori-space-8);
     border: 1px solid transparent;
     border-radius: var(--midori-radius-control);
-    padding: 4px 10px;
+    padding: 4px 12px;
     background: var(--midori-surface-control);
     font-size: var(--midori-font-size-control);
     cursor: pointer;
@@ -97,6 +102,11 @@
     color: var(--muted);
   }
 
+  .quiet:hover:not(:disabled) {
+    background: var(--midori-surface-control);
+    color: var(--text);
+  }
+
   .page-header,
   .toolbar,
   .date-controls,
@@ -111,10 +121,9 @@
   }
 
   .page-header {
-    padding: var(--midori-space-4) var(--midori-space-6);
+    padding: var(--midori-space-6) var(--midori-space-6) var(--midori-space-2);
     gap: var(--midori-space-4);
-    min-block-size: 72px;
-    border-block-end: 1px solid var(--border);
+    min-block-size: 64px;
   }
 
   #search-form {
@@ -125,9 +134,13 @@
   #search {
     inline-size: min(100%, 680px);
     min-block-size: 36px;
-    border: 1px solid var(--midori-border-field);
+    border: 1px solid transparent;
     border-radius: var(--midori-radius-panel);
-    background: var(--panel) url("chrome://global/skin/icons/search-glass.svg") left 10px center / 15px no-repeat;
+    background-color: var(--midori-surface-control);
+    background-image: url("chrome://global/skin/icons/search-glass.svg");
+    background-position: left 10px center;
+    background-size: 15px;
+    background-repeat: no-repeat;
     padding-inline: 33px 8px;
     -moz-context-properties: fill;
     fill: var(--muted);
@@ -142,17 +155,24 @@
     opacity: 1;
   }
 
+  #search:focus {
+    outline: none;
+    background-color: var(--paper);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+
   #workspace {
     flex: 1;
     min-block-size: 0;
-    margin-inline: var(--midori-space-6);
+    padding: var(--midori-space-3) var(--midori-space-6) var(--midori-space-6);
     display: flex;
     flex-direction: column;
+    gap: var(--midori-space-3);
   }
 
   .toolbar {
-    padding-block: var(--midori-space-3);
-    border-block-end: 1px solid var(--border);
+    padding-block: 2px;
   }
 
   .segmented {
@@ -161,19 +181,27 @@
     gap: 2px;
     padding: 3px;
     background: var(--midori-surface-track);
-    border-radius: var(--midori-radius-panel);
+    border-radius: 999px;
   }
 
   .segmented > button {
     min-block-size: 28px;
+    padding-inline: 14px;
+    border-radius: 999px;
     background: transparent;
     color: var(--muted);
+  }
+
+  .segmented > button:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--paper) 55%, transparent);
+    color: var(--text);
   }
 
   .segmented > button[aria-pressed="true"] {
     color: var(--text);
     font-weight: 600;
     background: var(--paper);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
   }
 
   .date-controls {
@@ -190,11 +218,18 @@
 
   #date {
     min-block-size: var(--midori-space-8);
-    padding: 3px 6px;
+    padding: 3px 8px;
     color: var(--text);
-    background: var(--paper);
-    border: 1px solid var(--midori-border-field);
+    background: var(--midori-surface-control);
+    border: 1px solid transparent;
     border-radius: var(--midori-radius-control);
+  }
+
+  #date:focus {
+    background: var(--paper);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    outline: none;
   }
 
   .icon {
@@ -230,9 +265,15 @@
     background: transparent;
   }
 
+  .more:hover:not(:disabled) {
+    background: var(--midori-surface-control);
+    color: var(--text);
+  }
+
   .layout {
     flex: 1;
     display: flex;
+    gap: var(--midori-space-4);
     min-block-size: 0;
   }
 
@@ -242,22 +283,35 @@
     min-block-size: 0;
     display: flex;
     flex-direction: column;
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    border: 1px solid var(--border);
+    border-radius: var(--midori-radius-card);
+    box-shadow: var(--midori-shadow-card);
+    overflow: clip;
   }
 
   .list-header {
     min-block-size: 48px;
-    padding-block: var(--midori-space-1);
+    padding: 14px 20px 4px;
     justify-content: space-between;
   }
 
   #list-title,
   #calendar-title {
     font-size: var(--midori-font-size-heading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   .message {
-    padding: var(--midori-space-4);
+    padding: var(--midori-space-4) var(--midori-space-6);
     color: var(--muted);
+  }
+
+  .empty {
+    text-align: center;
+    padding: 56px 24px;
   }
 
   #results {
@@ -265,6 +319,7 @@
     min-block-size: 80px;
     overflow: auto;
     scrollbar-gutter: stable;
+    padding: 4px 8px 8px;
   }
 
   table {
@@ -278,28 +333,49 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
+  }
+
+  thead th {
     color: var(--muted);
-    background: var(--paper);
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    font-size: var(--midori-font-size-meta);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
 
   th,
   td {
-    padding: var(--midori-space-2);
-    border-block-end: 1px solid var(--border);
+    padding: 9px 12px;
     text-align: start;
     text-overflow: ellipsis;
     overflow: hidden;
     white-space: nowrap;
   }
 
-  thead th,
-  th[scope="rowgroup"] {
-    font-size: var(--midori-font-size-small);
-    font-weight: 600;
+  tbody td {
+    border-block-end: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  }
+
+  tbody tr:last-child td {
+    border-block-end: 0;
   }
 
   th[scope="rowgroup"] {
-    background: var(--panel);
+    color: var(--muted);
+    font-size: var(--midori-font-size-small);
+    font-weight: 600;
+    padding-block-start: 18px;
+    background: transparent;
+  }
+
+  thead th:first-child {
+    border-start-start-radius: var(--midori-radius-panel);
+  }
+
+  thead th:last-child {
+    border-start-end-radius: var(--midori-radius-panel);
   }
 
   tbody tr:hover {
@@ -312,11 +388,11 @@
     gap: var(--midori-space-2);
     color: inherit;
     text-decoration: none;
+    font-weight: 500;
   }
 
   a.page-link:hover {
     color: var(--accent);
-    text-decoration: underline;
   }
 
   .page-link > span {
@@ -341,10 +417,11 @@
 
   .time {
     inline-size: 92px;
+    font-variant-numeric: tabular-nums;
   }
 
   .actions {
-    inline-size: 68px;
+    inline-size: 84px;
     text-align: center;
   }
 
@@ -354,21 +431,22 @@
 
   .pagination {
     justify-content: end;
-    padding: var(--midori-space-2);
-    border-block-start: 1px solid var(--border);
+    padding: var(--midori-space-2) var(--midori-space-4);
+    border-block-start: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
   }
 
   #page-number {
     color: var(--muted);
     font-size: var(--midori-font-size-small);
+    font-variant-numeric: tabular-nums;
   }
 
   #calendar-panel {
     flex: none;
     max-block-size: 48%;
     overflow: auto;
-    padding: var(--midori-space-3) var(--midori-space-2) var(--midori-space-3) 0;
-    border-block-end: 1px solid var(--border);
+    padding: var(--midori-space-4) var(--midori-space-4) var(--midori-space-3);
+    border-block-end: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
   }
 
   #weekdays,
@@ -382,39 +460,58 @@
     margin-block: var(--midori-space-2) 3px;
     color: var(--muted);
     text-align: center;
-    font-size: var(--midori-font-size-small);
+    font-size: var(--midori-font-size-meta);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   #calendar > button {
     display: grid;
     place-items: center;
-    min-block-size: 34px;
+    min-block-size: 36px;
     grid-template-columns: minmax(0, 1fr) auto;
-    background: var(--panel);
-    border-color: var(--border);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--midori-radius-panel);
     padding-inline: var(--midori-space-1);
+  }
+
+  #calendar > button:hover:not(:disabled) {
+    background: var(--midori-surface-hover);
   }
 
   #calendar > button:disabled {
     background: transparent;
+    color: var(--muted);
+    opacity: 0.55;
   }
 
   #calendar > button[aria-current="date"] {
-    border-color: var(--accent);
+    color: var(--accent);
     font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 
   #calendar > button[aria-pressed="true"] {
-    background: var(--selected);
+    background: var(--accent);
     border-color: var(--accent);
+    color: var(--midori-color-on-accent);
+    font-weight: 600;
+  }
+
+  #calendar > button[aria-pressed="true"] .day-count {
+    background: color-mix(in srgb, var(--midori-color-on-accent) 22%, transparent);
+    color: var(--midori-color-on-accent);
   }
 
   .day-count:not(:empty) {
     color: var(--accent);
     background: var(--selected);
-    border-radius: var(--midori-radius-control);
-    padding-inline: 3px;
+    border-radius: 999px;
+    padding-inline: 6px;
     font-size: var(--midori-font-size-meta);
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
@@ -422,17 +519,29 @@
     flex: 0 0 clamp(242px, 25%, 310px);
     min-inline-size: 0;
     overflow: auto;
-    border-inline-start: 1px solid var(--border);
-    background: var(--panel);
+    background: var(--midori-modblur-surface-subtle);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    border: 1px solid var(--border);
+    border-radius: var(--midori-radius-card);
+    box-shadow: var(--midori-shadow-card);
   }
 
   .activity-section {
     padding: var(--midori-space-4);
-    border-block-end: 1px solid var(--border);
+    border-block-end: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  }
+
+  .activity-section:last-child {
+    border-block-end: 0;
   }
 
   .activity-section h2 {
     margin-block-end: 4px;
+    font-size: var(--midori-font-size-small);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
   }
 
   .totals {
@@ -443,10 +552,11 @@
   }
 
   .totals > div {
-    padding: var(--midori-space-2);
-    border: 1px solid var(--border);
+    padding: var(--midori-space-3);
+    border: 1px solid transparent;
     border-radius: var(--midori-radius-panel);
-    background: var(--paper);
+    background: var(--midori-surface-control);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
   }
 
   .totals dt {
@@ -469,8 +579,9 @@
   }
 
   .totals dd {
-    font-size: var(--midori-font-size-heading);
+    font-size: var(--midori-font-size-title);
     font-weight: 600;
+    letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
   }
 
@@ -492,7 +603,7 @@
     justify-content: center;
     gap: 1px;
     border: 0;
-    border-radius: 0;
+    border-radius: var(--midori-radius-control) var(--midori-radius-control) 0 0;
     padding: 0 1px;
     background: transparent;
   }
@@ -503,6 +614,7 @@
 
   #activity-chart > button > span {
     inline-size: min(45%, 16px);
+    border-radius: 3px 3px 0 0;
     background: var(--accent);
   }
 
@@ -541,6 +653,7 @@
     grid-column: 1 / -1;
     inline-size: 100%;
     block-size: 6px;
+    accent-color: var(--accent);
   }
 
   #row-menu {
@@ -549,9 +662,11 @@
     margin: 4px;
     padding: 4px;
     border: 1px solid var(--border);
-    border-radius: var(--midori-radius-panel);
+    border-radius: 12px;
     color: var(--text);
-    background: var(--paper);
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    box-shadow: var(--midori-shadow-raised);
   }
 
   #row-menu > button {
@@ -559,6 +674,11 @@
     inline-size: 100%;
     text-align: start;
     background: transparent;
+    border-radius: var(--midori-radius-panel);
+  }
+
+  #row-menu > button:hover:not(:disabled) {
+    background: var(--midori-surface-hover);
   }
 
   dialog {
@@ -566,7 +686,9 @@
     padding: var(--midori-space-6);
     border: 1px solid var(--border);
     border-radius: var(--midori-radius-dialog);
-    background: var(--paper);
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    box-shadow: var(--midori-shadow-raised);
     color: var(--text);
   }
 
@@ -601,11 +723,16 @@
 
     .page-header {
       gap: var(--midori-space-2);
+      padding-inline: var(--midori-space-4);
     }
 
     #search-form {
       min-inline-size: 100%;
       order: 1;
+    }
+
+    #workspace {
+      padding-inline: var(--midori-space-4);
     }
 
     .layout {
@@ -614,12 +741,11 @@
 
     #calendar-panel {
       max-block-size: none;
-      padding-inline: 0;
+      padding-inline: var(--midori-space-4);
     }
 
     #activity {
-      border-inline-start: none;
-      border-block-start: 1px solid var(--border);
+      flex: none;
     }
 
     #results {

@@ -1,0 +1,26 @@
+diff --git a/services/settings/dumps/main/search-config-icons.json b/services/settings/dumps/main/search-config-icons.json
+--- a/services/settings/dumps/main/search-config-icons.json
++++ b/services/settings/dumps/main/search-config-icons.json
+@@ -1205,6 +1205,22 @@
+       "imageSize": 16,
+       "last_modified": 1744118264825,
+       "schema": 1743687738876
++    },
++    {
++      "attachment": {
++        "filename": "astiango-icon.svg",
++        "hash": "4a7b4c47da25e07ce65e7c865e44228273b70ebf421d559056aeef53c80c26cb",
++        "location": "main-workspace/search-config-icons/astiango-icon.svg",
++        "mimetype": "image/svg+xml",
++        "size": 268
++      },
++      "engineIdentifiers": [
++        "astiango"
++      ],
++      "id": "b1c2d3e4-f5a6-7890-bcde-fa1234567890",
++      "imageSize": 16,
++      "last_modified": 1770000000000,
++      "schema": 1770000000000
+     }
+   ],
+   "timestamp": 1790703262927

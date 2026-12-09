@@ -13,12 +13,13 @@
     --bookmark-paper: var(--midori-surface-base);
     --bookmark-panel: var(--midori-surface-subtle);
     --bookmark-hover: var(--midori-surface-hover);
+    --midori-radius-control: 8px;
     --in-content-page-background: var(--bookmark-paper);
     --in-content-page-color: var(--midori-color-text);
     font: var(--midori-font-size-body) / var(--midori-line-height) var(--midori-font-family);
     accent-color: var(--bookmark-accent);
     color: var(--in-content-page-color);
-    background: var(--bookmark-paper);
+    background: var(--bookmark-panel);
   }
   :where(body, header, nav, main, aside, div, span, ul, li, h1, h2, p, form, label, button, input, select, details, summary, footer, dialog, time, img) {
     box-sizing: border-box;
@@ -32,6 +33,10 @@
     min-inline-size: 360px;
     display: flex;
     flex-direction: column;
+    background:
+      radial-gradient(1100px 480px at 85% -10%, color-mix(in srgb, var(--bookmark-accent) 12%, transparent), transparent 60%),
+      radial-gradient(800px 420px at -10% 110%, color-mix(in srgb, var(--bookmark-accent) 7%, transparent), transparent 55%),
+      var(--bookmark-panel);
   }
   h1,
   h2,
@@ -72,6 +77,7 @@
     background: var(--bookmark-accent);
     border-color: var(--bookmark-accent);
     color: var(--midori-color-on-accent);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--bookmark-accent) 45%, transparent);
   }
   button.primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--bookmark-accent) 90%, var(--in-content-page-color));
@@ -81,9 +87,16 @@
     min-block-size: var(--midori-space-8);
     min-inline-size: 0;
     padding: 4px 8px;
-    background: var(--bookmark-paper);
-    border: 1px solid var(--midori-border-field);
+    background: var(--midori-surface-control);
+    border: 1px solid transparent;
     border-radius: var(--midori-radius-control);
+  }
+  input:not([type="checkbox"]):focus,
+  select:focus {
+    background: var(--bookmark-paper);
+    border-color: var(--bookmark-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bookmark-accent) 18%, transparent);
+    outline: none;
   }
   input::placeholder {
     color: var(--bookmark-muted);
@@ -104,9 +117,8 @@
     align-items: center;
     gap: var(--midori-space-6);
     flex-shrink: 0;
-    min-block-size: 72px;
-    padding: var(--midori-space-4) var(--midori-space-6);
-    border-block-end: 1px solid var(--bookmark-border);
+    min-block-size: 64px;
+    padding: var(--midori-space-6) var(--midori-space-6) var(--midori-space-2);
   }
   .page-header h1 {
     font-size: var(--midori-font-size-title);
@@ -142,7 +154,7 @@
     min-inline-size: 100px;
     min-block-size: 36px;
     border-radius: var(--midori-radius-panel);
-    background: var(--bookmark-panel);
+    background-color: var(--midori-surface-control);
     padding-inline-start: 33px;
     background-image: url("chrome://global/skin/icons/search-glass.svg");
     background-position: 10px center;
@@ -152,9 +164,10 @@
     fill: var(--bookmark-muted);
   }
   #search:focus {
-    outline: 2px solid var(--bookmark-accent);
-    outline-offset: -2px;
+    outline: none;
     background-color: var(--bookmark-paper);
+    border-color: var(--bookmark-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--bookmark-accent) 18%, transparent);
   }
   .scope {
     display: inline-flex;
@@ -167,7 +180,7 @@
   .file-actions {
     margin-inline-start: auto;
     display: flex;
-    gap: 8px;
+    gap: 4px;
   }
   .file-actions button {
     background: transparent;
@@ -176,36 +189,62 @@
     border-color: transparent;
     box-shadow: none;
   }
+  .file-actions button:hover:not(:disabled) {
+    background: var(--midori-surface-control);
+    color: var(--in-content-page-color);
+  }
   .workspace {
     flex: 1;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--midori-space-4);
     min-block-size: 0;
-    margin-inline: var(--midori-space-6);
+    padding: var(--midori-space-3) var(--midori-space-6) var(--midori-space-6);
   }
   #folders {
+    grid-row: 1 / -1;
+    grid-column: 1;
     display: flex;
-    align-items: center;
-    gap: var(--midori-space-1);
-    padding: 6px 4px;
-    overflow-x: auto;
-    min-block-size: 48px;
-    flex-shrink: 0;
-    scrollbar-width: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: var(--midori-space-3);
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: var(--midori-modblur-surface-subtle);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    border: 1px solid var(--bookmark-border);
+    border-radius: var(--midori-radius-card);
+    box-shadow: var(--midori-shadow-card);
   }
   #folders h2 {
-    display: none;
+    color: var(--bookmark-muted);
+    font-size: var(--midori-font-size-meta);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: 16px 10px 6px;
+  }
+  #folders h2:first-child {
+    margin-block-start: 2px;
   }
   #folders button {
+    justify-content: flex-start;
     border: 0;
-    border-radius: var(--midori-radius-control);
+    border-radius: var(--midori-radius-panel);
     background: transparent;
     padding: 6px 10px;
-    min-block-size: var(--midori-space-8);
+    min-block-size: 34px;
     font-size: var(--midori-font-size-control);
     color: var(--bookmark-muted);
     box-shadow: none;
     flex-shrink: 0;
+    text-align: start;
+  }
+  #folders button:hover:not(:disabled) {
+    background: var(--bookmark-hover);
+    color: var(--in-content-page-color);
   }
   #folders button[aria-current="page"] {
     background: var(--bookmark-tint);
@@ -213,14 +252,22 @@
     font-weight: 600;
   }
   #folders #manage-tags {
-    margin-inline-start: auto;
+    margin-block-start: auto;
   }
   main {
+    grid-column: 2;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     flex: 1;
     min-inline-size: 0;
     min-block-size: 0;
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    border: 1px solid var(--bookmark-border);
+    border-radius: var(--midori-radius-card);
+    box-shadow: var(--midori-shadow-card);
+    overflow: clip;
   }
   .toolbar,
   .create-actions,
@@ -234,7 +281,7 @@
   }
   .toolbar {
     min-block-size: 46px;
-    padding-block: 6px;
+    padding: 10px 16px 4px;
     gap: 12px;
   }
   .create-actions {
@@ -253,20 +300,22 @@
     gap: 2px;
     padding: 3px;
     background: var(--midori-surface-track);
-    border-radius: var(--midori-radius-panel);
+    border-radius: 999px;
   }
   .presentation-switch button {
     border: 0;
-    border-radius: var(--midori-radius-control);
+    border-radius: 999px;
     background: transparent;
     color: var(--bookmark-muted);
     box-shadow: none;
     min-block-size: 28px;
+    padding-inline: 12px;
   }
   .presentation-switch button[aria-pressed="true"] {
     background: var(--bookmark-paper);
     color: var(--in-content-page-color);
     font-weight: 600;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
   }
   #breadcrumbs {
     display: flex;
@@ -274,7 +323,7 @@
     gap: 6px;
     min-block-size: 44px;
     flex-shrink: 0;
-    padding-block: 7px;
+    padding: 10px 16px 2px;
   }
   #breadcrumbs button {
     max-inline-size: 260px;
@@ -295,10 +344,12 @@
   }
   .selection-actions {
     min-block-size: 39px;
-    border-block-end: 1px solid var(--bookmark-border);
-    padding: 5px 0;
+    padding: 5px 16px;
     flex-shrink: 0;
     font-size: var(--midori-font-size-small);
+  }
+  .selection-actions[data-selected="true"] {
+    background: color-mix(in srgb, var(--bookmark-tint) 55%, transparent);
   }
   .selection-actions label {
     display: inline-flex;
@@ -320,11 +371,15 @@
     overflow: auto;
     scrollbar-width: auto;
     scrollbar-gutter: stable;
+    padding-block-end: 8px;
   }
   .index {
     margin: 0;
-    padding: 0;
+    padding: 8px;
     list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
   .index-heading,
   .index {
@@ -335,6 +390,7 @@
   .index-heading {
     display: flex;
     align-items: center;
+    margin-inline: 16px;
   }
   .index > .bookmark-row {
     display: block;
@@ -346,11 +402,14 @@
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    background: var(--bookmark-paper);
     min-block-size: 34px;
+    padding-block-start: 8px;
     color: var(--bookmark-muted);
     font-size: var(--midori-font-size-small);
-    border-block-end: 1px solid var(--bookmark-border);
+    font-weight: 600;
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    border-radius: var(--midori-radius-panel) var(--midori-radius-panel) 0 0;
   }
   .index-heading > span,
   .index .item-title,
@@ -360,7 +419,8 @@
   }
   .index > .bookmark-row {
     min-block-size: 58px;
-    border-block-end: 1px solid color-mix(in srgb, var(--bookmark-border) 65%, transparent);
+    margin-inline: 8px;
+    border-radius: var(--midori-radius-panel);
   }
   .index > .bookmark-row > input {
     margin-inline: 12px 11px;
@@ -405,7 +465,7 @@
     min-inline-size: 0;
   }
   .bookmark-row {
-    scroll-margin-block-start: 34px;
+    scroll-margin-block-start: 42px;
   }
   .bookmark-row:hover {
     background: var(--bookmark-hover);
@@ -460,9 +520,10 @@
   .pagination {
     justify-content: end;
     min-block-size: 42px;
-    padding-block: 6px;
+    padding: 8px 16px;
     flex-shrink: 0;
     font-size: var(--midori-font-size-small);
+    border-block-start: 1px solid color-mix(in srgb, var(--bookmark-border) 65%, transparent);
   }
   .pagination button {
     font-size: var(--midori-font-size-small);
@@ -497,7 +558,7 @@
     inline-size: fit-content;
   }
   #error {
-    margin-block: 10px;
+    margin: 10px 16px;
     padding: 10px;
     border: 1px solid currentColor;
     color: var(--midori-color-danger);
@@ -517,13 +578,18 @@
         color var(--midori-duration-feedback) ease-out;
     }
   }
+  .workspace > #details {
+    grid-column: 2;
+    grid-row: 2;
+  }
   @media (max-width: 1050px) {
     .page-header {
       gap: 16px;
       padding-inline: 18px;
     }
     .workspace {
-      margin-inline: 18px;
+      padding-inline: 18px;
+      grid-template-columns: 210px minmax(0, 1fr);
     }
     .scope {
       white-space: normal;
@@ -551,7 +617,35 @@
       font-size: var(--midori-font-size-heading);
     }
     .workspace {
-      margin-inline: 16px;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding-inline: 16px;
+    }
+    #folders {
+      grid-row: 1;
+      grid-column: 1;
+      flex-direction: row;
+      align-items: center;
+      padding: 6px 16px;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    #folders h2 {
+      display: none;
+    }
+    #folders button {
+      padding: 6px 10px;
+    }
+    #folders #manage-tags {
+      margin-block-start: 0;
+    }
+    main {
+      grid-row: 2;
+      grid-column: 1;
+    }
+    .workspace > #details {
+      grid-row: 3;
+      grid-column: 1;
     }
     .toolbar {
       align-items: start;
@@ -593,6 +687,7 @@
     flex-wrap: wrap;
     gap: 4px 16px;
     flex-shrink: 0;
+    padding-inline: 16px;
   }
   .locationbar #breadcrumbs {
     flex: 1;

@@ -21,7 +21,8 @@
     min-block-size: 24px;
   }
   dialog {
-    background: var(--bookmark-paper);
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
     color: inherit;
     border: 1px solid var(--bookmark-border);
     border-radius: var(--midori-radius-dialog);

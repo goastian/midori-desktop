@@ -1,0 +1,28 @@
+diff --git a/toolkit/components/search/ConfigSearchEngine.sys.mjs b/toolkit/components/search/ConfigSearchEngine.sys.mjs
+--- a/toolkit/components/search/ConfigSearchEngine.sys.mjs
++++ b/toolkit/components/search/ConfigSearchEngine.sys.mjs
+@@ -46,6 +46,12 @@
+ // After the user has been idle for 30s, we'll update icons if we need to.
+ const ICON_UPDATE_ON_IDLE_DELAY = 30;
+ 
++const ASTIANGO_ICON_RECORD_ID = "b1c2d3e4-f5a6-7890-bcde-fa1234567890";
++const ASTIANGO_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
++  <circle cx="8" cy="8" r="7" fill="#0061e0"/>
++  <text x="8" y="11.5" text-anchor="middle" font-family="Arial,sans-serif" font-size="9" font-weight="bold" fill="white">A</text>
++</svg>`;
++
+ /**
+  * Handles loading config search engine icons from remote settings.
+  */
+@@ -131,6 +137,11 @@
+    *   source object or null of there is no icon with the supplied width.
+    */
+   async createIconURL(iconRecord) {
++    if (iconRecord.id === ASTIANGO_ICON_RECORD_ID) {
++      return URL.createObjectURL(
++        new Blob([ASTIANGO_ICON_SVG], { type: "image/svg+xml" })
++      );
++    }
+     let iconData;
+     try {
+       iconData = await this.#iconCollection.attachments.get(iconRecord);

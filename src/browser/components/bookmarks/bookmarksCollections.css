@@ -6,10 +6,10 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 24px 18px;
+    gap: 16px;
     list-style: none;
     margin: 0;
-    padding: 24px;
+    padding: 16px;
   }
 
   .cards .bookmark-row {
@@ -18,12 +18,16 @@
     align-content: start;
     gap: 4px 8px;
     min-inline-size: 0;
-    border-radius: var(--midori-radius-panel);
-    padding: 6px 6px 10px;
+    background: var(--bookmark-paper);
+    border: 1px solid var(--bookmark-border);
+    border-radius: var(--midori-radius-card);
+    box-shadow: var(--midori-shadow-card);
+    padding: 10px 10px 12px;
   }
 
   .cards .bookmark-row.selected {
     background: var(--bookmark-tint);
+    border-color: color-mix(in srgb, var(--bookmark-accent) 45%, var(--bookmark-border));
   }
 
   .tile-preview {
@@ -32,7 +36,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--midori-surface-control);
+    background:
+      radial-gradient(320px 160px at 30% 0%, color-mix(in srgb, var(--bookmark-accent) 16%, transparent), transparent 65%),
+      var(--midori-surface-control);
     border-radius: var(--midori-radius-panel);
     margin-block-end: 7px;
   }
@@ -40,6 +46,11 @@
   .tile-preview .item-icon {
     inline-size: 36px;
     block-size: 36px;
+    padding: 10px;
+    border-radius: 50%;
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    box-shadow: var(--midori-shadow-card);
   }
 
   .cards .item-title {
@@ -48,6 +59,7 @@
     padding-inline-end: 8px;
     inline-size: 100%;
     font-size: var(--midori-font-size-control);
+    font-weight: 600;
   }
 
   .cards .bookmark-row > input {
@@ -63,9 +75,10 @@
 
   body[data-presentation="collections"] .workspace {
     display: grid;
-    grid-template-columns: 204px minmax(0, 1fr);
+    grid-template-columns: 240px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     margin: 0;
+    padding: var(--midori-space-3) var(--midori-space-6) var(--midori-space-6);
   }
 
   body[data-presentation="collections"] #folders {
@@ -74,21 +87,21 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--midori-space-1);
-    padding: 20px 12px 12px;
-    border-block-end: 0;
-    background-color: var(--bookmark-panel);
+    padding: var(--midori-space-3);
   }
 
   body[data-presentation="collections"] #folders h2 {
     display: block;
     color: var(--bookmark-muted);
-    font-size: var(--midori-font-size-small);
+    font-size: var(--midori-font-size-meta);
     font-weight: 600;
-    margin: 18px 10px 8px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin: 16px 10px 6px;
   }
 
   body[data-presentation="collections"] #folders h2:first-child {
-    margin-block-start: 0;
+    margin-block-start: 2px;
   }
 
   body[data-presentation="collections"] #folders button {
@@ -107,17 +120,18 @@
 
   body[data-presentation="collections"] #folders #manage-tags {
     margin: 0;
+    margin-block-start: auto;
   }
 
   body[data-presentation="collections"] main {
     grid-column: 2;
     grid-row: 1;
-    padding-inline: 22px;
+    padding-inline: 0;
   }
 
   body[data-presentation="collections"] #results {
-    margin-inline: -22px;
-    background: var(--bookmark-panel);
+    margin-inline: 0;
+    background: transparent;
   }
 
   body[data-presentation="collections"] #breadcrumbs {
@@ -126,7 +140,7 @@
 
   body[data-presentation="collections"] #breadcrumbs button:last-child {
     font-size: var(--midori-font-size-title);
-    font-weight: 550;
+    font-weight: 600;
   }
 
   body[data-presentation="collections"] #details {
@@ -134,17 +148,48 @@
     grid-column: 2;
     max-block-size: 40dvh;
     overflow: auto;
-    border-block-start: 1px solid var(--bookmark-border);
-    border-block-end: 0;
-    padding: 10px 24px 16px;
-    background: var(--bookmark-paper);
+    border: 1px solid var(--bookmark-border);
+    border-radius: var(--midori-radius-card);
+    box-shadow: var(--midori-shadow-card);
+    padding: 16px 24px 18px;
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
     scrollbar-width: auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cards .bookmark-row {
+      transition:
+        box-shadow var(--midori-duration-feedback) ease-out,
+        transform var(--midori-duration-feedback) ease-out;
+    }
+    .cards .bookmark-row:hover {
+      box-shadow: var(--midori-shadow-raised);
+      transform: translateY(-1px);
+    }
+  }
+
+  @media (max-height: 760px) {
+    .cards {
+      padding-block: 16px;
+    }
+    .tile-preview {
+      aspect-ratio: 2 / 1;
+      margin-block-end: 3px;
+    }
+  }
+
+  @media (max-width: 1050px) {
+    body[data-presentation="collections"] .workspace {
+      grid-template-columns: 210px minmax(0, 1fr);
+    }
   }
 
   @media (max-width: 780px) {
     body[data-presentation="collections"] .workspace {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
+      padding-inline: 16px;
     }
 
     body[data-presentation="collections"] #folders {
@@ -154,7 +199,6 @@
       align-items: center;
       padding: 6px 16px;
       gap: var(--midori-space-1);
-      background: var(--bookmark-panel);
     }
 
     body[data-presentation="collections"] #folders h2 {
@@ -165,14 +209,19 @@
       padding: 6px 10px;
     }
 
+    body[data-presentation="collections"] #folders #manage-tags {
+      margin: 0;
+      margin-inline-start: auto;
+    }
+
     body[data-presentation="collections"] main {
       grid-column: 1;
       grid-row: 2;
-      padding-inline: 16px;
+      padding-inline: 0;
     }
 
     body[data-presentation="collections"] #results {
-      margin-inline: -16px;
+      margin-inline: 0;
     }
 
     body[data-presentation="collections"] #details {
@@ -184,15 +233,6 @@
     .cards {
       grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
       padding: 16px;
-    }
-  }
-  @media (max-height: 760px) {
-    .cards {
-      padding-block: 16px;
-    }
-    .tile-preview {
-      aspect-ratio: 2 / 1;
-      margin-block-end: 3px;
     }
   }
 }

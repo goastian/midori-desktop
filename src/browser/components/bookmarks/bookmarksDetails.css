@@ -10,9 +10,12 @@
     flex-wrap: wrap;
   }
   #details {
-    background: var(--bookmark-panel);
-    padding: 12px 24px 18px 46px;
-    border-block-end: 1px solid var(--bookmark-border);
+    background: var(--midori-modblur-surface);
+    backdrop-filter: var(--midori-modblur-backdrop);
+    padding: 16px 24px 18px;
+    border: 1px solid var(--bookmark-border);
+    border-radius: var(--midori-radius-card);
+    box-shadow: var(--midori-shadow-card);
   }
   .detail-heading {
     min-block-size: 28px;
@@ -142,8 +145,5 @@
   body[data-presentation="index"] .workspace > #details {
     max-block-size: 40dvh;
     overflow: auto;
-    border-block-start: 1px solid var(--bookmark-border);
-    border-block-end: 0;
-    padding-inline: 24px;
   }
 }
