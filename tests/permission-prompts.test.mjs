@@ -15,9 +15,9 @@ const permissionAnchorsEnd = chrome.indexOf(
 );
 const permissionAnchors = chrome.slice(permissionAnchorsStart, permissionAnchorsEnd);
 
-test('location keeps the per-site ask default', () => {
-  assert.match(securefox, /user_pref\("permissions\.default\.geo", 0\);/);
-  assert.doesNotMatch(securefox, /user_pref\("permissions\.default\.geo", 2\);/);
+test('location stays blocked by default', () => {
+  assert.match(securefox, /user_pref\("permissions\.default\.geo", 2\);/);
+  assert.doesNotMatch(securefox, /user_pref\("permissions\.default\.geo", 0\);/);
 });
 
 test('permission anchors remain interactive while the urlbar proxy is invalid', () => {
