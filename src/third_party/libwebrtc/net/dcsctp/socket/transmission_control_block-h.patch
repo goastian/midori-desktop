@@ -1,5 +1,5 @@
 diff --git a/third_party/libwebrtc/net/dcsctp/socket/transmission_control_block.h b/third_party/libwebrtc/net/dcsctp/socket/transmission_control_block.h
-index c79a03de96..6b9e3399d3 100644
+index 4ad6a2b003..0e9515896c 100644
 --- a/third_party/libwebrtc/net/dcsctp/socket/transmission_control_block.h
 +++ b/third_party/libwebrtc/net/dcsctp/socket/transmission_control_block.h
 @@ -152,6 +152,12 @@ class TransmissionControlBlock : public Context {
@@ -15,8 +15,8 @@ index c79a03de96..6b9e3399d3 100644
    // Will be called when the retransmission timer (t3-rtx) expires.
    webrtc::TimeDelta OnRtxTimerExpiry();
    // Will be called when the delayed ack timer expires.
-@@ -179,6 +185,9 @@ class TransmissionControlBlock : public Context {
-   webrtc::Timestamp limit_forward_tsn_until_ = webrtc::Timestamp::Zero();
+@@ -186,6 +192,9 @@ class TransmissionControlBlock : public Context {
+   TSN last_sent_forward_tsn_ = TSN(*my_initial_tsn_ - 1);
  
    RetransmissionTimeout rto_;
 +  uint32_t receive_window_rtt_ms_ = 0;

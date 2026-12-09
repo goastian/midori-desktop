@@ -1,45 +1,30 @@
-diff --git a/browser/components/preferences/search.js b/browser/components/preferences/search.js
-index 07b6fe86a5d1009924f647e05c247b30e03d0249..19d19292ca94f509ea4482c9c47970eb4e5645b1 100644
---- a/browser/components/preferences/search.js
-+++ b/browser/components/preferences/search.js
-@@ -49,6 +49,7 @@ var gSearchPane = {
-     initSettingGroup("defaultEngine");
-     initSettingGroup("searchSuggestions");
-     initSettingGroup("firefoxSuggest");
-+    this.disableSearchEngineEditingUI();
-     this._engineStore = new EngineStore();
-     gEngineView = new EngineView(this._engineStore);
+diff --git a/browser/components/preferences/config/search.mjs b/browser/components/preferences/config/search.mjs
+--- a/browser/components/preferences/config/search.mjs
++++ b/browser/components/preferences/config/search.mjs
+@@ -118,6 +118,10 @@
+       await setEngine(id);
+     }
  
-@@ -78,6 +79,32 @@ var gSearchPane = {
-     lazy.separatePrivateDefaultPrefValue;
++    async disabled() {
++      return true;
++    }
++
+     async getControlConfig() {
+       let engines = await lazy.SearchService.getVisibleEngines();
+       let optionsInfo = await Promise.allSettled(
+@@ -235,6 +239,7 @@
+ Preferences.addSetting({
+   id: "browserSeparateDefaultEngine",
+   pref: "browser.search.separatePrivateDefault.enabled",
++  disabled: () => true,
+   deps: ["separatePrivateDefaultUI"],
+   visible: ({ separatePrivateDefaultUI }) => {
+     return separatePrivateDefaultUI.value;
+@@ -1150,6 +1155,7 @@
+     ],
    },
- 
-+  disableSearchEngineEditingUI() {
-+    let defaultEngine = document.getElementById("defaultEngine");
-+    if (defaultEngine) {
-+      defaultEngine.disabled = true;
-+    }
-+
-+    let defaultPrivateEngine = document.getElementById("defaultPrivateEngine");
-+    if (defaultPrivateEngine) {
-+      defaultPrivateEngine.disabled = true;
-+    }
-+
-+    let separatePrivateToggle = document.getElementById(
-+      "browserSeparateDefaultEngine"
-+    );
-+    if (separatePrivateToggle) {
-+      separatePrivateToggle.disabled = true;
-+    }
-+
-+    let oneClickSearchProvidersGroup = document.getElementById(
-+      "oneClickSearchProvidersGroup"
-+    );
-+    if (oneClickSearchProvidersGroup) {
-+      oneClickSearchProvidersGroup.hidden = true;
-+    }
-+  },
-+
-   // ADDRESS BAR
-   handleEvent(aEvent) {
-     if (aEvent.type != "command") {
+   searchShortcuts: {
++    hidden: true,
+     l10nId: "search-one-click-header-3",
+     headingLevel: 2,
+     items: [

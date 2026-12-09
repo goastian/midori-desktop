@@ -1,8 +1,8 @@
 diff --git a/services/sync/Weave.sys.mjs b/services/sync/Weave.sys.mjs
+index 7cd6681edd..4cb6075c83 100644
 --- a/services/sync/Weave.sys.mjs
 +++ b/services/sync/Weave.sys.mjs
-@@ -100,6 +100,9 @@
-   },
+@@ -72,6 +72,9 @@ class _WeaveService {
  
    init() {
      // Force Weave service to load if it hasn't triggered from overlays
@@ -11,3 +11,4 @@ diff --git a/services/sync/Weave.sys.mjs b/services/sync/Weave.sys.mjs
 +    }
      this.timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
      this.timer.initWithCallback(
+       {

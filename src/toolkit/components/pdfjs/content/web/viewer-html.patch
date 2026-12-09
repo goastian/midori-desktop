@@ -1,10 +1,10 @@
 diff --git a/toolkit/components/pdfjs/content/web/viewer.html b/toolkit/components/pdfjs/content/web/viewer.html
-index 9c59a64afb3dcab05f3122d22c2e1f3ba3556d21..6a795ee092831ed1b1553d64d7a6818f727f0f1b 100644
+index 0afc039c02..d6593b1331 100644
 --- a/toolkit/components/pdfjs/content/web/viewer.html
 +++ b/toolkit/components/pdfjs/content/web/viewer.html
-@@ -30,6 +30,7 @@ See https://github.com/adobe-type-tools/cmap-resources
- <script src="resource://pdf.js/build/pdf.mjs" type="module"></script>
- 
+@@ -56,6 +56,7 @@ See https://github.com/adobe-type-tools/cmap-resources
+   <link rel="preload" as="image" href="resource://pdf.js/web/images/toolbarButton-secondaryToolbarToggle.svg">
+   <link rel="preload" as="image" href="resource://pdf.js/web/images/loading.svg">
    <link rel="stylesheet" href="resource://pdf.js/web/viewer.css">
 +  <link rel="stylesheet" href="resource://pdf.js/web/midori-pdfjs.css">
    <link rel="localization" href="toolkit/pdfviewer/viewer.ftl"/>

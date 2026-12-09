@@ -1,6 +1,8 @@
+diff --git a/services/sync/modules/service.sys.mjs b/services/sync/modules/service.sys.mjs
+index 4755f01fc8..57cd2d0d5b 100644
 --- a/services/sync/modules/service.sys.mjs
 +++ b/services/sync/modules/service.sys.mjs
-@@ -364,53 +364,9 @@
+@@ -371,53 +371,9 @@ Sync11Service.prototype = {
     */
    async onStartup() {
      this.status = Status;
@@ -56,7 +58,7 @@
  
      // Send an event now that Weave service is ready.  We don't do this
      // synchronously so that observers can import this module before
-@@ -521,6 +477,9 @@
+@@ -525,6 +481,9 @@ Sync11Service.prototype = {
     * (but we're nice and we check before doing anything!).
     */
    async updateLocalEnginesState() {
@@ -66,7 +68,7 @@
      await this.promiseInitialized;
  
      // Sanity check, this method is not meant to be run if Sync is enabled!
-@@ -1077,6 +1036,9 @@
+@@ -1124,6 +1083,9 @@ Sync11Service.prototype = {
  
    // configures/enabled/turns-on sync. There must be an FxA user signed in.
    async configure() {
@@ -76,7 +78,7 @@
      // We don't, and must not, throw if sync is already configured, because we
      // might end up being called as part of a "reconnect" flow. We also want to
      // avoid checking the FxA user is the same as the pref because the email
-@@ -1098,6 +1060,9 @@
+@@ -1145,6 +1107,9 @@ Sync11Service.prototype = {
  
    // resets/turns-off sync.
    async startOver() {
@@ -84,9 +86,9 @@
 +      return false;
 +    }
      this._log.trace("Invoking Service.startOver.");
-     await this._stopTracking();
-     this.status.resetSync();
-@@ -1155,6 +1120,9 @@
+     // Without a completed sync, keep any choices saved by an earlier sign-out.
+     const hasSynced = !!Svc.PrefBranch.getStringPref("lastSync", "");
+@@ -1210,6 +1175,9 @@ Sync11Service.prototype = {
    },
  
    async login() {
@@ -96,7 +98,7 @@
      async function onNotify() {
        this._loggedIn = false;
        if (this.scheduler.offline) {
-@@ -1400,6 +1368,9 @@
+@@ -1455,6 +1423,9 @@ Sync11Service.prototype = {
     * any necessary login took place.
     */
    _shouldLogin: function _shouldLogin() {
@@ -106,7 +108,7 @@
      return (
        this.enabled &&
        !this.scheduler.offline &&
-@@ -1417,6 +1388,9 @@
+@@ -1472,6 +1443,9 @@ Sync11Service.prototype = {
     * @return Reason for not syncing; not-truthy if sync should run
     */
    _checkSync: function _checkSync(ignore) {
@@ -116,7 +118,7 @@
      let reason = "";
      // Ideally we'd call _checkSetup() here but that has too many side-effects.
      if (Status.service == CLIENT_NOT_CONFIGURED) {
-@@ -1455,6 +1429,9 @@
+@@ -1510,6 +1484,9 @@ Sync11Service.prototype = {
     * @returns {Promise<void>}
     */
    async sync({ engines, why } = {}) {
@@ -126,7 +128,7 @@
      let dateStr = Utils.formatTimestamp(new Date());
      this._log.debug("User-Agent: " + Utils.userAgent);
      await this.promiseInitialized;
-@@ -1480,6 +1457,9 @@
+@@ -1535,6 +1512,9 @@ Sync11Service.prototype = {
     * Sync up engines with the server.
     */
    async _lockedSync(engineNamesToSync, why) {
@@ -136,7 +138,7 @@
      return this._lock(
        "service.js: sync",
        this._notify("sync", JSON.stringify({ why }), async function onNotify() {
-@@ -1507,6 +1487,9 @@
+@@ -1562,6 +1542,9 @@ Sync11Service.prototype = {
     * @param {string} why — reason for calling the sync
     */
    queueSync(why) {

@@ -1,3 +1,4 @@
+diff --git a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs b/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs
 --- a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs
 +++ b/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs
 @@ -3146,6 +3146,53 @@
@@ -54,10 +55,11 @@
  }
  
  /**
-@@ -3950,6 +3997,103 @@
+@@ -3949,6 +3996,103 @@
+             FfiConverterTypeLoginsApiError.lift.bind(FfiConverterTypeLoginsApiError),
          )
      }
- 
++
 +
 +    /**
 +     * adoptGuid
@@ -72,7 +74,7 @@
 +        FfiConverterTypeLoginEntryWithMeta.checkType(expected);
 +        FfiConverterTypeLoginEntryWithMeta.checkType(replacement);
 +        const result = await UniFFIScaffolding.callAsyncWrapper(
-+            413, // uniffi_logins_fn_method_loginstore_adopt_guid
++            587, // uniffi_logins_fn_method_loginstore_adopt_guid
 +            FfiConverterTypeLoginStore.lowerReceiver(this),
 +            FfiConverterTypeLoginEntryWithMeta.lower(expected),
 +            FfiConverterTypeLoginEntryWithMeta.lower(replacement),
@@ -94,7 +96,7 @@
 +       
 +        FfiConverterTypeLoginEntryWithMeta.checkType(expected);
 +        const result = await UniFFIScaffolding.callAsyncWrapper(
-+            414, // uniffi_logins_fn_method_loginstore_delete_if_current
++            588, // uniffi_logins_fn_method_loginstore_delete_if_current
 +            FfiConverterTypeLoginStore.lowerReceiver(this),
 +            FfiConverterTypeLoginEntryWithMeta.lower(expected),
 +        )
@@ -118,7 +120,7 @@
 +        FfiConverterTypeLoginEntryWithMeta.checkType(expected);
 +        FfiConverterTypeLoginEntryWithMeta.checkType(replacement);
 +        const result = await UniFFIScaffolding.callAsyncWrapper(
-+            415, // uniffi_logins_fn_method_loginstore_update_if_current
++            589, // uniffi_logins_fn_method_loginstore_update_if_current
 +            FfiConverterTypeLoginStore.lowerReceiver(this),
 +            FfiConverterTypeLoginEntryWithMeta.lower(expected),
 +            FfiConverterTypeLoginEntryWithMeta.lower(replacement),
@@ -143,7 +145,7 @@
 +        FfiConverterString.checkType(id);
 +        FfiConverterTypeLoginEntryWithMeta.checkType(login);
 +        const result = await UniFFIScaffolding.callAsyncWrapper(
-+            416, // uniffi_logins_fn_method_loginstore_update_with_meta
++            590, // uniffi_logins_fn_method_loginstore_update_with_meta
 +            FfiConverterTypeLoginStore.lowerReceiver(this),
 +            FfiConverterString.lower(id),
 +            FfiConverterTypeLoginEntryWithMeta.lower(login),
@@ -154,7 +156,6 @@
 +            FfiConverterTypeLoginsApiError.lift.bind(FfiConverterTypeLoginsApiError),
 +        )
 +    }
-+
+ 
  }
  
- // Export the FFIConverter object to make external types work.

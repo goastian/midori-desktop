@@ -1,6 +1,8 @@
+diff --git a/toolkit/components/passwordmgr/storage-rust.sys.mjs b/toolkit/components/passwordmgr/storage-rust.sys.mjs
+index 73fc3a7727..38a3fc5c69 100644
 --- a/toolkit/components/passwordmgr/storage-rust.sys.mjs
 +++ b/toolkit/components/passwordmgr/storage-rust.sys.mjs
-@@ -67,16 +67,22 @@
+@@ -67,16 +67,22 @@ const validTimestamp = time =>
  
  // Convert a LoginInfo to a LoginEntryWithMeta, to be used for migrating
  // records between legacy and Rust storage.
@@ -28,7 +30,7 @@
        timeLastBreachAlertDismissed:
          validTimestamp(loginInfo.timeLastBreachAlertDismissed) || null,
      }),
-@@ -300,9 +306,22 @@
+@@ -300,9 +306,22 @@ class RustLoginsStoreAdapter {
      return logins.map(loginToLoginInfo);
    }
  
@@ -54,7 +56,7 @@
      return loginToLoginInfo(login);
    }
  
-@@ -348,7 +367,20 @@
+@@ -348,7 +367,20 @@ class RustLoginsStoreAdapter {
        .map(({ login }) => loginToLoginInfo(login));
    }
  
@@ -73,10 +75,10 @@
 +      }
 +      return true;
 +    }
-     return await this.#store.delete(id);
+     await this.#store.delete(id);
    }
  
-@@ -818,12 +850,16 @@
+@@ -814,12 +846,16 @@ export class LoginManagerRustStorage {
      return storedLogin;
    }
  
@@ -95,7 +97,7 @@
        }
  
        const idToModify = oldStoredLogin.guid;
-@@ -836,6 +872,7 @@
+@@ -832,6 +868,7 @@ export class LoginManagerRustStorage {
        // Check if the new GUID is duplicate.
        if (
          newLogin.guid != idToModify &&
@@ -103,7 +105,7 @@
          (await this.#storageAdapter.get(newLogin.guid))
        ) {
          throw new Error("specified GUID already exists");
-@@ -863,7 +900,9 @@
+@@ -859,7 +896,9 @@ export class LoginManagerRustStorage {
  
        const updatedLogin = await this.#storageAdapter.update(
          idToModify,
@@ -114,7 +116,7 @@
        );
  
        // The Rust `update` deliberately treats an edit as "not a use" and leaves
-@@ -1082,13 +1121,20 @@
+@@ -1078,13 +1117,20 @@ export class LoginManagerRustStorage {
      return [foundLogins, foundIds];
    }
  
@@ -123,16 +125,14 @@
      const storedLogin = await this.#findLoginWithSameCredentials(login);
      if (!storedLogin) {
 -      throw new Error("No matching logins");
--    }
--
--    await this.#storageAdapter.delete(storedLogin.guid);
 +      const error = new Error("No matching logins");
 +      if (fromSync) {
 +        error.code = "login_identity_changed";
 +      }
 +      throw error;
-+    }
-+
+     }
+ 
+-    await this.#storageAdapter.delete(storedLogin.guid);
 +    await this.#storageAdapter.delete(
 +      storedLogin.guid,
 +      fromSync ? login : null

@@ -10,7 +10,7 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
      SessionAcceptAction, StreamId,
  };
  use neqo_transport::server::ConnectionRef;
-@@ -1199,8 +1199,30 @@
+@@ -1197,8 +1197,30 @@
                      mut data,
                      fin,
                  } => {
@@ -42,7 +42,7 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
                      }
                      if fin {
                          if let Some((headers, body)) = self.requests.remove(&stream) {
-@@ -1235,7 +1257,7 @@
+@@ -1233,7 +1255,7 @@
  
  struct Http3ConnectProxyServer {
      server: Http3Server,
@@ -51,7 +51,7 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
      udp_sockets: HashMap<StreamId, UdpSocket>,
  }
  
-@@ -1246,11 +1268,38 @@
+@@ -1244,13 +1266,40 @@
  }
  
  impl Http3ConnectProxyServer {
@@ -64,8 +64,8 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
              server,
              tcp_streams: HashMap::new(),
              udp_sockets: HashMap::new(),
-+        }
-+    }
+         }
+     }
 +
 +    fn remove_tcp_stream(&mut self, stream: &Http3OrWebTransportStream, reason: &str) -> bool {
 +        if let Some(tcp) = self.tcp_streams.remove(stream) {
@@ -88,10 +88,12 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
 +            true
 +        } else {
 +            false
-         }
-     }
++        }
++    }
  }
-@@ -1331,8 +1380,25 @@
+ 
+ impl HttpServer for Http3ConnectProxyServer {
+@@ -1329,8 +1378,25 @@
                              Header::new("cache-control", "no-cache"),
                          ])
                          .unwrap();
@@ -118,10 +120,10 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
                          TcpStream {
                              send_buffer: VecDeque::new(),
                              recv_buffer: VecDeque::new(),
-@@ -1345,7 +1411,9 @@
+@@ -1343,7 +1409,9 @@
                  }
                  Http3ServerEvent::Data { stream, data, fin } => {
-                     qtrace!("tcp_stream send to server len={}", data.len());
+                     trace!("tcp_stream send to server len={}", data.len());
 -                    let tcp_stream = self.tcp_streams.get_mut(&stream.stream_id()).unwrap();
 +                    let Some(tcp_stream) = self.tcp_streams.get_mut(&stream) else {
 +                        continue;
@@ -129,7 +131,7 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
                      // TODO: extend() effectively breaks backpressure.
                      tcp_stream.send_buffer.extend(data);
                      tcp_stream.send_fin |= fin;
-@@ -1355,7 +1423,9 @@
+@@ -1353,7 +1421,9 @@
                          "Http3ServerEvent::DataWritable streamid={}",
                          stream.stream_id()
                      );
@@ -140,7 +142,7 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
                      while !tcp_stream.recv_buffer.is_empty() {
                          match stream.send_data(&tcp_stream.recv_buffer.make_contiguous(), now) {
                              Ok(sent) => {
-@@ -1447,16 +1517,31 @@
+@@ -1444,16 +1514,31 @@
                      );
                      self.udp_sockets.remove(&session.stream_id());
                  }
@@ -160,14 +162,14 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
 +                }
 +                Http3ServerEvent::PriorityUpdate { .. } => {}
                  Http3ServerEvent::StreamReset { stream, error } => {
--                    qtrace!("Http3ServerEvent::StreamReset {:?} {:?}", stream, error);
+-                    trace!("Http3ServerEvent::StreamReset {:?} {:?}", stream, error);
 +                    if self.remove_tcp_stream(&stream, "reset") {
 +                        let _ = stream.stream_reset_send(error);
 +                        let _ = stream.stream_stop_sending(error);
 +                    }
                  }
                  Http3ServerEvent::StreamStopSending { stream, error } => {
--                    qtrace!(
+-                    trace!(
 -                        "Http3ServerEvent::StreamStopSending {:?} {:?}",
 -                        stream,
 -                        error
@@ -179,7 +181,7 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
                  }
                  Http3ServerEvent::WebTransport(_) => {}
              }
-@@ -1471,10 +1556,24 @@
+@@ -1468,10 +1553,24 @@
          let mut progressed = false;
          let mut failed_udp_sockets: Vec<StreamId> = Vec::new();
  
@@ -204,11 +206,11 @@ diff --git a/netwerk/test/http3server/src/main.rs b/netwerk/test/http3server/src
 +                    let mut buf = vec![0; remaining.min(1024)];
                      match stream.stream.try_read(&mut buf) {
                          Ok(0) => {
-                             qdebug!("TCP: Received 0 bytes -FIN");
-@@ -1484,8 +1583,8 @@
+                             debug!("TCP: Received 0 bytes -FIN");
+@@ -1481,8 +1580,8 @@
                          }
                          Ok(n) => {
-                             qdebug!("TCP: Received {} bytes from origin", n);
+                             debug!("TCP: Received {} bytes from origin", n);
 -                            // TODO: extend() effectively breaks backpressure.
                              stream.recv_buffer.extend(&buf[0..n]);
 +                            assert!(stream.recv_buffer.len() <= limit);

@@ -1,3 +1,4 @@
+diff --git a/browser/components/taskbartabs/TaskbarTabs.1.schema.json b/browser/components/taskbartabs/TaskbarTabs.1.schema.json
 --- a/browser/components/taskbartabs/TaskbarTabs.1.schema.json
 +++ b/browser/components/taskbartabs/TaskbarTabs.1.schema.json
 @@ -25,13 +25,23 @@
@@ -26,6 +27,7 @@
                    "type": "string"
                  }
                }
+diff --git a/browser/components/taskbartabs/TaskbarTabs.sys.mjs b/browser/components/taskbartabs/TaskbarTabs.sys.mjs
 --- a/browser/components/taskbartabs/TaskbarTabs.sys.mjs
 +++ b/browser/components/taskbartabs/TaskbarTabs.sys.mjs
 @@ -19,6 +19,8 @@
@@ -37,11 +39,10 @@
    ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
  });
  
-@@ -28,6 +30,33 @@
-     maxLogLevel: "Warn",
+@@ -29,6 +31,33 @@
    });
  });
-+
+ 
 +function isInstallableTaskbarTabURL(aUrl) {
 +  if (!(aUrl instanceof Ci.nsIURL) || aUrl.userPass) {
 +    return false;
@@ -68,10 +69,11 @@
 +  }
 +  return startUri;
 +}
- 
++
  /**
   * A Taskbar Tabs singleton which ensures the system has been initialized before
-@@ -37,19 +66,133 @@
+  * it can be interacted with. Methods on this object pass through to the Taskbar
+@@ -37,21 +66,135 @@
  export const TaskbarTabs = new (class {
    #ready;
    #registry;
@@ -97,8 +99,8 @@
  
    #updateMetrics() {
      Glean.webApp.installedWebAppCount.set(this.#registry.countTaskbarTabs());
-+  }
-+
+   }
+ 
 +  async #runMutation(aId, aOperation) {
 +    const previous = this.#mutationQueues.get(aId) ?? Promise.resolve();
 +    const current = previous.catch(() => {}).then(aOperation);
@@ -203,10 +205,12 @@
 +    });
 +    scheduled.catch(error => lazy.logConsole.error(error));
 +    return scheduled;
-   }
- 
++  }
++
    async waitUntilReady() {
-@@ -78,6 +221,8 @@
+     await this.#ready;
+   }
+@@ -94,6 +237,8 @@
     * isn't a better option.
     * @param {boolean} [aDetails.ensurePinned] - Whether pinning should be
     * attempted even if the Taskbar Tab already exists.
@@ -215,7 +219,7 @@
     * @param {DOMWindow?} [aDetails.window] - The window to associate any UI
     * with, if applicable.
     * @returns {Promise<{created: boolean, taskbarTab: TaskbarTab,
-@@ -85,14 +230,28 @@
+@@ -101,14 +246,28 @@
     * including any OS prompt, completes, or is null if no pin was attempted.
     */
    async findOrCreateTaskbarTab(aUrl, aUserContextId, aDetails = {}) {
@@ -246,7 +250,7 @@
          }),
        };
      }
-@@ -107,18 +266,26 @@
+@@ -123,18 +282,26 @@
      );
  
      let pin = null;
@@ -258,14 +262,12 @@
          window: aDetails.window ?? null,
 +        notify: aDetails.notify !== false,
        });
--    }
--
--    return {
 +      if (aDetails.awaitSystemIntegration) {
 +        integration = await pin;
 +      }
-+    }
-+
+     }
+ 
+-    return {
 +    const response = {
        created: result.created,
        taskbarTab: result.taskbarTab,
@@ -278,7 +280,7 @@
    }
  
    // Used internally; can expose non-public members in its result.
-@@ -132,6 +299,21 @@
+@@ -148,6 +315,21 @@
        };
      }
  
@@ -300,7 +302,7 @@
      let result = this.#registry.findOrCreateTaskbarTab(
        aUrl,
        aUserContextId,
-@@ -143,6 +325,13 @@
+@@ -159,6 +341,13 @@
  
        let icon = await fetchIconForTaskbarTab(result.taskbarTab, aDetails);
        result.icon = icon;
@@ -314,7 +316,7 @@
      } else {
        result.icon = await loadSavedTaskbarTabIcon(result.taskbarTab.id);
      }
-@@ -150,18 +339,6 @@
+@@ -166,18 +355,6 @@
      return result;
    }
  
@@ -333,12 +335,10 @@
    async findTaskbarTab(...args) {
      await this.#ready;
      return this.#registry.findTaskbarTab(...args);
-@@ -170,6 +347,15 @@
-   async countTaskbarTabs() {
-     await this.#ready;
+@@ -188,6 +365,15 @@
      return this.#registry.countTaskbarTabs();
-+  }
-+
+   }
+ 
 +  async listTaskbarTabs() {
 +    await this.#ready;
 +    return this.#registry.getAllTaskbarTabs();
@@ -346,10 +346,12 @@
 +
 +  isInstallableURL(aUrl) {
 +    return isInstallableTaskbarTabURL(aUrl);
-   }
- 
++  }
++
    /**
-@@ -187,6 +373,10 @@
+    * Moves an existing tab into a new Taskbar Tab window.
+    *
+@@ -203,6 +389,10 @@
      let url = browser.currentURI;
      let userContextId = aTab.userContextId;
  
@@ -360,7 +362,7 @@
      let [, manifest] = await Promise.all([
        this.#ready,
        lazy.ManifestObtainer.browserObtainManifest(browser).catch(e => {
-@@ -194,6 +384,9 @@
+@@ -210,6 +400,9 @@
          return {};
        }),
      ]);
@@ -370,7 +372,7 @@
  
      let { taskbarTab, icon, created } = await this.#findOrCreateTaskbarTab(
        url,
-@@ -206,16 +399,31 @@
+@@ -222,16 +415,31 @@
        }
      );
  
@@ -405,12 +407,12 @@
      if (created) {
 -      // Don't wait for pinning to complete. (This is separate so we can call
 -      // it with the newly-created window.)
--      this.#pinTaskbarTab(taskbarTab, icon, win);
+-      this.#pinTaskbarTab(taskbarTab, icon, { window: win });
 +      this.#schedulePin(taskbarTab, icon, { window: win });
      }
  
      return {
-@@ -227,31 +435,297 @@
+@@ -243,31 +451,297 @@
  
    async resetForTests(...args) {
      await this.#ready;
@@ -420,20 +422,6 @@
    }
  
 -  async removeTaskbarTab(...args) {
--    await this.#ready;
--
--    let taskbarTab = this.#registry.removeTaskbarTab(...args);
--    this.#updateMetrics();
--
--    // Don't wait for unpinning to finish.
--    TaskbarTabsPin.unpinTaskbarTab(taskbarTab);
--  }
--
--  async openWindow(aTaskbarTab) {
--    await this.#ready;
--
--    let icon = await loadSavedTaskbarTabIcon(aTaskbarTab.id);
--    return this.#windowManager.openWindow(aTaskbarTab, icon);
 +  async removeTaskbarTab(aId) {
 +    await this.#ready;
 +    let taskbarTab;
@@ -526,8 +514,10 @@
 +  }
 +
 +  async renameTaskbarTab(aId, aName, { window = null } = {}) {
-+    await this.#ready;
-+
+     await this.#ready;
+ 
+-    let taskbarTab = this.#registry.removeTaskbarTab(...args);
+-    this.#updateMetrics();
 +    if (typeof aName !== "string") {
 +      throw new TypeError("Web app names must be strings.");
 +    }
@@ -544,7 +534,9 @@
 +      if (taskbarTab.name === name) {
 +        return taskbarTab;
 +      }
-+
+ 
+-    // Don't wait for unpinning to finish.
+-    TaskbarTabsPin.unpinTaskbarTab(taskbarTab);
 +      const oldName = taskbarTab.name;
 +      const hadShortcut = !!taskbarTab.shortcutRelativePath;
 +      const icon = await loadSavedTaskbarTabIcon(taskbarTab.id);
@@ -683,11 +675,14 @@
 +      this.#notifyChange("repaired", taskbarTab);
 +      return taskbarTab;
 +    });
-+  }
-+
+   }
+ 
+-  async openWindow(aTaskbarTab) {
 +  async openWindow(aTaskbarTab, aOptions = {}) {
-+    await this.#ready;
-+
+     await this.#ready;
+ 
+-    let icon = await loadSavedTaskbarTabIcon(aTaskbarTab.id);
+-    return this.#windowManager.openWindow(aTaskbarTab, icon);
 +    return this.#runMutation(aTaskbarTab.id, async () => {
 +      const registered = this.#registry.getTaskbarTab(aTaskbarTab.id);
 +      requireInstallableTaskbarTab(registered);
@@ -725,7 +720,7 @@
    }
  
    async ejectWindow(...args) {
-@@ -268,7 +742,7 @@
+@@ -284,7 +758,7 @@
  /**
   * Taskbar Tabs Registry initialization.
   *
@@ -734,7 +729,7 @@
   */
  async function initRegistry() {
    const kRegistryFilename = "taskbartabs.json";
-@@ -276,7 +750,9 @@
+@@ -292,7 +766,9 @@
    let registryFile = TaskbarTabsUtils.getTaskbarTabsFolder();
    registryFile.append(kRegistryFilename);
  
@@ -745,7 +740,7 @@
  }
  
  /**
-@@ -311,7 +787,7 @@
+@@ -327,7 +803,7 @@
        return Services.io.newURI(findBestManifestIcon(aDetails.manifest));
      },
      async () => await TaskbarTabsUtils.getFaviconUri(startUri),
@@ -754,22 +749,23 @@
    ];
  
    for (const choice of choices) {
+diff --git a/browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs b/browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs
 --- a/browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs
 +++ b/browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs
-@@ -5,6 +5,12 @@
- import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
+@@ -6,6 +6,12 @@
  
  let lazy = {};
-+
+ 
 +ChromeUtils.defineESModuleGetters(lazy, {
 +  TaskbarTabs: "moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs",
 +  TaskbarTabsUtils:
 +    "moz-src:///browser/components/taskbartabs/TaskbarTabsUtils.sys.mjs",
 +});
- 
++
  XPCOMUtils.defineLazyServiceGetters(lazy, {
    Favicons: ["@mozilla.org/browser/favicon-service;1", Ci.nsIFaviconService],
-@@ -37,8 +43,58 @@
+ });
+@@ -37,9 +43,59 @@
  
      // Add a button to control muting/unmuting
      initAudioButton(aWindow);
@@ -779,7 +775,7 @@
 +    );
    },
  };
-+
+ 
 +async function initScopeNavigation(aWindow) {
 +  const id = lazy.TaskbarTabsUtils.getTaskbarTabIdFromWindow(aWindow);
 +  let taskbarTab;
@@ -825,9 +821,11 @@
 +    { once: true }
 +  );
 +}
- 
++
  function initCornerIcon(aWindow) {
    const favicon = aWindow.document.getElementById("taskbar-tabs-favicon");
+   const tab = aWindow.gBrowser.tabs[0];
+diff --git a/browser/components/taskbartabs/TaskbarTabsCmd.sys.mjs b/browser/components/taskbartabs/TaskbarTabsCmd.sys.mjs
 --- a/browser/components/taskbartabs/TaskbarTabsCmd.sys.mjs
 +++ b/browser/components/taskbartabs/TaskbarTabsCmd.sys.mjs
 @@ -5,6 +5,7 @@
@@ -925,6 +923,7 @@
      ({ taskbarTab } = await lazy.TaskbarTabs.findOrCreateTaskbarTab(
        aContext.url,
        aContext.userContextId
+diff --git a/browser/components/taskbartabs/TaskbarTabsPageAction.sys.mjs b/browser/components/taskbartabs/TaskbarTabsPageAction.sys.mjs
 --- a/browser/components/taskbartabs/TaskbarTabsPageAction.sys.mjs
 +++ b/browser/components/taskbartabs/TaskbarTabsPageAction.sys.mjs
 @@ -108,6 +108,25 @@
@@ -984,15 +983,13 @@
    };
  
    aWindow.gBrowser.addProgressListener({
+diff --git a/browser/components/taskbartabs/TaskbarTabsPin.sys.mjs b/browser/components/taskbartabs/TaskbarTabsPin.sys.mjs
 --- a/browser/components/taskbartabs/TaskbarTabsPin.sys.mjs
 +++ b/browser/components/taskbartabs/TaskbarTabsPin.sys.mjs
-@@ -18,6 +18,16 @@
-     maxLogLevel: "Warn",
+@@ -19,6 +19,14 @@
    });
  });
-+
-+const reservedShortcutPaths = new Set();
-+
+ 
 +function isNotFoundError(aError) {
 +  return (
 +    ["NotFoundError", "NS_ERROR_FILE_NOT_FOUND"].includes(aError?.name) ||
@@ -1000,10 +997,11 @@
 +      aError.result === Cr.NS_ERROR_FILE_NOT_FOUND)
 +  );
 +}
- 
- /**
-  * Provides functionality to pin and unping Taskbar Tabs.
-@@ -30,82 +40,140 @@
++
+ ChromeUtils.defineLazyGetter(lazy, "platformPin", () => {
+   if (AppConstants.platform === "win" && lazy.TaskbarTabsUtils.isMSIX()) {
+     const { TaskbarTabsPinMsix } = ChromeUtils.importESModule(
+@@ -58,65 +66,122 @@
     * @param {imgIContainer} aIcon - The icon to show with this Taskbar Tab.
     * @param {object} [aDetails] - Additional options for this pin.
     * @param {DOMWindow} [aDetails.window] - The window to associate any UI with.
@@ -1021,34 +1019,28 @@
      let rejected = false;
 +    const previousShortcutRelativePath = aTaskbarTab.shortcutRelativePath;
      try {
--      let iconPath = await createTaskbarIcon(aTaskbarTab, aIcon);
+-      let iconFile = await createTaskbarIcon(aTaskbarTab, aIcon);
 +      iconPath = await createTaskbarIcon(aTaskbarTab, aIcon);
  
-       shortcut = await createShortcut(aTaskbarTab, iconPath, window);
- 
-       if (AppConstants.platform === "win" && !lazy.TaskbarTabsUtils.isMSIX()) {
--        let pinResult = await lazy.ShellService.pinShortcutToTaskbar(
-+        const pinResult = await lazy.ShellService.pinShortcutToTaskbar(
-           aTaskbarTab.id,
-           "Programs",
-           shortcut
-         );
-         rejected = pinResult === Ci.nsIWindowsShellService.REJECTED;
-+        if (rejected) {
-+          const error = new Error("Taskbar pinning was rejected.");
-+          error.name = "NotAllowedError";
-+          throw error;
-+        }
-       }
+       shortcut = await lazy.platformPin.createShortcut(
+         aTaskbarTab,
+-        iconFile,
++        iconPath,
+         getShortcutArgs(aTaskbarTab),
+         window
+       );
+       rejected = await lazy.platformPin.pinShortcut(aTaskbarTab, shortcut);
 -      Glean.webApp.pin.record({ result: rejected ? "Rejected" : "Success" });
++      if (rejected) {
++        const error = new Error("Taskbar pinning was rejected.");
++        error.name = "NotAllowedError";
++        throw error;
++      }
 +      Glean.webApp.pin.record({ result: "Success" });
 +      return { ok: true, shortcutRelativePath: shortcut, shortcut, rejected };
      } catch (e) {
        lazy.logConsole.error(`An error occurred while pinning: ${e.message}`);
 -      Glean.webApp.pin.record({ result: e.name ?? "Unknown exception" });
--    }
--
--    return { shortcut, rejected };
 +      let cleanup = null;
 +      let shortcutRelativePath = previousShortcutRelativePath;
 +      if (shortcut && shortcut !== previousShortcutRelativePath) {
@@ -1063,7 +1055,9 @@
 +          cleanup = { ok: false, removalError: cleanupError };
 +        }
 +      }
-+      Glean.webApp.pin.record({ result: rejected ? "Rejected" : e.name ?? "Unknown exception" });
++      Glean.webApp.pin.record({
++        result: rejected ? "Rejected" : e.name ?? "Unknown exception",
++      });
 +      return {
 +        ok: false,
 +        shortcutRelativePath,
@@ -1072,7 +1066,9 @@
 +        error: e,
 +        cleanup,
 +      };
-+    }
+     }
+-
+-    return { shortcut, rejected };
    },
  
    /**
@@ -1093,7 +1089,6 @@
      let removalError = null;
 +    let shortcutRemoved = !aShortcutRelativePath;
  
-     let isMSIX = lazy.TaskbarTabsUtils.isMSIX();
      try {
        lazy.logConsole.info("Unpinning Taskbar Tab from the taskbar.");
  
@@ -1101,10 +1096,10 @@
 +      const relativePath = aShortcutRelativePath;
  
        try {
--        if (AppConstants.platform === "win" && !isMSIX) {
-+        if (relativePath && AppConstants.platform === "win" && !isMSIX) {
-           lazy.ShellService.unpinShortcutFromTaskbar("Programs", relativePath);
-         }
+-        lazy.platformPin.unpinFromTaskbar(relativePath);
++        if (relativePath) {
++          lazy.platformPin.unpinFromTaskbar(relativePath);
++        }
        } catch (e) {
 -        lazy.logConsole.error(`Failed to unpin shortcut: ${e.message}`);
 -        unpinError = e;
@@ -1118,46 +1113,20 @@
 -
 -      lazy.logConsole.debug(`Deleting ${relativePath}`);
 -      lazy.logConsole.debug(`Deleting ${iconFile.path}`);
--
--      let deleteShortcut = Promise.resolve();
--      if (relativePath && AppConstants.platform === "win" && !isMSIX) {
--        deleteShortcut = lazy.ShellService.deleteShortcut(
--          "Programs",
--          relativePath
--        );
--      } else if (relativePath && AppConstants.platform === "win" && isMSIX) {
--        deleteShortcut =
--          lazy.ShellService.requestDeleteSecondaryTile(relativePath);
--      } else if (relativePath && AppConstants.platform === "linux") {
--        deleteShortcut = lazy.ShellService.deleteLinuxDesktopEntry(
--          relativePath.replace(/\.desktop$/, "")
--        );
 +      if (!unpinError) {
 +        let iconFile = getIconFile(aTaskbarTab);
-+
+ 
+-      let deleteShortcut = relativePath
+-        ? lazy.platformPin.deleteShortcut(relativePath)
+-        : Promise.resolve();
 +        lazy.logConsole.debug(`Deleting ${relativePath}`);
 +        lazy.logConsole.debug(`Deleting ${iconFile.path}`);
-+
-+        let deleteShortcut = Promise.resolve();
-+        if (relativePath && AppConstants.platform === "win" && !isMSIX) {
-+          deleteShortcut = lazy.ShellService.deleteShortcut(
-+            "Programs",
-+            relativePath
-+          );
-+        } else if (relativePath && AppConstants.platform === "win" && isMSIX) {
-+          deleteShortcut = lazy.ShellService.requestDeleteSecondaryTile(
-+            relativePath
-+          ).then(accepted => {
-+            if (!accepted) {
-+              throw new Error("Secondary tile removal was declined.");
-+            }
-+          });
-+        } else if (relativePath && AppConstants.platform === "linux") {
-+          deleteShortcut = lazy.ShellService.deleteLinuxDesktopEntry(
-+            relativePath.replace(/\.desktop$/, "")
-+          );
-+        }
-+        deleteShortcut = deleteShortcut.catch(error => {
+ 
+-      await Promise.all([deleteShortcut, IOUtils.remove(iconFile.path)]);
++        let deleteShortcut = relativePath
++          ? lazy.platformPin.deleteShortcut(relativePath)
++          : Promise.resolve();
++        deleteShortcut = Promise.resolve(deleteShortcut).catch(error => {
 +          if (!isNotFoundError(error)) {
 +            throw error;
 +          }
@@ -1173,13 +1142,11 @@
 +      } else {
 +        removalError = new Error("Shortcut deletion was not attempted.");
 +        removalError.name = "Not attempted";
-       }
--
--      await Promise.all([deleteShortcut, IOUtils.remove(iconFile.path)]);
++      }
      } catch (e) {
        lazy.logConsole.error(
          `An error occurred while uninstalling: ${e.message}`
-@@ -118,6 +186,12 @@
+@@ -129,6 +194,12 @@
        result: message(unpinError),
        removal_result: message(removalError),
      });
@@ -1190,32 +1157,21 @@
 +      removalError,
 +    };
    },
+ };
  
-   /**
-@@ -157,12 +231,11 @@
-  *
-  * @param {TaskbarTab} aTaskbarTab - The Taskbar Tab to generate a shortcut for.
-  * @param {nsIFile} aFileIcon - The icon file to use for the shortcut.
-- * @param {TaskbarTabsRegistry} aRegistry - The registry used to save the shortcut path.
-  * @param {DOMWindow?} aWindow - The window to associate any UI with, or null
-  * if no window is available.
-  * @returns {Promise<string>} The path to the created shortcut.
-  */
--async function createShortcut(aTaskbarTab, aFileIcon, aRegistry, aWindow) {
-+async function createShortcut(aTaskbarTab, aFileIcon, aWindow) {
-   lazy.logConsole.info("Creating Taskbar Tabs shortcut.");
+diff --git a/browser/components/taskbartabs/TaskbarTabsPinMsix.sys.mjs b/browser/components/taskbartabs/TaskbarTabsPinMsix.sys.mjs
+--- a/browser/components/taskbartabs/TaskbarTabsPinMsix.sys.mjs
++++ b/browser/components/taskbartabs/TaskbarTabsPinMsix.sys.mjs
+@@ -19,17 +19,25 @@
+     this._logConsole.info("Creating Taskbar Tabs secondary tile.");
  
-   let targetfile = Services.dirsvc.get("XREExeF", Ci.nsIFile);
-@@ -181,33 +254,41 @@
- 
-   if (AppConstants.platform === "win" && lazy.TaskbarTabsUtils.isMSIX()) {
      let secondaryTileId = "taskbartab-" + aTaskbarTab.id;
 -    await lazy.ShellService.requestCreateAndPinSecondaryTile(
 +    const accepted = await lazy.ShellService.requestCreateAndPinSecondaryTile(
        secondaryTileId,
        aTaskbarTab.name,
-       aFileIcon.path,
-       args
+       aIconFile.path,
+       aArgs
      );
 +    if (!accepted) {
 +      throw new Error("Secondary tile creation was declined.");
@@ -1224,20 +1180,44 @@
      return secondaryTileId;
    }
  
-   if (AppConstants.platform === "win") {
-     // non-MSIX
--    let { relativePath, description } = await generateShortcutInfo(aTaskbarTab);
+   async deleteShortcut(aRelativePath) {
+-    await lazy.ShellService.requestDeleteSecondaryTile(aRelativePath);
++    const accepted = await lazy.ShellService.requestDeleteSecondaryTile(
++      aRelativePath
++    );
++    if (!accepted) {
++      throw new Error("Secondary tile removal was declined.");
++    }
+   }
+ }
+diff --git a/browser/components/taskbartabs/TaskbarTabsPinWin.sys.mjs b/browser/components/taskbartabs/TaskbarTabsPinWin.sys.mjs
+--- a/browser/components/taskbartabs/TaskbarTabsPinWin.sys.mjs
++++ b/browser/components/taskbartabs/TaskbarTabsPinWin.sys.mjs
+@@ -10,6 +10,8 @@
+   ShellService: "moz-src:///browser/components/shell/ShellService.sys.mjs",
+ });
+ 
++const reservedShortcutPaths = new Set();
++
+ /**
+  * Pins Taskbar Tabs on non-MSIX Windows by creating a shortcut in the Start
+  * Menu and pinning it to the taskbar.
+@@ -18,22 +20,26 @@
+   async createShortcut(aTaskbarTab, aIconFile, aArgs, _aWindow) {
+     this._logConsole.info("Creating Taskbar Tabs shortcut.");
+ 
+-    let { relativePath, description } =
 +    let { relativePath, description, reservation } =
-+      await generateShortcutInfo(aTaskbarTab);
-     lazy.logConsole.debug(
+       await this.#generateShortcutInfo(aTaskbarTab);
+     this._logConsole.debug(
        `Using shortcut path relative to Programs folder: ${relativePath}`
      );
  
 -    await lazy.ShellService.createShortcut(
--      targetfile,
--      args,
+-      Services.dirsvc.get("XREExeF", Ci.nsIFile),
+-      aArgs,
 -      description,
--      aFileIcon,
+-      aIconFile,
 -      0,
 -      aTaskbarTab.id, // AUMID
 -      "Programs",
@@ -1245,10 +1225,10 @@
 -    );
 +    try {
 +      await lazy.ShellService.createShortcut(
-+        targetfile,
-+        args,
++        Services.dirsvc.get("XREExeF", Ci.nsIFile),
++        aArgs,
 +        description,
-+        aFileIcon,
++        aIconFile,
 +        0,
 +        aTaskbarTab.id, // AUMID
 +        "Programs",
@@ -1260,70 +1240,74 @@
  
      return relativePath;
    }
-@@ -242,7 +323,7 @@
- async function generateShortcutInfo(aTaskbarTab) {
-   const l10n = TaskbarTabsPin._getLocalization();
+@@ -75,7 +81,7 @@
+   async #generateShortcutInfo(aTaskbarTab) {
+     const l10n = TaskbarTabsPinWin._getLocalization();
  
--  let basename = sanitizeFilename(aTaskbarTab.name + ".lnk");
-+  const basename = sanitizeFilename(`${aTaskbarTab.name}.lnk`);
-   let dirname = await l10n.formatValue("taskbar-tab-shortcut-folder");
-   dirname = sanitizeFilename(dirname, { allowDirectoryNames: true });
+-    let basename = sanitizeFilename(aTaskbarTab.name + ".lnk");
++    const basename = sanitizeFilename(`${aTaskbarTab.name}.lnk`);
+     let dirname = await l10n.formatValue("taskbar-tab-shortcut-folder");
+     dirname = sanitizeFilename(dirname, { allowDirectoryNames: true });
  
-@@ -251,10 +332,53 @@
-     { name: aTaskbarTab.name }
-   );
+@@ -84,13 +90,56 @@
+       { name: aTaskbarTab.name }
+     );
  
-+  const previousPath = aTaskbarTab.shortcutRelativePath;
-+  let relativePath =
-+    typeof previousPath === "string" &&
-+    previousPath.toLowerCase().endsWith(".lnk") &&
-+    !reservedShortcutPaths.has(previousPath.toLowerCase())
-+      ? previousPath
-+      : null;
++    const previousPath = aTaskbarTab.shortcutRelativePath;
++    let relativePath =
++      typeof previousPath === "string" &&
++      previousPath.toLowerCase().endsWith(".lnk") &&
++      !reservedShortcutPaths.has(previousPath.toLowerCase())
++        ? previousPath
++        : null;
 +
-+  if (!relativePath) {
-+    for (let suffix = 1; suffix <= 100; suffix++) {
-+      const candidate =
-+        suffix === 1 ? basename : `${basename.slice(0, -4)} (${suffix}).lnk`;
-+      relativePath = dirname + "\\" + candidate;
++    if (!relativePath) {
++      for (let suffix = 1; suffix <= 100; suffix++) {
++        const candidate =
++          suffix === 1 ? basename : `${basename.slice(0, -4)} (${suffix}).lnk`;
++        relativePath = dirname + "\\" + candidate;
++        if (
++          !reservedShortcutPaths.has(relativePath.toLowerCase()) &&
++          !shortcutExists(relativePath)
++        ) {
++          break;
++        }
++      }
 +      if (
-+        !reservedShortcutPaths.has(relativePath.toLowerCase()) &&
-+        !shortcutExists(relativePath)
++        !relativePath ||
++        reservedShortcutPaths.has(relativePath.toLowerCase()) ||
++        shortcutExists(relativePath)
 +      ) {
-+        break;
++        relativePath =
++          dirname +
++          "\\" +
++          `${basename.slice(0, -4)} (${aTaskbarTab.id.slice(0, 8)}).lnk`;
 +      }
 +    }
-+    if (
-+      !relativePath ||
-+      reservedShortcutPaths.has(relativePath.toLowerCase()) ||
-+      shortcutExists(relativePath)
-+    ) {
-+      relativePath =
-+        dirname +
-+        "\\" +
-+        `${basename.slice(0, -4)} (${aTaskbarTab.id.slice(0, 8)}).lnk`;
-+    }
-+  }
-+  const reservation = relativePath.toLowerCase();
-+  reservedShortcutPaths.add(reservation);
++    const reservation = relativePath.toLowerCase();
++    reservedShortcutPaths.add(reservation);
 +
-   return {
-     description,
--    relativePath: dirname + "\\" + basename,
-+    relativePath,
-+    reservation,
-   };
-+}
-+
+     return {
+       description,
+-      relativePath: dirname + "\\" + basename,
++      relativePath,
++      reservation,
+     };
+   }
+ }
+ 
 +function shortcutExists(aRelativePath) {
 +  const shortcut = Services.dirsvc.get("Progs", Ci.nsIFile);
 +  for (const segment of aRelativePath.split("\\")) {
 +    shortcut.append(segment);
 +  }
 +  return shortcut.exists();
- }
- 
++}
++
  /**
+  * Cleans up the filename so it can be saved safely. This means replacing invalid names
+  * (e.g. DOS devices) with others, or replacing invalid characters (e.g. asterisks on
+diff --git a/browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs b/browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs
 --- a/browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs
 +++ b/browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs
 @@ -65,7 +65,7 @@
@@ -1373,7 +1357,7 @@
      }
  
      lazy.logConsole.info(
-@@ -148,8 +153,13 @@
+@@ -148,9 +153,14 @@
      if ("shortcutRelativePath" in aPatch) {
        this.#shortcutRelativePath = aPatch.shortcutRelativePath;
      }
@@ -1382,11 +1366,12 @@
 +    }
    }
  }
-+
-+export class TaskbarTabsRegistryVersionError extends Error {}
  
++export class TaskbarTabsRegistryVersionError extends Error {}
++
  /**
   * Storage class for Taskbar Tabs feature's persistent storage.
+  */
 @@ -206,7 +216,34 @@
     *   The matching or created Taskbar Tab, along with whether it was created.
     */
@@ -1471,21 +1456,21 @@
        startUrl,
      });
      this.#taskbarTabs.push(taskbarTab);
-@@ -287,6 +316,14 @@
- 
-     lazy.logConsole.error(`Taskbar Tab ID ${aId} not found.`);
+@@ -289,6 +318,14 @@
      return null;
-+  }
-+
+   }
+ 
 +  restoreTaskbarTab(aTaskbarTab) {
 +    if (this.#taskbarTabs.some(item => item.id === aTaskbarTab?.id)) {
 +      throw new Error("Cannot restore a duplicate Taskbar Tab.");
 +    }
 +    this.#taskbarTabs.push(aTaskbarTab);
 +    this.#storage.save(this);
-   }
- 
++  }
++
    /**
+    * Searches for an existing Taskbar Tab matching the URL and Container.
+    *
 @@ -305,25 +342,22 @@
          "Invalid argument, `aUrl` should be instance of `nsIURL`"
        );
@@ -1494,13 +1479,10 @@
 +    if (!Number.isInteger(aUserContextId) || aUserContextId < 0) {
        throw new TypeError(
 -        "Invalid argument, `aUserContextId` should be type of `number`"
--      );
--    }
--
 +        "Invalid argument, `aUserContextId` should be a non-negative integer"
-+      );
-+    }
-+
+       );
+     }
+ 
 +    let bestMatch = null;
 +    let bestPrefixLength = -1;
      for (const tt of this.#taskbarTabs) {
@@ -1521,7 +1503,7 @@
              continue;
            }
          }
-@@ -333,12 +367,20 @@
+@@ -333,14 +367,22 @@
              `Matched TaskbarTab for URL ${aUrl.host} to ${scope.hostname}, but container ${aUserContextId} mismatched ${tt.userContextId}.`
            );
          } else {
@@ -1536,17 +1518,19 @@
 +          }
          }
        }
-+    }
-+
+     }
+ 
 +    if (bestMatch) {
 +      lazy.logConsole.info(
 +        `Matched TaskbarTab for URL ${aUrl.host} with container ${aUserContextId}.`
 +      );
 +      return bestMatch;
-     }
- 
++    }
++
      lazy.logConsole.info(
-@@ -377,10 +419,34 @@
+       `No matching TaskbarTab found for URL ${aUrl.spec} and container ${aUserContextId}.`
+     );
+@@ -377,13 +419,37 @@
     * @throws {Error} If any taskbar tab in aTaskbarTabs is unknown.
     */
    patchTaskbarTab(aTaskbarTab, aPatch) {
@@ -1565,9 +1549,9 @@
 +    }
      aTaskbarTab._applyPatch(aPatch);
      this.#storage.save(this);
-+  }
-+
-+  /**
+   }
+ 
+   /**
 +   * Gets immutable plain-object snapshots of all registered Taskbar Tabs.
 +   *
 +   * @returns {object[]} The registered taskbar tabs.
@@ -1580,9 +1564,12 @@
 +      );
 +      return Object.freeze(snapshot);
 +    });
-   }
- 
-   /**
++  }
++
++  /**
+    * Gets the number of taskbar tabs that are registered in this registry.
+    *
+    * @returns {number} The number of registered taskbar tabs.
 @@ -412,8 +478,12 @@
  export class TaskbarTabsRegistryStorage {
    // The file to save to and load from.
@@ -1641,15 +1628,11 @@
 -        return null;
 -      }),
 -    ]);
--
--    if (!jsonObject) {
--      return new TaskbarTabsRegistry(this, []);
--    }
--
--    if (!schema.validate(jsonObject).valid) {
 +      }
 +    }
-+
+ 
+-    if (!jsonObject) {
+-      return new TaskbarTabsRegistry(this, []);
 +    if (!storedTaskbarTabs) {
 +      for (const candidate of [temporaryFile, backupFile]) {
 +        if (!candidate.exists()) {
@@ -1668,25 +1651,34 @@
 +          );
 +        }
 +      }
-+    }
-+
+     }
+ 
+-    if (!schema.validate(jsonObject).valid) {
+-      throw new Error(
+-        `JSON from file ${this.#file.path} is invalid for the Taskbar Tabs Schema.`
+-      );
 +    if (!storedTaskbarTabs) {
 +      recovered =
 +        this.#file.exists() || backupFile.exists() || temporaryFile.exists();
 +      storedTaskbarTabs = [];
-+    }
-+
+     }
+ 
+-    if (jsonObject.version > kStorageVersion) {
+-      throw new Error(`File ${this.#file.path} has an unrecognized version.
+-      Current Version: ${kStorageVersion}
+-      File Version: ${jsonObject.version}`);
 +    this.#registry = new TaskbarTabsRegistry(this, storedTaskbarTabs);
 +    if (recovered) {
 +      await this.save(this.#registry, { backupExisting: false });
-+    }
+     }
 +    return this.#registry;
 +  }
 +
 +  async #read(aFile, aSchema) {
 +    lazy.logConsole.info(`Loading file ${aFile.path} for Taskbar Tabs.`);
 +    const jsonObject = await IOUtils.readJSON(aFile.path);
-+
+ 
+-    return new TaskbarTabsRegistry(this, jsonObject.taskbarTabs);
 +    if (
 +      Number.isInteger(jsonObject?.version) &&
 +      jsonObject.version > kStorageVersion
@@ -1696,18 +1688,7 @@
 +          File Version: ${jsonObject.version}`);
 +    }
 +    if (!aSchema.validate(jsonObject).valid) {
-       throw new Error(
--        `JSON from file ${this.#file.path} is invalid for the Taskbar Tabs Schema.`
--      );
--    }
--
--    if (jsonObject.version > kStorageVersion) {
--      throw new Error(`File ${this.#file.path} has an unrecognized version.
--      Current Version: ${kStorageVersion}
--      File Version: ${jsonObject.version}`);
--    }
--
--    return new TaskbarTabsRegistry(this, jsonObject.taskbarTabs);
++      throw new Error(
 +        `JSON from file ${aFile.path} is invalid for the Taskbar Tabs Schema.`
 +      );
 +    }
@@ -1715,7 +1696,7 @@
    }
  
    /**
-@@ -475,40 +593,76 @@
+@@ -475,41 +593,77 @@
     * @param {TaskbarTabsRegistry} aRegistry - The registry to serialize.
     * @returns {Promise} Resolves once the current save operation completes.
     */
@@ -1737,13 +1718,6 @@
 -              JSON.stringify(result.errors)
 -          );
 -        }
--
--        await IOUtils.makeDirectory(this.#file.parent.path);
--        await IOUtils.writeJSON(this.#file.path, json);
--
--        lazy.logConsole.info(`Tasbkar Tabs storage file updated.`);
--      })
--      .catch(e => {
 +  save(aRegistry = this.#registry, { backupExisting = true } = {}) {
 +    if (!aRegistry) {
 +      throw new TypeError("A Taskbar Tabs registry is required for saving.");
@@ -1767,33 +1741,37 @@
 +            this.#saveScheduled = false;
 +          }
 +        });
-+
+ 
+-        await IOUtils.makeDirectory(this.#file.parent.path);
+-        await IOUtils.writeJSON(this.#file.path, json);
 +      lazy.AsyncShutdown.profileBeforeChange.addBlocker(
 +        "Taskbar Tabs: finalizing registry serialization to disk.",
 +        this.#saveQueue
 +      );
-+
+ 
+-        lazy.logConsole.info(`Tasbkar Tabs storage file updated.`);
+-      })
+-      .catch(e => {
 +      this.#saveQueue.catch(e => {
          lazy.logConsole.error(`Error writing Taskbar Tabs file: ${e}`);
        });
--
++    }
+ 
 -    lazy.AsyncShutdown.profileBeforeChange.addBlocker(
 -      "Taskbar Tabs: finalizing registry serialization to disk.",
 -      this.#saveQueue
 -    );
-+    }
- 
-     return this.#saveQueue;
++    return this.#saveQueue;
 +  }
-+
+ 
 +  flush() {
 +    if (this.#saveRequested && !this.#saveScheduled) {
 +      return this.save(this.#registry, {
 +        backupExisting: this.#backupExisting,
 +      });
 +    }
-+    return this.#saveQueue;
-+  }
+     return this.#saveQueue;
+   }
 +
 +  async #write(backupExisting) {
 +    lazy.logConsole.info(`Updating Taskbar Tabs storage file.`);
@@ -1819,9 +1797,10 @@
 +    await IOUtils.writeJSON(this.#file.path, json, options);
 +
 +    lazy.logConsole.info(`Taskbar Tabs storage file updated.`);
-   }
++  }
  }
  
+ /**
 @@ -521,7 +675,10 @@
   * @returns {object} aStored exactly.
   */
@@ -1834,7 +1813,7 @@
      try {
        aStored.name = generateName(Services.io.newURI(aStored.startUrl));
      } catch (e) {
-@@ -529,7 +686,29 @@
+@@ -529,9 +686,31 @@
      }
    }
  
@@ -1849,8 +1828,8 @@
 +  }
 +
    return aStored;
-+}
-+
+ }
+ 
 +function normalizeStoredName(aName) {
 +  if (typeof aName !== "string") {
 +    return null;
@@ -1861,9 +1840,11 @@
 +    .replace(/\s+/g, " ")
 +    .trim();
 +  return name ? name.slice(0, 80) : null;
- }
- 
++}
++
  /**
+  * Generates a name for the Taskbar Tab appropriate for user facing UI.
+  *
 @@ -549,9 +728,13 @@
      hostParts.shift();
    }
@@ -1888,9 +1869,10 @@
 -  return name;
 +  return name || aUri.displayHost || aUri.host;
  }
+diff --git a/browser/components/taskbartabs/TaskbarTabsWindowManager.sys.mjs b/browser/components/taskbartabs/TaskbarTabsWindowManager.sys.mjs
 --- a/browser/components/taskbartabs/TaskbarTabsWindowManager.sys.mjs
 +++ b/browser/components/taskbartabs/TaskbarTabsWindowManager.sys.mjs
-@@ -70,7 +70,12 @@
+@@ -73,7 +73,12 @@
      args.appendElement(extraOptions);
  
      this.#tabOriginMap.set(tabId, windowId);
@@ -1904,17 +1886,16 @@
    }
  
    /**
-@@ -78,9 +83,18 @@
+@@ -81,9 +86,18 @@
     *
     * @param {TaskbarTab} aTaskbarTab - The Taskbar Tab to open.
     * @param {imgIContainer} aIcon - Additional options for the window.
 -   * @returns {Promise<DOMWindow>} The newly-created Taskbar Tab window.
--   */
--  async openWindow(aTaskbarTab, aIcon) {
 +   * @param {object} [aOptions] - Window opening options.
 +   * @param {boolean} [aOptions.reuse] - Focus an existing app window.
 +   * @returns {Promise<DOMWindow>} The focused or newly-created window.
-+   */
+    */
+-  async openWindow(aTaskbarTab, aIcon) {
 +  async openWindow(aTaskbarTab, aIcon, { reuse = true } = {}) {
 +    if (reuse) {
 +      const existing = this.focusExistingWindow(aTaskbarTab.id);
@@ -1926,7 +1907,7 @@
      let url = Cc["@mozilla.org/supports-string;1"].createInstance(
        Ci.nsISupportsString
      );
-@@ -117,6 +131,31 @@
+@@ -148,6 +162,31 @@
    }
  
    /**
@@ -1958,30 +1939,29 @@
     * Handles common window opening behavior for Taskbar Tabs.
     *
     * @param {TaskbarTab} aTaskbarTab - The Taskbar Tab associated to the window.
-@@ -135,32 +174,48 @@
+@@ -166,32 +205,48 @@
      this.#trackWindow(aTaskbarTab.id, win);
  
      if (AppConstants.platform === "win") {
 -      lazy.WindowsUIUtils.setWindowIcon(win, aIcon, aIcon);
--
++      try {
++        lazy.WindowsUIUtils.setWindowIcon(win, aIcon, aIcon);
+ 
 -      // If on MSIX, we need to match the system's expectations.
 -      let pfn = Services.sysinfo.getProperty("winPackageFamilyName");
 -      if (pfn) {
 -        lazy.WinTaskbar.setGroupIdForWindow(
 -          win,
 -          // This is based on the tile ID set when we create the secondary tile
--          // in TaskbarTabsPin.sys.mjs.
+-          // in TaskbarTabsPinMsix.sys.mjs.
 -          `${pfn}!App:taskbartab-${aTaskbarTab.id}`
-+      try {
-+        lazy.WindowsUIUtils.setWindowIcon(win, aIcon, aIcon);
-+
 +        // If on MSIX, we need to match the system's expectations.
 +        let pfn = Services.sysinfo.getProperty("winPackageFamilyName");
 +        if (pfn) {
 +          lazy.WinTaskbar.setGroupIdForWindow(
 +            win,
 +            // This is based on the tile ID set when we create the secondary tile
-+            // in TaskbarTabsPin.sys.mjs.
++            // in TaskbarTabsPinMsix.sys.mjs.
 +            `${pfn}!App:taskbartab-${aTaskbarTab.id}`
 +          );
 +        } else {
@@ -1995,13 +1975,10 @@
 -      } else {
 -        // If on non-MSIX, use the AUMID of the shortcut (which is just the ID).
 -        lazy.WinTaskbar.setGroupIdForWindow(win, aTaskbarTab.id);
--      }
--    }
--
+       }
+     }
+ 
 -    this.#attachWindowFocusTelemetry(win);
-+      }
-+    }
-+
 +    try {
 +      this.#attachWindowFocusTelemetry(win);
 +    } catch (error) {
@@ -2029,13 +2006,13 @@
  
      return win;
    }
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_chromeTest.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_chromeTest.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_chromeTest.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_chromeTest.js
-@@ -5,6 +5,22 @@
- XPCOMUtils.defineLazyServiceGetters(this, {
+@@ -6,6 +6,22 @@
    Favicons: ["@mozilla.org/browser/favicon-service;1", Ci.nsIFaviconService],
  });
-+
+ 
 +ChromeUtils.defineESModuleGetters(this, {
 +  TaskbarTabs: "moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs",
 +  TaskbarTabsPin:
@@ -2051,9 +2028,10 @@
 +  shortcutRelativePath: null,
 +});
 +registerCleanupFunction(() => sinon.restore());
- 
++
  const gAudioPage =
    "https://example.com/browser/dom/base/test/file_audioLoop.html";
+ 
 @@ -163,6 +179,43 @@
    await BrowserTestUtils.closeWindow(win);
  });
@@ -2098,6 +2076,7 @@
  add_task(async function testFaviconUpdates() {
    const win = await openTaskbarTabWindow();
    const favicon = win.document.getElementById("taskbar-tabs-favicon");
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_cmd.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_cmd.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_cmd.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_cmd.js
 @@ -13,7 +13,10 @@
@@ -2132,6 +2111,7 @@
      "The scope should match the URL."
    );
    is(registered.userContextId, 1, "The container ID should be correct.");
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_content.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_content.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_content.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_content.js
 @@ -4,17 +4,35 @@
@@ -2173,6 +2153,7 @@
  
  const checkMedia = (aBrowser, aMode) =>
    SpecialPowers.spawn(aBrowser, [aMode], mode => {
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_icons.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_icons.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_icons.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_icons.js
 @@ -55,8 +55,8 @@
@@ -2222,6 +2203,7 @@
    let { taskbarTab } = await TaskbarTabs.findOrCreateTaskbarTab(kBaseUri, 0);
  
    let fakeImg = { which: "fakeImg" };
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_manifest.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_manifest.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_manifest.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_manifest.js
 @@ -13,8 +13,14 @@
@@ -2265,7 +2247,7 @@
        prefix: "/example/",
      });
    }, "/example/file");
-@@ -127,9 +137,35 @@
+@@ -127,11 +137,37 @@
    await usingManifest((aWindow, aTaskbarTab) => {
      Assert.deepEqual(aTaskbarTab.scopes[0], {
        hostname: "localhost",
@@ -2273,8 +2255,8 @@
        prefix: "/",
      });
    }, "/example");
-+});
-+
+ });
+ 
 +add_task(async function test_inlineManifestUsesDocumentPathAsBase() {
 +  const uri = Services.io.newURI(httpUrl("/install/page"));
 +  const { taskbarTab } = await TaskbarTabs.findOrCreateTaskbarTab(uri, 0, {
@@ -2298,19 +2280,22 @@
 +    prefix: "/install/",
 +  });
 +  await TaskbarTabs.removeTaskbarTab(taskbarTab.id);
- });
- 
++});
++
  add_task(async function test_scopeDistinguishesTaskbarTabs() {
+   const find = prefix =>
+     TaskbarTabs.findTaskbarTab(Services.io.newURI(httpUrl(prefix)), 0);
 @@ -207,8 +243,8 @@
        );
        await aCallback(result.window, tt);
  
-+      await BrowserTestUtils.closeWindow(result.window);
-       await TaskbarTabs.removeTaskbarTab(tt.id);
--      await BrowserTestUtils.closeWindow(result.window);
+-      await TaskbarTabs.removeTaskbarTab(tt.id);
+       await BrowserTestUtils.closeWindow(result.window);
++      await TaskbarTabs.removeTaskbarTab(tt.id);
      }
    );
  }
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pageAction.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pageAction.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pageAction.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pageAction.js
 @@ -25,8 +25,14 @@
@@ -2415,12 +2400,10 @@
  add_task(async function test_moveTabIntoTaskbarTabCreation() {
    const uri = Services.io.newURI(BASE_URL);
    Assert.equal(
-@@ -380,6 +450,34 @@
-     await BrowserTestUtils.closeWindow(move.window);
-     await TaskbarTabs.removeTaskbarTab(found);
+@@ -382,6 +452,34 @@
    });
-+});
-+
+ });
+ 
 +add_task(async function test_failed_window_open_rolls_back_new_app() {
 +  const url = "https://window-failure.example.com/";
 +  const uri = Services.io.newURI(url);
@@ -2447,9 +2430,12 @@
 +    null,
 +    "The incomplete app is removed from the registry"
 +  );
- });
- 
++});
++
  add_task(async function test_moveTabIntoTaskbarTabReuse() {
+   // Ensure example.com has a Taskbar Tab.
+   const uri = Services.io.newURI(BASE_URL);
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pin.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pin.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pin.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_pin.js
 @@ -12,15 +12,38 @@
@@ -2461,14 +2447,13 @@
  });
  
  const BASE_URL = "https://example.com/";
--
++const SHORTCUT_RELATIVE_PATH = "test-shortcut";
+ 
 -const gPinStub = sinon.stub(TaskbarTabsPin, "pinTaskbarTab").callsFake(() => ({
 -  shortcut: "shortcut relative path",
 -  rejected: false,
 -}));
 -const gUnpinStub = sinon.stub(TaskbarTabsPin, "unpinTaskbarTab");
-+const SHORTCUT_RELATIVE_PATH = "test-shortcut";
-+
 +const gPinStub = sinon
 +  .stub(TaskbarTabsPin, "pinTaskbarTab")
 +  .resolves({ ok: true, shortcutRelativePath: SHORTCUT_RELATIVE_PATH });
@@ -2497,7 +2482,7 @@
  
  add_task(async function test_moveTabIntoTaskbarTabParentWindow() {
    await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
-@@ -28,9 +51,13 @@
+@@ -28,6 +51,10 @@
      gPinStub.resetHistory();
  
      const move = await TaskbarTabs.moveTabIntoTaskbarTab(tab);
@@ -2507,11 +2492,7 @@
 +    );
      is(gPinStub.callCount, 1, "Exactly one pin was attempted");
      is(
--      gPinStub.firstCall.args[2],
-+      gPinStub.firstCall.args[2]?.window,
-       move.window,
-       "The newly-created window was passed as part of the pinning"
-     );
+       gPinStub.firstCall.args[2]?.window,
 @@ -44,7 +71,10 @@
    gPinStub.resetHistory();
  
@@ -2587,6 +2568,10 @@
    let uri = Services.io.newURI(BASE_URL);
 -  let { taskbarTab } = await TaskbarTabs.findOrCreateTaskbarTab(uri, 0);
 -  Assert.equal(patchStub.callCount, 1, "Exactly one pin was attempted");
+-  Assert.equal(
+-    patchStub.firstCall.args[0]?.id,
+-    taskbarTab.id,
+-    "The correct taskbar tab was patched"
 +  let { taskbarTab, integration } = await TaskbarTabs.findOrCreateTaskbarTab(
 +    uri,
 +    0,
@@ -2594,21 +2579,16 @@
 +      awaitSystemIntegration: true,
 +      notify: false,
 +    }
-+  );
-+  Assert.deepEqual(
+   );
+   Assert.deepEqual(
+-    patchStub.firstCall.args[1],
+-    { shortcutRelativePath: "shortcut relative path" },
+-    "The return value from pinTaskbarTab was used as the shortcutRelativePath"
 +    integration,
 +    { ok: true, shortcutRelativePath: SHORTCUT_RELATIVE_PATH },
 +    "The structured pin result was exposed"
 +  );
-   Assert.equal(
--    patchStub.firstCall.args[0]?.id,
--    taskbarTab.id,
--    "The correct taskbar tab was patched"
--  );
--  Assert.deepEqual(
--    patchStub.firstCall.args[1],
--    { shortcutRelativePath: "shortcut relative path" },
--    "The return value from pinTaskbarTab was used as the shortcutRelativePath"
++  Assert.equal(
 +    taskbarTab.shortcutRelativePath,
 +    SHORTCUT_RELATIVE_PATH,
 +    "The successful pin path was saved"
@@ -2641,8 +2621,6 @@
      await BrowserTestUtils.closeWindow(move.window);
      await TaskbarTabs.removeTaskbarTab(move.taskbarTab.id);
    });
--
--  sandbox.restore();
 +});
 +
 +add_task(async function test_system_integration_concurrency_is_bounded() {
@@ -2734,7 +2712,8 @@
 +  const saveStub = sandbox.stub(TaskbarTabsRegistryStorage.prototype, "save");
 +  saveStub.resolves();
 +  saveStub.onCall(3).rejects(persistenceError);
-+
+ 
+-  sandbox.restore();
 +  const pinnedNames = [];
 +  gPinStub.resetHistory();
 +  gPinStub.resetBehavior();
@@ -2973,6 +2952,7 @@
  });
  
  add_task(async function test_findOrCreateTaskbarTabPinResult() {
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_telemetry.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_telemetry.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_telemetry.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_telemetry.js
 @@ -38,6 +38,7 @@
@@ -2992,11 +2972,10 @@
  sinon
    .stub(ShellService, "requestDeleteSecondaryTile")
    .callsFake(exposeDeleteResult);
-@@ -112,6 +113,37 @@
- add_task(async function testPinMetricSuccess() {
+@@ -113,6 +114,37 @@
    await testPinMetricCustom(null);
  });
-+
+ 
 +add_task(async function testPinMetricRejected() {
 +  const taskbarTab = createTaskbarTab(gRegistry, PARSED_URL, 0);
 +  Services.fog.testResetFOG();
@@ -3027,9 +3006,10 @@
 +  proxyNativeShellService.pinShortcutToTaskbar.callsFake(exposePinResult);
 +  gRegistry.removeTaskbarTab(taskbarTab.id);
 +}).skip(AppConstants.platform !== "win" || TaskbarTabsUtils.isMSIX());
- 
++
  add_task(async function testPinMetricFail() {
    await testPinMetricCustom("Pin fail!");
+ }).skip(AppConstants.platform !== "win" || TaskbarTabsUtils.isMSIX()); // Pinning shortcuts is Windows-non-MSIX-only.
 @@ -164,18 +196,28 @@
  });
  
@@ -3096,9 +3076,10 @@
    const { TaskbarTabs } = ChromeUtils.importESModule(
      "moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs"
    );
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_title.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_title.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_title.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_title.js
-@@ -16,8 +16,14 @@
+@@ -18,8 +18,14 @@
  
  const kUri = Services.io.newURI("https://example.com");
  
@@ -3115,6 +3096,7 @@
  
  add_setup(function setup() {
    sinon
+diff --git a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_windowManager.js b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_windowManager.js
 --- a/browser/components/taskbartabs/test/browser/browser_taskbarTabs_windowManager.js
 +++ b/browser/components/taskbartabs/test/browser/browser_taskbarTabs_windowManager.js
 @@ -8,6 +8,8 @@
@@ -3126,11 +3108,10 @@
    TaskbarTabsUtils:
      "moz-src:///browser/components/taskbartabs/TaskbarTabsUtils.sys.mjs",
  });
-@@ -27,6 +29,19 @@
- const userContextId2 = 1;
+@@ -28,6 +30,19 @@
  const taskbarTab2 = createTaskbarTab(registry, url2, userContextId2);
  const id2 = taskbarTab2.id;
-+
+ 
 +sinon.stub(TaskbarTabsPin, "pinTaskbarTab").resolves({
 +  ok: true,
 +  shortcutRelativePath: "test-shortcut",
@@ -3143,9 +3124,10 @@
 +  sinon.restore();
 +  await TaskbarTabs.resetForTests();
 +});
- 
++
  add_task(async function test_count_for_id() {
    const wm = new TaskbarTabsWindowManager();
+   let testWindowCount = (aCount1, aCount2) => {
 @@ -46,13 +61,13 @@
    testWindowCount(0, 0);
  
@@ -3162,12 +3144,10 @@
    let win2 = await windowPromise;
  
    testWindowCount(2, 0);
-@@ -94,6 +109,40 @@
-     BrowserTestUtils.closeWindow(win2),
-     BrowserTestUtils.closeWindow(win4),
+@@ -96,6 +111,40 @@
    ]);
-+});
-+
+ });
+ 
 +add_task(async function test_open_window_reuses_existing_app() {
 +  const wm = new TaskbarTabsWindowManager();
 +  const first = await wm.openWindow(taskbarTab1);
@@ -3200,10 +3180,12 @@
 +
 +  await BrowserTestUtils.closeWindow(first);
 +  await TaskbarTabs.removeTaskbarTab(taskbarTab.id);
- });
- 
++});
++
  add_task(async function test_user_context_id() {
-@@ -261,25 +310,29 @@
+   function checkUserContextId(win, taskbarTab) {
+     is(
+@@ -364,25 +413,29 @@
      "If for some reason it's in a subdirectory, only the basename is used."
    );
  
@@ -3238,7 +3220,7 @@
    is(await count(), 2, "window count increases on replace");
  
    await TaskbarTabs.ejectWindow(window2);
-@@ -294,7 +347,7 @@
+@@ -397,7 +450,7 @@
    gBrowser.removeTab(ejected);
    await promise;
  
@@ -3247,7 +3229,7 @@
  });
  
  add_task(async function testWindowIconSet() {
-@@ -351,6 +404,28 @@
+@@ -454,6 +507,28 @@
    wm.testOnlyMockUIUtils(null);
  }).skip(AppConstants.platform !== "win"); // The window icon is only set on Windows.
  
@@ -3276,6 +3258,7 @@
  add_task(async function test_taskbarTab_persistence() {
    const wm = new TaskbarTabsWindowManager();
  
+diff --git a/browser/components/taskbartabs/test/xpcshell/test_TaskbarTabsRegistry.js b/browser/components/taskbartabs/test/xpcshell/test_TaskbarTabsRegistry.js
 --- a/browser/components/taskbartabs/test/xpcshell/test_TaskbarTabsRegistry.js
 +++ b/browser/components/taskbartabs/test/xpcshell/test_TaskbarTabsRegistry.js
 @@ -4,10 +4,13 @@
@@ -3381,12 +3364,10 @@
  });
  
  add_task(async function test_container_mismatch() {
-@@ -124,6 +183,27 @@
-     !registry.findTaskbarTab(url, mismatchedUserContextId),
-     `${mismatchedUserContextId} should not match a Taskbar Tab created with container ${userContextId}.`
+@@ -126,12 +185,39 @@
    );
-+});
-+
+ });
+ 
 +add_task(async function test_invalid_container_is_rejected() {
 +  const registry = createInMemoryRegistry();
 +  const url = Services.io.newURI("https://www.test.com/start");
@@ -3406,10 +3387,11 @@
 +      `Manifest scope cannot bypass validation for ${userContextId}`
 +    );
 +  }
- });
- 
++});
++
  add_task(async function test_scope_navigable() {
-@@ -132,6 +212,12 @@
+   const url = Services.io.newURI("https://www.test.com/start");
+   const validNavigationDomain = Services.io.newURI("https://www.test.com/test");
    const validNavigationSubdomain = Services.io.newURI(
      "https://www.subdomain.test.com"
    );
@@ -3552,7 +3534,7 @@
    );
  });
  
-@@ -267,10 +451,31 @@
+@@ -267,12 +451,33 @@
      "Should reject URLs provided as a string."
    );
    Assert.throws(
@@ -3569,8 +3551,8 @@
 +    /non-negative integer/,
      "Should reject userContextId provided as a string."
    );
-+});
-+
+ });
+ 
 +add_task(async function test_loopback_names_have_safe_fallbacks() {
 +  for (const spec of [
 +    "https://localhost/start",
@@ -3582,15 +3564,18 @@
 +    Assert.ok(taskbarTab.name, `${spec} has a visible fallback name`);
 +    Assert.ok(taskbarTab.name.length <= 80, "The name is bounded");
 +  }
- });
- 
++});
++
  add_task(async function test_guards_against_non_urls() {
+   // about:blank is a URI, but not a URL.
+   const url = Services.io.newURI("about:blank");
 @@ -375,4 +580,4 @@
  
    equal(find("/abc/d/").id, ttABCD.id, "/abc/d/ matches /abc/d/");
    equal(find("/abc/d/efgh").id, ttABCD.id, "/abc/d/efgh matches /abc/d/");
 -}).skip(); // TODO bug 2000948
 +});
+diff --git a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_existingInstalledCountMetric.js b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_existingInstalledCountMetric.js
 --- a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_existingInstalledCountMetric.js
 +++ b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_existingInstalledCountMetric.js
 @@ -18,8 +18,14 @@
@@ -3610,6 +3595,7 @@
  });
  
  add_task(async function test_installedCounterMetric() {
+diff --git a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_installedCountMetric.js b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_installedCountMetric.js
 --- a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_installedCountMetric.js
 +++ b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_installedCountMetric.js
 @@ -18,8 +18,14 @@
@@ -3629,49 +3615,10 @@
  });
  
  add_task(async function test_installedCounterMetric() {
+diff --git a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinLinux.js b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinLinux.js
 --- a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinLinux.js
 +++ b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinLinux.js
-@@ -72,10 +72,15 @@
-   const taskbarTab = createTaskbarTab(gRegistry, parsedURI, 0);
-   sinon.resetHistory();
- 
--  Assert.equal(
--    (await TaskbarTabsPin.pinTaskbarTab(taskbarTab)).shortcut,
--    "glib.mock.prgname.webapp-" + taskbarTab.id + ".desktop",
--    "Expected shortcut path is returned"
-+  const result = await TaskbarTabsPin.pinTaskbarTab(taskbarTab);
-+  Assert.deepEqual(
-+    result,
-+    {
-+      ok: true,
-+      shortcutRelativePath:
-+        "glib.mock.prgname.webapp-" + taskbarTab.id + ".desktop",
-+    },
-+    "The structured result contains the expected shortcut path"
-   );
- 
-   checkCreateLinuxDesktopEntryCall(taskbarTab);
-@@ -92,10 +97,15 @@
-   });
-   sinon.resetHistory();
- 
--  Assert.equal(
--    (await TaskbarTabsPin.pinTaskbarTab(invalidTaskbarTab)).shortcut,
--    "glib.mock.prgname.webapp-" + invalidTaskbarTab.id + ".desktop",
--    "Expected shortcut path is returned"
-+  const result = await TaskbarTabsPin.pinTaskbarTab(invalidTaskbarTab);
-+  Assert.deepEqual(
-+    result,
-+    {
-+      ok: true,
-+      shortcutRelativePath:
-+        "glib.mock.prgname.webapp-" + invalidTaskbarTab.id + ".desktop",
-+    },
-+    "The structured result contains the expected shortcut path"
-   );
- 
-   checkCreateLinuxDesktopEntryCall(invalidTaskbarTab);
-@@ -110,8 +120,14 @@
+@@ -113,8 +113,14 @@
    });
  
    sinon.resetHistory();
@@ -3687,6 +3634,7 @@
    Assert.equal(
      ShellService.deleteLinuxDesktopEntry.callCount,
      1,
+diff --git a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinMsix.js b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinMsix.js
 --- a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinMsix.js
 +++ b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinMsix.js
 @@ -25,8 +25,8 @@
@@ -3698,9 +3646,9 @@
 +sinon.stub(ShellService, "requestCreateAndPinSecondaryTile").resolves(true);
 +sinon.stub(ShellService, "requestDeleteSecondaryTile").resolves(true);
  
- sinon.stub(TaskbarTabsPin, "_getLocalization").returns({
-   formatValue(msg) {
-@@ -78,10 +78,14 @@
+ registerCleanupFunction(() => {
+   sinon.restore();
+@@ -71,10 +71,16 @@
    const taskbarTab = createTaskbarTab(gRegistry, parsedURI, 0);
    sinon.resetHistory();
  
@@ -3714,12 +3662,14 @@
 +    {
 +      ok: true,
 +      shortcutRelativePath: "taskbartab-" + taskbarTab.id,
++      shortcut: "taskbartab-" + taskbarTab.id,
++      rejected: false,
 +    },
 +    "The structured result contains the expected tile ID"
    );
  
    checkCreateSecondaryTileCall(taskbarTab);
-@@ -98,14 +102,40 @@
+@@ -91,16 +97,44 @@
    });
    sinon.resetHistory();
  
@@ -3733,14 +3683,16 @@
 +    {
 +      ok: true,
 +      shortcutRelativePath: "taskbartab-" + invalidTaskbarTab.id,
++      shortcut: "taskbartab-" + invalidTaskbarTab.id,
++      rejected: false,
 +    },
 +    "The structured result contains the expected tile ID"
    );
  
    checkCreateSecondaryTileCall(invalidTaskbarTab);
    gRegistry.removeTaskbarTab(invalidTaskbarTab.id);
-+});
-+
+ });
+ 
 +add_task(async function test_declined_pin_is_reported() {
 +  const taskbarTab = createTaskbarTab(
 +    gRegistry,
@@ -3761,10 +3713,12 @@
 +
 +  ShellService.requestCreateAndPinSecondaryTile.resolves(true);
 +  gRegistry.removeTaskbarTab(taskbarTab.id);
- });
- 
++});
++
  add_task(async function test_unpin() {
-@@ -116,8 +146,14 @@
+   const parsedURI = Services.io.newURI("https://example.com");
+   const tt = createTaskbarTab(gRegistry, parsedURI, 0);
+@@ -109,8 +143,14 @@
    });
  
    sinon.resetHistory();
@@ -3780,7 +3734,7 @@
    Assert.equal(
      ShellService.requestDeleteSecondaryTile.callCount,
      1,
-@@ -129,3 +165,29 @@
+@@ -122,3 +162,29 @@
      "requestDeleteSecondaryTile was called with the value in shortcutRelativePath"
    );
  });
@@ -3810,9 +3764,10 @@
 +  ShellService.requestDeleteSecondaryTile.resolves(true);
 +  gRegistry.removeTaskbarTab(taskbarTab.id);
 +});
+diff --git a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinWindows.js b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinWindows.js
 --- a/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinWindows.js
 +++ b/browser/components/taskbartabs/test/xpcshell/test_taskbarTabs_pinWindows.js
-@@ -27,7 +27,7 @@
+@@ -29,7 +29,7 @@
    ...ShellService.shellService,
    createShortcut: sinon.stub().resolves("dummy_path"),
    deleteShortcut: sinon.stub().resolves("dummy_path"),
@@ -3821,7 +3776,7 @@
    unpinShortcutFromTaskbar: sinon.stub(),
  };
  
-@@ -51,16 +51,20 @@
+@@ -53,16 +53,20 @@
  do_get_profile();
  
  async function attemptPin(aTaskbarTab, aDestFolder, aShortcutRelativePath) {
@@ -3834,11 +3789,10 @@
 -    ).shortcut,
 -    aShortcutRelativePath,
 -    "pinTaskbarTab returned expected relative path."
--  );
 +  const result = await TaskbarTabsPin.pinTaskbarTab(
 +    aTaskbarTab,
 +    await TaskbarTabsUtils.getDefaultIcon()
-+  );
+   );
 +  Assert.ok(result.ok, "pinTaskbarTab reported success.");
 +  Assert.ok(result.shortcutRelativePath, "A shortcut path was returned.");
 +  if (aShortcutRelativePath) {
@@ -3852,7 +3806,7 @@
    ok(
      ShellService.writeShortcutIcon.calledOnce,
      `Icon creation should have been called.`
-@@ -76,8 +80,8 @@
+@@ -78,8 +82,8 @@
    );
    Assert.equal(
      kMockNativeShellService.createShortcut.firstCall.args[7],
@@ -3863,7 +3817,7 @@
    );
    ok(
      kMockNativeShellService.pinShortcutToTaskbar.calledOnce,
-@@ -93,6 +97,8 @@
+@@ -95,6 +99,8 @@
      kMockNativeShellService.createShortcut.firstCall.args[7],
      `The created and pinned shortcuts should be the same file.`
    );
@@ -3872,7 +3826,7 @@
  }
  
  function shellUnpinCalled(aShortcutRelativePath) {
-@@ -130,6 +136,27 @@
+@@ -132,6 +138,27 @@
    registry.removeTaskbarTab(taskbarTab.id);
  });
  
@@ -3900,7 +3854,7 @@
  add_task(async function test_pin_location_dos_name() {
    const parsedURI = Services.io.newURI("https://aux.test");
    const invalidTaskbarTab = createTaskbarTab(registry, parsedURI, 0);
-@@ -138,8 +165,6 @@
+@@ -140,8 +167,6 @@
    await attemptPin(
      invalidTaskbarTab,
      "Programs",
@@ -3909,7 +3863,7 @@
      "[formatValue_taskbar-tab-shortcut-folder]\\Untitled.lnk"
    );
  
-@@ -155,11 +180,13 @@
+@@ -157,11 +182,13 @@
    });
    sinon.resetHistory();
  
@@ -3917,18 +3871,17 @@
 -    invalidTaskbarTab,
 -    "Programs",
 -    "[formatValue_taskbar-tab-shortcut-folder]\\__ ____ __ __ Not a valid. filename__! __ __ ____ __..lnk"
--  );
 +  const result = await attemptPin(invalidTaskbarTab, "Programs");
 +  const basename = result.shortcutRelativePath.split("\\").at(-1);
 +  Assert.ok(
 +    !/[<>:"/\\|?*\u0000-\u001f]/.test(basename),
 +    "The visible shortcut name contains no invalid Windows characters"
-+  );
+   );
 +  Assert.ok(basename.endsWith(".lnk"), "The shortcut keeps its extension");
  
    registry.removeTaskbarTab(invalidTaskbarTab.id);
  });
-@@ -176,10 +203,61 @@
+@@ -178,12 +205,63 @@
    await attemptPin(
      invalidTaskbarTab,
      "Programs",
@@ -3937,8 +3890,8 @@
    );
  
    registry.removeTaskbarTab(invalidTaskbarTab.id);
-+});
-+
+ });
+ 
 +add_task(async function test_concurrent_same_name_shortcuts_do_not_collide() {
 +  const sharedName = `Concurrent ${Services.uuid
 +    .generateUUID()
@@ -3988,17 +3941,18 @@
 +
 +  registry.removeTaskbarTab(first.id);
 +  registry.removeTaskbarTab(second.id);
- });
- 
++});
++
  add_task(async function test_unpin() {
-@@ -190,8 +268,14 @@
+   const exampleUrl = Services.io.newURI("https://example.com");
+   const tt = createTaskbarTab(registry, exampleUrl, 0);
+@@ -192,8 +270,14 @@
    });
  
    sinon.resetHistory();
 -  await TaskbarTabsPin.unpinTaskbarTab(tt);
--
 +  const result = await TaskbarTabsPin.unpinTaskbarTab(tt);
-+
+ 
 +  Assert.ok(result.ok, "unpinTaskbarTab reported success");
 +  Assert.strictEqual(
 +    result.shortcutRelativePath,
@@ -4008,7 +3962,7 @@
    shellUnpinCalled("somewhere else\\shortcut name.lnk");
  });
  
-@@ -213,8 +297,231 @@
+@@ -215,31 +299,231 @@
      await TaskbarTabsUtils.getDefaultIcon()
    );
    Assert.equal(result.rejected, true, "A declined pin is reported");
@@ -4018,7 +3972,11 @@
    pinShortcutToTaskbar.resolves();
    registry.removeTaskbarTab(taskbarTab.id);
  });
-+
+ 
+-add_task(async function test_pin_error_returns_shortcut() {
+-  const parsedURI = Services.io.newURI("https://www.example.com");
+-  const taskbarTab = createTaskbarTab(registry, parsedURI, 0);
+-  const { pinShortcutToTaskbar } = kMockNativeShellService;
 +add_task(async function test_failed_unpin_keeps_retryable_shortcut_state() {
 +  const taskbarTab = createTaskbarTab(
 +    registry,
@@ -4027,11 +3985,13 @@
 +  );
 +  const shortcutRelativePath = "retry\\shortcut.lnk";
 +  registry.patchTaskbarTab(taskbarTab, { shortcutRelativePath });
-+  sinon.resetHistory();
+   sinon.resetHistory();
 +  kMockNativeShellService.unpinShortcutFromTaskbar.throws(
 +    new Error("unpin failed")
 +  );
-+
+ 
+-  pinShortcutToTaskbar.rejects(new Error("Pin failed"));
+-  let result = await TaskbarTabsPin.pinTaskbarTab(
 +  const result = await TaskbarTabsPin.unpinTaskbarTab(taskbarTab);
 +
 +  Assert.ok(!result.ok, "The failed operating-system unpin is reported");
@@ -4111,10 +4071,10 @@
 +  kMockNativeShellService.pinShortcutToTaskbar.rejects(new Error("pin failed"));
 +
 +  const result = await TaskbarTabsPin.pinTaskbarTab(
-+    taskbarTab,
-+    await TaskbarTabsUtils.getDefaultIcon()
-+  );
-+
+     taskbarTab,
+     await TaskbarTabsUtils.getDefaultIcon()
+   );
+ 
 +  Assert.ok(!result.ok, "The failed operating-system pin is reported");
 +  Assert.ok(
 +    kMockNativeShellService.deleteShortcut.calledOnce,
@@ -4149,7 +4109,10 @@
 +  );
 +
 +  Assert.ok(!result.ok, "A rejected Windows pin is reported as a failure");
-+  Assert.strictEqual(
+   Assert.strictEqual(
+-    result.shortcut,
+-    kMockNativeShellService.createShortcut.firstCall.args[7],
+-    "The created shortcut is returned so that it can be deleted later"
 +    result.shortcutRelativePath,
 +    null,
 +    "A rejected pin does not expose the partial shortcut"
@@ -4157,8 +4120,10 @@
 +  Assert.ok(
 +    kMockNativeShellService.deleteShortcut.calledOnce,
 +    "The shortcut created before rejection is removed"
-+  );
-+
+   );
+-  Assert.strictEqual(result.rejected, false, "A failed pin is not a rejection");
+ 
+-  pinShortcutToTaskbar.resolves();
 +  kMockNativeShellService.pinShortcutToTaskbar.resolves(
 +    Ci.nsIWindowsShellService.PINNED
 +  );
@@ -4239,5 +4204,5 @@
 +  );
 +
 +  kMockNativeShellService.deleteShortcut.resolves("dummy_path");
-+  registry.removeTaskbarTab(taskbarTab.id);
-+});
+   registry.removeTaskbarTab(taskbarTab.id);
+ });

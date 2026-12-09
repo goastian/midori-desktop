@@ -1,16 +1,24 @@
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -585,14 +585,14 @@
-   if (redesignEnabled) {
-     categorySync.setAttribute("data-l10n-id", "pane-account-sync-title2");
-     categorySync.iconSrc = "chrome://browser/skin/fxa/avatar-empty.svg";
--    categorySync.hidden = false;
-+    categorySync.hidden = !accountsEnabled;
-   } else if (accountsEnabled) {
-     categorySync.hidden = false;
-     register_module("paneSync", gSyncPane);
+@@ -446,6 +446,7 @@
+       "securityPrivacyStatus",
+       "securityPrivacyWarnings",
+       "etpStatus",
++      "midoriBlocker",
+       "ipprotection",
+       "cookiesAndSiteData",
+       "history",
+@@ -599,9 +600,15 @@
+       );
    }
+ 
++  let accountsEnabled = Services.prefs.getBoolPref(
++    "identity.fxaccounts.enabled"
++  );
++  if (!accountsEnabled) {
++    document.getElementById("category-sync").hidden = true;
++  }
    register_module("paneSearchResults", gSearchResultsPane);
    for (let [id, config] of Object.entries(CONFIG_PANES)) {
 -    if (!redesignEnabled && config.replaces) {
@@ -18,7 +26,7 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
        continue;
      }
  
-@@ -637,6 +637,11 @@
+@@ -635,6 +642,11 @@
  
    let categories = document.getElementById("categories");
    categories.addEventListener("change-view", event => {
@@ -30,7 +38,7 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
      gotoPref(event.target.view);
    });
  
-@@ -729,10 +734,13 @@
+@@ -728,10 +740,13 @@
  ) {
    let redesignEnabled = srdSectionPrefs.all;
    let categories = document.getElementById("categories");
@@ -46,3 +54,13 @@ diff --git a/browser/components/preferences/preferences.js b/browser/components/
    let hash = document.location.hash;
    let category = aCategory || hash.substring(1) || kDefaultCategoryInternalName;
  
+@@ -754,6 +769,9 @@
+   }
+ 
+   category = friendlyPrefCategoryNameToInternalName(category);
++  if (category === "paneSync" && !accountsEnabled) {
++    category = "paneHome";
++  }
+   if (category != "paneSearchResults") {
+     gSearchResultsPane.query = null;
+     gSearchResultsPane.searchInput.value = "";

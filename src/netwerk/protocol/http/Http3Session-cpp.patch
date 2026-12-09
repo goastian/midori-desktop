@@ -19,7 +19,7 @@ diff --git a/netwerk/protocol/http/Http3Session.cpp b/netwerk/protocol/http/Http
  extern const nsCString& TRRProviderKey();
  
  const uint64_t HTTP3_APP_ERROR_NO_ERROR = 0x100;
-@@ -168,6 +172,10 @@
+@@ -183,6 +187,10 @@
  
    nsresult rv;
    if (mUseNSPRForIO) {
@@ -30,16 +30,16 @@ diff --git a/netwerk/protocol/http/Http3Session.cpp b/netwerk/protocol/http/Http
      rv = NeqoHttp3Conn::InitUseNSPRForIO(
          mSocketControl->GetHostName(), alpn, selfAddr, peerAddr,
          gHttpHandler->DefaultQpackTableSize(),
-@@ -176,7 +184,7 @@
+@@ -191,7 +199,7 @@
          StaticPrefs::network_http_http3_max_stream_data(),
          StaticPrefs::network_http_http3_version_negotiation_enabled(),
          mConnInfo->GetWebTransport(), gHttpHandler->Http3QlogDir(), idleTimeout,
--        fastPto, getter_AddRefs(mHttp3Connection));
-+        fastPto, isOuterConnection, getter_AddRefs(mHttp3Connection));
+-        fastPto, pacingEnabled, getter_AddRefs(mHttp3Connection));
++        fastPto, pacingEnabled, isOuterConnection, getter_AddRefs(mHttp3Connection));
    } else {
      rv = NeqoHttp3Conn::Init(
          mSocketControl->GetHostName(), alpn, selfAddr, peerAddr,
-@@ -186,7 +194,7 @@
+@@ -201,7 +209,7 @@
          StaticPrefs::network_http_http3_max_stream_data(),
          StaticPrefs::network_http_http3_version_negotiation_enabled(),
          mConnInfo->GetWebTransport(), gHttpHandler->Http3QlogDir(), idleTimeout,
@@ -48,7 +48,7 @@ diff --git a/netwerk/protocol/http/Http3Session.cpp b/netwerk/protocol/http/Http
          getter_AddRefs(mHttp3Connection));
    }
    if (NS_FAILED(rv)) {
-@@ -1225,6 +1233,25 @@
+@@ -1260,6 +1268,25 @@
    }
  
    if (mUseNSPRForIO) {
@@ -74,7 +74,7 @@ diff --git a/netwerk/protocol/http/Http3Session.cpp b/netwerk/protocol/http/Http
      mSocket = socket;
      nsresult rv = mHttp3Connection->ProcessOutputAndSendUseNSPRForIO(
          this,
-@@ -1248,7 +1275,18 @@
+@@ -1283,7 +1310,18 @@
  
            LOG(("Http3Session::ProcessOutput sending packet rv=%d osError=%d",
                 static_cast<int32_t>(rv), NS_FAILED(rv) ? PR_GetOSError() : 0));
@@ -94,7 +94,7 @@ diff --git a/netwerk/protocol/http/Http3Session.cpp b/netwerk/protocol/http/Http
              if (rv == NS_ERROR_OUT_OF_MEMORY) {
                // NSPR maps ENOBUFS to PR_INSUFFICIENT_RESOURCES_ERROR, which
                // becomes NS_ERROR_OUT_OF_MEMORY. On macOS/BSD, ENOBUFS means
-@@ -1273,6 +1311,12 @@
+@@ -1308,6 +1346,12 @@
            self->SetupTimer(timeout);
          });
      mSocket = nullptr;
@@ -107,7 +107,7 @@ diff --git a/netwerk/protocol/http/Http3Session.cpp b/netwerk/protocol/http/Http
      return rv;
    }
  
-@@ -2412,6 +2456,25 @@
+@@ -2503,6 +2547,25 @@
    mWebTransportSessions.RemoveElement(aStream);
    mWebTransportStreams.RemoveElement(aStream);
    mTunnelStreams.RemoveElement(aStream);
@@ -133,7 +133,7 @@ diff --git a/netwerk/protocol/http/Http3Session.cpp b/netwerk/protocol/http/Http
    // Close(NS_OK) implies that the NeqoHttp3Conn will be closed, so we can only
    // do this when there is no Http3Steeam, WebTransportSession and
    // WebTransportStream.
-@@ -3231,8 +3294,10 @@
+@@ -3393,8 +3456,10 @@
         this, aData.Length(), aTrackingId));
    // Connect-UDP (MASQUE) doesn't use WebTransport send groups or send order,
    // so pass 0 for both (0 = null sendGroup, 0 = default sendOrder).

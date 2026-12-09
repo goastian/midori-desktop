@@ -1,38 +1,169 @@
-diff --git a/browser/components/preferences/privacy.inc.xhtml b/browser/components/preferences/privacy.inc.xhtml
-index 78e2e934cf33cc98a4d04e4510b695d6e4e10ce1..327e685af5338df63d22dc7a386b7f4a33da448b 100644
---- a/browser/components/preferences/privacy.inc.xhtml
-+++ b/browser/components/preferences/privacy.inc.xhtml
-@@ -21,6 +21,33 @@
- <!-- Enhanced Tracking Protection Status Section -->
- <html:setting-group groupid="etpStatus" id="etpStatusCard" data-category="panePrivacy" data-subcategory="etpStatus" hidden="true" data-srd-migrated=""></html:setting-group>
+diff --git a/browser/components/preferences/config/privacy.mjs b/browser/components/preferences/config/privacy.mjs
+--- a/browser/components/preferences/config/privacy.mjs
++++ b/browser/components/preferences/config/privacy.mjs
+@@ -964,6 +964,7 @@
+     ],
+   },
+   etpStatus: {
++    hidden: true,
+     subcategory: "etpStatus",
+     headingLevel: 2,
+     l10nId: "preferences-etp-status-header",
+@@ -1002,6 +1003,56 @@
+       },
+     ],
+   },
++  midoriBlocker: {
++    subcategory: "midori-blocker",
++    headingLevel: 2,
++    l10nId: "midori-blocker-header",
++    items: [
++      {
++        id: "midoriBlockerMigrationNotice",
++        l10nId: "midori-blocker-migration-warning",
++        control: "moz-message-bar",
++        controlAttrs: {
++          type: "warning",
++        },
++      },
++      {
++        id: "midoriBlockerEnabled",
++        l10nId: "midori-blocker-enabled-toggle",
++        control: "moz-checkbox",
++      },
++      {
++        id: "midoriBlockerShowButton",
++        l10nId: "midori-blocker-show-button-pref",
++        control: "moz-checkbox",
++      },
++      {
++        id: "midoriBlockerShowBadge",
++        l10nId: "midori-blocker-show-badge-pref",
++        control: "moz-checkbox",
++      },
++      {
++        id: "midoriBlockerManageLists",
++        l10nId: "midori-blocker-manage-lists-button",
++        control: "moz-box-button",
++      },
++      {
++        id: "midoriBlockerCustomLists",
++        l10nId: "midori-blocker-custom-lists-button",
++        control: "moz-box-button",
++      },
++      {
++        id: "midoriBlockerMyFilters",
++        l10nId: "midori-blocker-my-filters-button",
++        control: "moz-box-button",
++      },
++      {
++        id: "midoriBlockerExceptions",
++        l10nId: "midori-blocker-exceptions-button",
++        control: "moz-box-button",
++      },
++    ],
++  },
+   etpBanner: {
+     card: "never",
+     items: [
+@@ -3825,6 +3876,100 @@
+   },
+ });
  
-+<groupbox id="midoriBlockerGroup" data-category="panePrivacy" data-subcategory="midori-blocker">
-+  <label><html:h2 data-l10n-id="midori-blocker-header"/></label>
-+  <description data-l10n-id="midori-blocker-intro-description"/>
-+  <description id="midoriBlockerMigrationNotice" hidden="true"/>
-+  <vbox class="indent">
-+    <checkbox id="midoriBlockerEnabled"
-+              preference="midori.blocker.enabled"
-+              data-l10n-id="midori-blocker-enabled-toggle"/>
-+    <checkbox id="midoriBlockerShowButton"
-+              preference="midori.blocker.ui.enabled"
-+              data-l10n-id="midori-blocker-show-button-pref"/>
-+    <checkbox id="midoriBlockerShowBadge"
-+              preference="midori.blocker.showBadge"
-+              data-l10n-id="midori-blocker-show-badge-pref"/>
-+    <hbox>
-+      <button id="midoriBlockerManageLists"
-+              data-l10n-id="midori-blocker-manage-lists-button"/>
-+      <button id="midoriBlockerCustomLists"
-+              data-l10n-id="midori-blocker-custom-lists-button"/>
-+      <button id="midoriBlockerMyFilters"
-+              data-l10n-id="midori-blocker-my-filters-button"/>
-+      <button id="midoriBlockerExceptions"
-+              data-l10n-id="midori-blocker-exceptions-button"/>
-+    </hbox>
-+  </vbox>
-+</groupbox>
++Preferences.addAll([
++  { id: "midori.blocker.enabled", type: "bool" },
++  { id: "midori.blocker.ui.enabled", type: "bool" },
++  { id: "midori.blocker.showBadge", type: "bool" },
++]);
 +
- <!-- Tracking / Content Blocking -->
- <groupbox id="trackingGroup" data-category="panePrivacy" data-srd-groupid="etpStatus" hidden="true" aria-describedby="contentBlockingDescription" class="highlighting-group">
-   <label id="contentBlockingHeader"><html:h2 data-l10n-id="content-blocking-enhanced-tracking-protection"/></label>
++Preferences.addSetting({
++  id: "midoriBlockerEnabled",
++  pref: "midori.blocker.enabled",
++});
++
++Preferences.addSetting({
++  id: "midoriBlockerShowButton",
++  pref: "midori.blocker.ui.enabled",
++});
++
++Preferences.addSetting({
++  id: "midoriBlockerShowBadge",
++  pref: "midori.blocker.showBadge",
++});
++
++Preferences.addSetting({
++  id: "midoriBlockerMigrationNotice",
++  visible() {
++    let state = parseMidoriBlockerMigrationNotice();
++    return Boolean(
++      state?.migrated && Number(state?.unsupportedCount || 0) >= 1
++    );
++  },
++  getControlConfig(config) {
++    let state = parseMidoriBlockerMigrationNotice();
++    return {
++      ...config,
++      l10nArgs: {
++        count: Number(state?.unsupportedCount || 0),
++        path: String(state?.backupPath || ""),
++      },
++    };
++  },
++});
++
++function parseMidoriBlockerMigrationNotice() {
++  try {
++    return JSON.parse(
++      Services.prefs.getStringPref("midori.blocker.legacyMigrationNotice", "")
++    );
++  } catch (_) {
++    return null;
++  }
++}
++
++Preferences.addSetting({
++  id: "midoriBlockerManageLists",
++  onUserClick() {
++    gSubDialog.open(
++      "chrome://browser/content/preferences/dialogs/midoriBlockerFilterLists.xhtml"
++    );
++  },
++});
++
++Preferences.addSetting({
++  id: "midoriBlockerCustomLists",
++  onUserClick() {
++    gSubDialog.open(
++      "chrome://browser/content/preferences/dialogs/midoriBlockerCustomFilterLists.xhtml"
++    );
++  },
++});
++
++Preferences.addSetting({
++  id: "midoriBlockerMyFilters",
++  onUserClick() {
++    gSubDialog.open(
++      "chrome://browser/content/preferences/dialogs/midoriBlockerCustomFilters.xhtml"
++    );
++  },
++});
++
++Preferences.addSetting({
++  id: "midoriBlockerExceptions",
++  onUserClick() {
++    gSubDialog.open(
++      "chrome://browser/content/preferences/dialogs/permissions.xhtml",
++      undefined,
++      {
++        permissionType: "midori-blocker",
++        prefilledHost: "",
++        allowVisible: true,
++        hideStatusColumn: true,
++      }
++    );
++  },
++});
++
+ Preferences.addSetting({
+   id: "urlbarNimbusListener",
+   setup(onChange) {

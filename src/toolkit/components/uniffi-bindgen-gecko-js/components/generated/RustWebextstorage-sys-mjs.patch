@@ -1,3 +1,4 @@
+diff --git a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs b/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs
 --- a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs
 +++ b/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustWebextstorage.sys.mjs
 @@ -1177,6 +1177,31 @@
@@ -32,10 +33,11 @@
  }
  
  /**
-@@ -1408,6 +1433,57 @@
+@@ -1407,6 +1432,57 @@
+             FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
          )
      }
- 
++
 +
 +    /**
 +     * compareAndReplace
@@ -53,7 +55,7 @@
 +        FfiConverterTypeJsonValue.checkType(expected);
 +        FfiConverterTypeJsonValue.checkType(desired);
 +        const result = await UniFFIScaffolding.callAsyncWrapper(
-+            417, // uniffi_webext_storage_fn_method_webextstoragestore_compare_and_replace
++            591, // uniffi_webext_storage_fn_method_webextstoragestore_compare_and_replace
 +            FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
 +            FfiConverterString.lower(extId),
 +            FfiConverterTypeJsonValue.lower(expected),
@@ -76,7 +78,7 @@
 +       
 +        FfiConverterString.checkType(extId);
 +        const result = await UniFFIScaffolding.callAsyncWrapper(
-+            418, // uniffi_webext_storage_fn_method_webextstoragestore_get_sync_snapshot
++            592, // uniffi_webext_storage_fn_method_webextstoragestore_get_sync_snapshot
 +            FfiConverterTypeWebExtStorageStore.lowerReceiver(this),
 +            FfiConverterString.lower(extId),
 +        )
@@ -86,7 +88,6 @@
 +            FfiConverterTypeWebExtStorageApiError.lift.bind(FfiConverterTypeWebExtStorageApiError),
 +        )
 +    }
-+
+ 
  }
  
- // Export the FFIConverter object to make external types work.

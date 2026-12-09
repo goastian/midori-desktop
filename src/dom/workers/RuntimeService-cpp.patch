@@ -1,7 +1,8 @@
 diff --git a/dom/workers/RuntimeService.cpp b/dom/workers/RuntimeService.cpp
+index 1d041a62f2..221ac1b644 100644
 --- a/dom/workers/RuntimeService.cpp
 +++ b/dom/workers/RuntimeService.cpp
-@@ -2367,6 +2367,10 @@
+@@ -2368,6 +2368,10 @@ WorkerThreadPrimaryRunnable::Run() {
        return NS_ERROR_FAILURE;
      }
  
@@ -12,16 +13,16 @@ diff --git a/dom/workers/RuntimeService.cpp b/dom/workers/RuntimeService.cpp
      nsWeakPtr globalScopeSentinel;
      nsWeakPtr debuggerScopeSentinel;
      // Never use the following pointers without checking their corresponding
-@@ -2414,6 +2418,8 @@
- 
-         mWorkerPrivate->RunShutdownTasks();
- 
+@@ -2415,6 +2419,8 @@ WorkerThreadPrimaryRunnable::Run() {
+             // that means in practice is that we're relying on it being kept
+             // alive while we run.  Hopefully.
+             MOZ_KnownLive(mWorkerPrivate)->DoRunLoop(cx);
 +        mWorkerPrivate->UpdateCpuBudgetRole(false);
 +        restoreCpuRole.release();
-         BackgroundChild::CloseForCurrentThread();
- 
-         PROFILER_CLEAR_JS_CONTEXT();
-@@ -2513,7 +2519,7 @@
+             // The AutoJSAPI in DoRunLoop should have reported any exceptions
+             // left on cx.
+             MOZ_ASSERT(!JS_IsExceptionPending(cx));
+@@ -2524,7 +2530,7 @@ WorkerThreadPrimaryRunnable::FinishedRunnable::Run() {
  
    SafeRefPtr<WorkerThread> thread = std::move(mThread);
    if (thread->ShutdownRequired()) {

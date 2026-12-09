@@ -6,10 +6,10 @@ diff --git a/netwerk/protocol/http/nsHttpHandler.cpp b/netwerk/protocol/http/nsH
      "image.http.accept",
      "image.jxl.enabled",
 +    "midori.performance.network.experimental.downloadBps",
-     nullptr,
  };
  
-@@ -1291,6 +1292,18 @@
+ nsresult nsHttpHandler::Init() {
+@@ -1265,6 +1266,18 @@
  #define MULTI_PREF_CHANGED(p) \
    ((pref == nullptr) || !strncmp(pref, p, sizeof(p) - 1))
  

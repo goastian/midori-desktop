@@ -1,4 +1,5 @@
 diff --git a/netwerk/protocol/http/Http2StreamBase.cpp b/netwerk/protocol/http/Http2StreamBase.cpp
+index e1a832dd32..25b6c3b9d0 100644
 --- a/netwerk/protocol/http/Http2StreamBase.cpp
 +++ b/netwerk/protocol/http/Http2StreamBase.cpp
 @@ -17,6 +17,7 @@
@@ -7,9 +8,9 @@ diff --git a/netwerk/protocol/http/Http2StreamBase.cpp b/netwerk/protocol/http/H
  #include "Http2StreamBase.h"
 +#include "MidoriNetworkBudget.h"
  #include "mozilla/BasePrincipal.h"
- #include "mozilla/Components.h"
  #include "mozilla/StaticPrefs_network.h"
-@@ -537,6 +538,21 @@
+ #include "mozilla/glean/NetwerkProtocolHttpMetrics.h"
+@@ -537,6 +538,21 @@ nsresult Http2StreamBase::GenerateOpen() {
    return NS_OK;
  }
  
@@ -31,17 +32,17 @@ diff --git a/netwerk/protocol/http/Http2StreamBase.cpp b/netwerk/protocol/http/H
  void Http2StreamBase::AdjustInitialWindow() {
    // The default initial_window is sized for pushed streams. When we
    // generate a client pulled stream we want to disable flow control for
-@@ -561,6 +577,13 @@
-   } else {
-     MOZ_ASSERT(session->InitialRwin() >= mClientReceiveWindow);
+@@ -563,6 +579,13 @@ void Http2StreamBase::AdjustInitialWindow() {
      bump = session->InitialRwin() - mClientReceiveWindow;
-+  }
-+
+   }
+ 
 +  if (const uint32_t rate = MidoriNetworkBudget::DownloadRate()) {
 +    const uint32_t target = std::max(session->PushAllowance(), rate / 2);
 +    bump = mClientReceiveWindow < target
 +               ? std::min<uint64_t>(bump, target - mClientReceiveWindow)
 +               : 0;
-   }
- 
++  }
++
    LOG3(("AdjustInitialwindow increased flow control window %p 0x%X %u\n", this,
+         wireStreamId, bump));
+   if (!bump) {  // nothing to do

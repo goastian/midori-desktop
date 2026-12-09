@@ -1,17 +1,19 @@
+diff --git a/third_party/libwebrtc/video/video_receive_stream2.cc b/third_party/libwebrtc/video/video_receive_stream2.cc
+index 1a622af14b..ab55a72d3e 100644
 --- a/third_party/libwebrtc/video/video_receive_stream2.cc
 +++ b/third_party/libwebrtc/video/video_receive_stream2.cc
-@@ -97,6 +97,10 @@
- #include "video/task_queue_frame_decode_scheduler.h"
+@@ -98,6 +98,10 @@
  #include "video/video_stream_buffer_controller.h"
  #include "video/video_stream_decoder2.h"
-+
+ 
 +extern "C" bool MidoriMediaTraceEnabled();
 +extern "C" void MidoriMediaTraceDecode(uint32_t, const void*, uint32_t, double,
 +                                       double, bool);
- 
++
  namespace webrtc {
  
-@@ -904,6 +908,10 @@
+ namespace internal {
+@@ -923,6 +927,10 @@ void VideoReceiveStream2::RequestKeyFrame(Timestamp now) {
  
  void VideoReceiveStream2::OnCompleteFrame(std::unique_ptr<EncodedFrame> frame) {
    RTC_DCHECK_RUN_ON(&worker_sequence_checker_);
@@ -20,9 +22,9 @@
 +                           frame->RtpTimestamp(), 0, 0, true);
 +  }
  
-   if (std::optional<VideoPlayoutDelay> playout_delay =
-           frame->EncodedImage().PlayoutDelay()) {
-@@ -986,6 +994,10 @@
+   std::optional<VideoPlayoutDelay> playout_delay =
+       frame->EncodedImage().PlayoutDelay();
+@@ -1007,6 +1015,10 @@ void VideoReceiveStream2::OnEncodedFrame(std::unique_ptr<EncodedFrame> frame) {
      if (decoder_stopped_)
        return;
      uint32_t rtp_timestamp = frame->RtpTimestamp();
