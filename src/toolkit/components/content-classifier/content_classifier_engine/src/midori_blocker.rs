@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use adblock::{lists::FilterSet, resources::Resource, Engine};
+use adblock::{resources::Resource, Engine};
 use nserror::{nsresult, NS_ERROR_FAILURE, NS_ERROR_INVALID_ARG, NS_OK};
 use nsstring::{nsACString, nsCString};
 use thin_vec::ThinVec;
@@ -13,13 +13,7 @@ pub struct MidoriBlockerFFIEngine {
 
 #[no_mangle]
 pub unsafe extern "C" fn midori_blocker_initialize_domain_resolver() -> nsresult {
-    let result = super::content_classifier_initialize_domain_resolver();
-    if result.failed() {
-        return result;
-    }
-    let resolver = Box::new(SchemelessSiteResolver {});
-    let _ = adblock::url_parser::set_domain_resolver(resolver);
-    return NS_OK;
+    super::content_classifier_initialize_domain_resolver()
 }
 
 #[no_mangle]
@@ -31,15 +25,7 @@ pub unsafe extern "C" fn midori_blocker_engine_from_rules(
         return NS_ERROR_INVALID_ARG;
     }
 
-    let capacity = rules.iter().map(|list| list.len() + 1).sum();
-    let mut list_text = String::with_capacity(capacity);
-    for list in rules {
-        list_text.push_str(&String::from_utf8_lossy(list.as_ref()));
-        list_text.push('\n');
-    }
-    let mut filter_set = FilterSet::new(false);
-    filter_set.add_filter_list(list_text, adblock::lists::ParseOptions::default());
-    let engine = Engine::new_with_filter_set(filter_set);
+    let engine = super::engine_from_rules(rules);
 
     let boxed_engine = Box::new(MidoriBlockerFFIEngine { engine });
     *out_engine = Box::into_raw(boxed_engine);
@@ -368,15 +354,4 @@ pub unsafe extern "C" fn midori_blocker_engine_use_resources(
 
     (*engine).engine.use_resources(resources);
     NS_OK
-}
-
-struct SchemelessSiteResolver {}
-
-impl adblock::url_parser::ResolvesDomain for SchemelessSiteResolver {
-    fn get_host_domain(&self, host: &str) -> (usize, usize) {
-        etp_engine::url_parser::ResolvesDomain::get_host_domain(
-            &super::SchemelessSiteResolver {},
-            host,
-        )
-    }
 }

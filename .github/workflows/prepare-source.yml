@@ -60,6 +60,9 @@ jobs:
         with:
           python-version-file: .python-version
 
+      - name: Setup Rust
+        run: bash scripts/setup-ci-rust.sh
+
       - name: Configure Git identity
         run: |
           git config --global user.name "github-actions[bot]"
@@ -84,6 +87,10 @@ jobs:
 
       - name: Import patches
         run: npm run import
+
+      - name: Verify Mach startup
+        working-directory: engine
+        run: python3 ./mach --no-interactive help > /dev/null
 
       - name: Prepare language packs
         run: python3 scripts/prepare_l10n.py --no-cleanup

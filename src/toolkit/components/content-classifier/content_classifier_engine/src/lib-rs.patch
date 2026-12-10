@@ -1,12 +1,76 @@
 diff --git a/toolkit/components/content-classifier/content_classifier_engine/src/lib.rs b/toolkit/components/content-classifier/content_classifier_engine/src/lib.rs
+index ecfe964e57..32486de8b0 100644
 --- a/toolkit/components/content-classifier/content_classifier_engine/src/lib.rs
 +++ b/toolkit/components/content-classifier/content_classifier_engine/src/lib.rs
-@@ -1,6 +1,8 @@
- /* This Source Code Form is subject to the terms of the Mozilla Public
+@@ -2,9 +2,11 @@
   * License, v. 2.0. If a copy of the MPL was not distributed with this
   * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-+
-+mod midori_blocker;
  
++mod midori_blocker;
++
  use std::sync::Mutex;
  
+-use adblock::Engine;
++use adblock::{lists::FilterSet, Engine};
+ use cstr::cstr;
+ use nserror::{nsresult, NS_ERROR_INVALID_ARG, NS_ERROR_SERVICE_NOT_AVAILABLE, NS_OK};
+ use nsstring::{nsACString, nsCString};
+@@ -41,6 +43,18 @@ pub extern "C" fn content_classifier_teardown_domain_resolver() {
+     }
+ }
+ 
++fn engine_from_rules(rules: &ThinVec<nsCString>) -> Engine {
++    let capacity = rules.iter().map(|list| list.len() + 1).sum();
++    let mut list_text = String::with_capacity(capacity);
++    for list in rules {
++        list_text.push_str(&String::from_utf8_lossy(list.as_ref()));
++        list_text.push('\n');
++    }
++    let mut filter_set = FilterSet::new(false);
++    filter_set.add_filter_list(list_text, adblock::lists::ParseOptions::default());
++    Engine::new_with_filter_set(filter_set)
++}
++
+ #[no_mangle]
+ pub unsafe extern "C" fn content_classifier_engine_from_rules(
+     rules: &ThinVec<nsCString>,
+@@ -50,18 +64,7 @@ pub unsafe extern "C" fn content_classifier_engine_from_rules(
+         return NS_ERROR_INVALID_ARG;
+     }
+ 
+-    let rules_vec: Vec<String> = rules
+-        .iter()
+-        .map(|r| String::from_utf8_lossy(r.as_ref()).to_string())
+-        .collect();
+-
+-    let engine = Engine::from_rules(
+-        rules_vec,
+-        adblock::lists::ParseOptions {
+-            ..adblock::lists::ParseOptions::default()
+-        },
+-    );
+-
++    let engine = engine_from_rules(rules);
+     let boxed_engine = Box::new(ContentClassifierFFIEngine { engine });
+     *out_engine = Box::into_raw(boxed_engine);
+     NS_OK
+@@ -107,16 +110,17 @@ pub unsafe extern "C" fn content_classifier_engine_check_network_request_prepars
+         &source_schemeless_site_str,
+         &request_type_str,
+         third_party,
++        "", // The ESR classifier does not provide a request method.
+     );
+ 
+     let result = engine.check_network_request_subset(&request, previously_matched_rule, false);
+ 
+-    *out_matched = result.matched;
++    *out_matched = result.should_block();
+     *out_important = result.important;
+ 
+     if !out_exception.is_null() {
+         if let Some(exception) = result.exception {
+-            (*out_exception).assign(&exception);
++            (*out_exception).assign(&exception.to_string());
+         } else {
+             (*out_exception).truncate();
+         }

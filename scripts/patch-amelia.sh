@@ -16,6 +16,7 @@ AMELIA_PKG="node_modules/@goastian/amelia/dist/commands/package.js"
 AMELIA_ADDON="node_modules/@goastian/amelia/dist/commands/download/addon.js"
 AMELIA_BRANDING="node_modules/@goastian/amelia/dist/commands/patches/branding-patch.js"
 AMELIA_INIT="node_modules/@goastian/amelia/dist/commands/init.js"
+AMELIA_BOOTSTRAP="node_modules/@goastian/amelia/dist/commands/bootstrap.js"
 AMELIA_ERROR_HANDLER="node_modules/@goastian/amelia/dist/utils/error-handler.js"
 
 if [ -f "$AMELIA_ERROR_HANDLER" ]; then
@@ -55,6 +56,25 @@ new vm.Script(content, { filename: file });
 fs.writeFileSync(file, content, 'utf8');
 NODE
   echo "[patch-amelia] Full source commits use quiet output."
+fi
+if [ -f "$AMELIA_BOOTSTRAP" ]; then
+  node <<'NODE'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const file = 'node_modules/@goastian/amelia/dist/commands/bootstrap.js';
+let source = fs.readFileSync(file, 'utf8');
+const dispatch = "        args: ['bootstrap', ...arguments_],\n        cwd: constants_1.ENGINE_DIR,\n";
+const patchedDispatch = "        args: [...(process.env.CI ? ['--no-interactive'] : []), 'bootstrap', ...arguments_],\n        cwd: constants_1.ENGINE_DIR,\n        killOnError: true,\n";
+if (!source.includes(patchedDispatch)) {
+  if (!source.includes(dispatch)) {
+    throw new Error('[patch-amelia] Cannot identify the bootstrap command.');
+  }
+  source = source.replace(dispatch, patchedDispatch);
+  new vm.Script(source, { filename: file });
+  fs.writeFileSync(file, source);
+}
+NODE
+  echo "[patch-amelia] Bootstrap reports Mach failures."
 fi
 AMELIA_BUILD="node_modules/@goastian/amelia/dist/commands/build.js"
 AMELIA_GIT_PATCH="node_modules/@goastian/amelia/dist/commands/patches/git-patch.js"

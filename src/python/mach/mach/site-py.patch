@@ -1,7 +1,15 @@
 diff --git a/python/mach/mach/site.py b/python/mach/mach/site.py
 --- a/python/mach/mach/site.py
 +++ b/python/mach/mach/site.py
-@@ -1030,7 +1030,7 @@
+@@ -21,6 +21,7 @@
+ 
+ from mozfile import json
+ from packaging.specifiers import SpecifierSet
++from packaging.utils import canonicalize_name
+ 
+ from mach.filelock import FileLock, Timeout
+ from mach.requirements import (
+@@ -1030,7 +1031,7 @@
  
          return dirs
  
@@ -10,7 +18,7 @@ diff --git a/python/mach/mach/site.py b/python/mach/mach/site.py
          """Create a pip constraints file or existing packages
  
          When pip installing an incompatible package, pip will follow through with
-@@ -1044,18 +1044,27 @@
+@@ -1044,18 +1045,27 @@
          Note: pip_args is expected to contain either the requested package or
                requirements file.
          """
@@ -47,7 +55,7 @@ diff --git a/python/mach/mach/site.py b/python/mach/mach/site.py
  
                  self.pip_install(["--constraint", constraints_path] + pip_args)
          else:
-@@ -1111,9 +1120,12 @@
+@@ -1111,9 +1121,12 @@
          return install_result
  
      def install_optional_packages(self, optional_requirements):

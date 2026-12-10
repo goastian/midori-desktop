@@ -1,7 +1,7 @@
 diff --git a/toolkit/content/license.html b/toolkit/content/license.html
 --- a/toolkit/content/license.html
 +++ b/toolkit/content/license.html
-@@ -45,6 +45,15 @@
+@@ -45,6 +45,25 @@
         or more of the licenses listed here, depending on the exact product
         and version you choose.)
      </p>
@@ -13,6 +13,16 @@ diff --git a/toolkit/content/license.html b/toolkit/content/license.html
 +          The list credits Peter Lowe (<a href="mailto:pgl@yoyo.org">pgl@yoyo.org</a>)
 +          and links to <a href="https://pgl.yoyo.org/adservers/">https://pgl.yoyo.org/adservers/</a>
 +          and <a href="https://pgl.yoyo.org/adservers/policy.php">https://pgl.yoyo.org/adservers/policy.php</a>.</li>
++      <li>The Bypass Paywalls Clean filter list is distributed under the
++          <a href="chrome://browser/content/blocker/licenses/bypass-paywalls-clean-mit.txt">MIT License</a>.</li>
++      <li>The EasyList Cookie List is distributed under the
++          <a href="chrome://browser/content/blocker/licenses/cc-by-3.0.txt">Creative Commons Attribution 3.0 Unported License</a>.</li>
++      <li>The bundled EasyList and EasyPrivacy files use the
++          <a href="chrome://browser/content/blocker/licenses/gpl-3.0.txt">GNU General Public License version 3</a>
++          option offered by their authors. This license also applies to the bundled
++          AdGuard Tracking Protection and uBlock Origin filters, and the uBlock Origin resources.</li>
++      <li>The blocker resource bundle also contains material under the
++          <a href="about:license#mpl">Mozilla Public License 2.0</a>.</li>
 +    </ul>
  
      <ul>

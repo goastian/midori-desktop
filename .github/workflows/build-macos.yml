@@ -180,20 +180,7 @@ jobs:
           echo "$(brew --prefix gnu-tar)/libexec/gnubin" >> "$GITHUB_PATH"
 
       - name: Setup Rust
-        run: |
-          if [ -f .rust-toolchain ]; then
-            RUST_VERSION=$(cat .rust-toolchain)
-          else
-            RUST_VERSION="1.83"
-          fi
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain "$RUST_VERSION"
-          . "$HOME/.cargo/env"
-          if [ "${{ matrix.arch }}" = "aarch64" ]; then
-            rustup target add aarch64-apple-darwin
-          else
-            rustup target add x86_64-apple-darwin
-          fi
-          rustc --version --verbose
+        run: bash scripts/setup-ci-rust.sh "${{ matrix.arch }}-apple-darwin"
 
       - name: Install npm dependencies
         run: npm ci
@@ -253,7 +240,6 @@ jobs:
         env:
           AMELIA_PLATFORM: darwin
         run: |
-          . "$HOME/.cargo/env"
           if [ -n "${{ inputs.build_id }}" ]; then
             export MOZ_BUILD_DATE="${{ inputs.build_id }}"
           fi

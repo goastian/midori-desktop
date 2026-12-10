@@ -131,17 +131,11 @@ jobs:
 
       - name: Setup Rust
         run: |
-          if [ -f .rust-toolchain ]; then
-            RUST_VERSION=$(cat .rust-toolchain)
-          else
-            RUST_VERSION="1.83"
-          fi
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain "$RUST_VERSION"
-          . "$HOME/.cargo/env"
           if [ "${{ matrix.arch }}" = "aarch64" ]; then
-            rustup target add aarch64-unknown-linux-gnu
+            bash scripts/setup-ci-rust.sh aarch64-unknown-linux-gnu
+          else
+            bash scripts/setup-ci-rust.sh
           fi
-          rustc --version --verbose
 
       - name: Install system dependencies
         run: |
@@ -215,7 +209,6 @@ jobs:
         env:
           AMELIA_PLATFORM: linux
         run: |
-          . "$HOME/.cargo/env"
           if [ -n "${{ inputs.build_id }}" ]; then
             export MOZ_BUILD_DATE="${{ inputs.build_id }}"
           fi

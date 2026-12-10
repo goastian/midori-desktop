@@ -178,20 +178,7 @@ jobs:
             xvfb
 
       - name: Setup Rust
-        run: |
-          if [ -f .rust-toolchain ]; then
-            RUST_VERSION=$(cat .rust-toolchain)
-          else
-            RUST_VERSION="1.83"
-          fi
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain "$RUST_VERSION"
-          . "$HOME/.cargo/env"
-          if [ "${{ matrix.arch }}" = "aarch64" ]; then
-            rustup target add aarch64-pc-windows-msvc
-          else
-            rustup target add x86_64-pc-windows-msvc
-          fi
-          rustc --version --verbose
+        run: bash scripts/setup-ci-rust.sh x86_64-pc-windows-msvc aarch64-pc-windows-msvc
 
       - name: Install npm dependencies
         run: npm ci
@@ -252,7 +239,6 @@ jobs:
         env:
           AMELIA_PLATFORM: win32
         run: |
-          . "$HOME/.cargo/env"
           dos2unix configs/windows/mozconfig 2>/dev/null || true
           export MIDORI_CROSS_COMPILING=1
           export MIDORI_RELEASE=1

@@ -9,6 +9,40 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class AmeliaInitTests(unittest.TestCase):
+    def test_bootstrap_propagates_mach_failures_in_ci(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            script = root / 'scripts/patch-amelia.sh'
+            script.parent.mkdir()
+            shutil.copy2(ROOT / 'scripts/patch-amelia.sh', script)
+            bootstrap = root / 'node_modules/@goastian/amelia/dist/commands/bootstrap.js'
+            bootstrap.parent.mkdir(parents=True)
+            bootstrap.write_text('''const constants_1 = { ENGINE_DIR: 'engine' };
+module.exports = async function(configDispatch) {
+    const arguments_ = ['--application-choice', 'browser'];
+    await configDispatch('./mach', {
+        args: ['bootstrap', ...arguments_],
+        cwd: constants_1.ENGINE_DIR,
+    });
+};
+''')
+            for _ in range(2):
+                subprocess.run(['bash', str(script)], check=True, capture_output=True)
+            result = subprocess.run(['node', '-e', '''
+const assert = require('node:assert/strict');
+const bootstrap = require(process.argv[1]);
+process.env.CI = 'true';
+bootstrap(async (_, options) => {
+    assert.deepEqual(options.args, ['--no-interactive', 'bootstrap', '--application-choice', 'browser']);
+    if (options.killOnError) throw new Error('Mach bootstrap failed');
+}).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+});
+''', str(bootstrap)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stderr.strip(), 'Mach bootstrap failed')
+
     def test_quiet_initialization_patch_is_repeatable_and_preserves_a_full_snapshot(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
