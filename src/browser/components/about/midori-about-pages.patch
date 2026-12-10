@@ -1,0 +1,20 @@
+diff --git a/browser/components/about/components.conf b/browser/components/about/components.conf
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -6,6 +6,7 @@
+     'aichatcontent',
+     'asrouter',
+     'blocked',
++    'center',
+     'certerror',
+     'downloads',
+     'framecrashed',
+@@ -27,6 +28,8 @@
+     'robots',
+     'sessionrestore',
+     'settings',
++    'setup',
++    'sync',
+     'smartformfillreview',
+     'smartpage',
+     'smartwindowtasks',
