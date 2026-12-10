@@ -1,15 +1,14 @@
 {
-  "name": "Midori Browser",
+  "name": "Midori Enterprise",
   "vendor": "Astian",
-  "appId": "midori",
-  "binaryName": "midori",
+  "appId": "org.astian.midori.enterprise",
+  "binaryName": "midori-enterprise",
   "version": {
-    "product": "firefox",
-    "version": "162.0",
-    "candidate": "158.0"
+    "product": "firefox-esr",
+    "version": "153.9.0esr"
   },
   "buildOptions": {
-    "generateBranding": true
+    "windowsUseSymbolicLinks": true
   },
   "addons": {
     "midori-newtab": {
@@ -32,7 +31,7 @@
       "backgroundColor": "#282A33",
       "brandShorterName": "Midori",
       "brandShortName": "Midori",
-      "brandFullName": "Midori Browser",
+      "brandFullName": "Midori Enterprise",
       "release": {
         "displayVersion": "11.9.2",
         "archives": {
@@ -65,4 +64,5 @@
     "licenseType": "MPL-2.0"
   },
   "updateHostname": "update.astian.org"
+}
 }
