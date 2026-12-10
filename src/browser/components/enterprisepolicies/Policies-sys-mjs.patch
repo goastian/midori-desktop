@@ -1,17 +1,17 @@
 diff --git a/browser/components/enterprisepolicies/Policies.sys.mjs b/browser/components/enterprisepolicies/Policies.sys.mjs
 --- a/browser/components/enterprisepolicies/Policies.sys.mjs
 +++ b/browser/components/enterprisepolicies/Policies.sys.mjs
-@@ -1904,7 +1904,7 @@
+@@ -1713,7 +1713,7 @@
                // Can't use the addon from getActiveAddons since it doesn't have uninstall.
-               const addon = await lazy.AddonManager.getAddonByID(extensionID);
+               let addon = await lazy.AddonManager.getAddonByID(extensionID);
                try {
 -                await addon.uninstall();
 +                await addon.uninstall(false, { syncSource: "policy" });
                  addons.delete(extensionID);
                } catch (e) {
                  // This can fail for add-ons that can't be uninstalled.
-@@ -1939,7 +1939,7 @@
-               const addonToUninstall = await lazy.AddonManager.getAddonByID(
+@@ -1748,7 +1748,7 @@
+               let addonToUninstall = await lazy.AddonManager.getAddonByID(
                  addon.id
                );
 -              await addonToUninstall.uninstall();
@@ -19,3 +19,12 @@ diff --git a/browser/components/enterprisepolicies/Policies.sys.mjs b/browser/co
                addons.delete(addon.id);
              } catch (e) {
                // This can fail for add-ons that can't be uninstalled.
+@@ -4144,7 +4144,7 @@
+       continue;
+     }
+     try {
+-      await addon.uninstall();
++      await addon.uninstall(false, { syncSource: "policy" });
+     } catch (e) {
+       lazy.reportFailure(
+         "Extensions",

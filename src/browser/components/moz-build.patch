@@ -1,7 +1,8 @@
+diff --git a/browser/components/moz.build b/browser/components/moz.build
 --- a/browser/components/moz.build
 +++ b/browser/components/moz.build
-@@ -83,6 +83,9 @@
-     "widgets",
+@@ -81,6 +81,9 @@
+     "webrtc",
  ]
  
 +# Midori custom components

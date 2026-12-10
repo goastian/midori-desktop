@@ -9,12 +9,12 @@ diff --git a/browser/components/about/components.conf b/browser/components/about
      'certerror',
      'downloads',
      'framecrashed',
-@@ -27,6 +28,8 @@
+@@ -26,6 +27,8 @@
      'robots',
      'sessionrestore',
      'settings',
 +    'setup',
 +    'sync',
-     'smartformfillreview',
-     'smartpage',
-     'smartwindowtasks',
+     'tabcrashed',
+     'unloads',
+     'welcome',

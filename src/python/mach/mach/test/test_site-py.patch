@@ -1,25 +1,50 @@
+diff --git a/python/mach/mach/test/test_site.py b/python/mach/mach/test/test_site.py
 --- a/python/mach/mach/test/test_site.py
 +++ b/python/mach/mach/test/test_site.py
-@@ -18,6 +18,7 @@
- import mach.site
- from mach.requirements import (
-     MachEnvRequirements,
-+    PypiOptionalSpecifier,
-     PypiSpecifier,
-     RequirementsTxtSpecifier,
- )
-@@ -228,9 +229,50 @@
-         ),
-         pip_install=mock.Mock(side_effect=record_constraints),
-     ):
--        venv.pip_install_with_constraints(["psutil==5.9.4"], excludes={"psutil"})
+@@ -5,13 +5,16 @@
+ import os
+ import subprocess
+ import sys
++from pathlib import Path
+ from unittest import mock
++
++from packaging.requirements import Requirement
+ 
+ import pytest
+ from buildconfig import topsrcdir
+ from mozunit import main
+ 
+-from mach.requirements import MachEnvRequirements, RequirementsTxtSpecifier
++from mach.requirements import MachEnvRequirements, PypiOptionalSpecifier, RequirementsTxtSpecifier
+ from mach.site import (
+     PIP_NETWORK_INSTALL_RESTRICTED_VIRTUALENVS,
+     ExternalPythonSite,
+@@ -162,5 +165,66 @@
+     assert os.path.exists(certifi_path), f"certifi package not found in {site_packages}"
+ 
+ 
++def test_pip_install_with_constraints_excludes(tmp_path):
++    venv = PythonVirtualenv(str(tmp_path / "venv"))
++    constraints = []
++
++    def record_constraints(pip_install_args):
++        constraints_path = pip_install_args[pip_install_args.index("--constraint") + 1]
++        constraints.extend(Path(constraints_path).read_text().splitlines())
++
++    with mock.patch.multiple(
++        venv,
++        _resolve_installed_packages=mock.Mock(
++            return_value={"platformdirs": "4.3.8", "psutil": "7.2.2"}
++        ),
++        pip_install=mock.Mock(side_effect=record_constraints),
++    ):
 +        venv.pip_install_with_constraints(
 +            ["psutil==5.9.4"],
 +            excludes={"psutil"},
 +            constraints=[Requirement("PSUtil>=5.4.2")],
 +        )
- 
-     assert constraints == ["platformdirs==4.3.8"]
++
++    assert constraints == ["platformdirs==4.3.8"]
 +
 +
 +def test_install_optional_packages_constraints(tmp_path):
@@ -57,6 +82,7 @@
 +        ("PyYAML==6.0.3", constraints),
 +        ('requests[socks]==2.32.5; sys_platform == "linux"', constraints),
 +    ]
- 
- 
- def create_venv_for_up_to_date_check(tmp_path):
++
++
+ if __name__ == "__main__":
+     main()

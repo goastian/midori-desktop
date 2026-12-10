@@ -1,9 +1,9 @@
 diff --git a/browser/components/about/AboutRedirector.cpp b/browser/components/about/AboutRedirector.cpp
 --- a/browser/components/about/AboutRedirector.cpp
 +++ b/browser/components/about/AboutRedirector.cpp
-@@ -102,6 +102,12 @@
-      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
-     {"preferences", "chrome://browser/content/preferences/preferences.xhtml",
+@@ -86,6 +86,12 @@
+          nsIAboutModule::HIDE_FROM_ABOUTABOUT},
+     {"policies", "chrome://browser/content/policies/aboutPolicies.html",
       nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
 +    {"center", "chrome://browser/content/center/center.html",
 +     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},

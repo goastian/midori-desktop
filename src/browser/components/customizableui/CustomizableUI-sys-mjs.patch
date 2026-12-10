@@ -1,8 +1,7 @@
 diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/components/customizableui/CustomizableUI.sys.mjs
-index 76cab7f8e4630119c8f166f14bfc5a781f49f5fd..8ccb537c5cd0da44bdc57ec5c687b4859957cbe8 100644
 --- a/browser/components/customizableui/CustomizableUI.sys.mjs
 +++ b/browser/components/customizableui/CustomizableUI.sys.mjs
-@@ -27,6 +27,7 @@ ChromeUtils.defineLazyGetter(lazy, "gWidgetsBundle", function () {
+@@ -27,6 +27,7 @@
  });
  
  const kDefaultThemeID = "default-theme@mozilla.org";
@@ -10,16 +9,16 @@ index 76cab7f8e4630119c8f166f14bfc5a781f49f5fd..8ccb537c5cd0da44bdc57ec5c687b485
  
  const kSpecialWidgetPfx = "customizableui-special-";
  
-@@ -68,7 +69,7 @@ const kSubviewEvents = ["ViewShowing", "ViewHiding"];
+@@ -67,7 +68,7 @@
   * The current version. We can use this to auto-add new default widgets as necessary.
   * (would be const but isn't because of testing purposes)
   */
--var kVersion = 28;
-+var kVersion = 29;
+-var kVersion = 24;
++var kVersion = 25;
  
  /**
   * Buttons removed from built-ins by version they were removed. kVersion must be
-@@ -368,6 +369,7 @@ var CustomizableUIInternal = {
+@@ -363,6 +364,7 @@
        "spring",
        "vertical-spacer",
        "urlbar-container",
@@ -27,13 +26,15 @@ index 76cab7f8e4630119c8f166f14bfc5a781f49f5fd..8ccb537c5cd0da44bdc57ec5c687b485
        "spring",
        "downloads-button",
        AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
-@@ -1045,6 +1047,21 @@ var CustomizableUIInternal = {
-         CustomizableUIInternal.saveHorizontalTabStripState(horizontalSnapshot);
-       }
-     }
+@@ -850,6 +852,21 @@
+         !navbarPlacements.includes("reset-pbm-toolbar-button")
+       ) {
+         navbarPlacements.push("reset-pbm-toolbar-button");
++      }
++    }
 +
 +    if (
-+      currentVersion < 29 &&
++      currentVersion < 25 &&
 +      !Object.values(gSavedState.placements).some(
 +        placements =>
 +          Array.isArray(placements) && placements.includes(kMidoriVPNButtonId)
@@ -44,8 +45,6 @@ index 76cab7f8e4630119c8f166f14bfc5a781f49f5fd..8ccb537c5cd0da44bdc57ec5c687b485
 +      const urlbarIndex = navbarPlacements?.indexOf("urlbar-container");
 +      if (urlbarIndex >= 0) {
 +        navbarPlacements.splice(urlbarIndex + 1, 0, kMidoriVPNButtonId);
-+      }
-+    }
+       }
+     }
    },
- 
-   /**

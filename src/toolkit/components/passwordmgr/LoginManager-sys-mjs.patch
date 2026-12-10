@@ -1,9 +1,10 @@
+diff --git a/toolkit/components/passwordmgr/LoginManager.sys.mjs b/toolkit/components/passwordmgr/LoginManager.sys.mjs
 --- a/toolkit/components/passwordmgr/LoginManager.sys.mjs
 +++ b/toolkit/components/passwordmgr/LoginManager.sys.mjs
-@@ -32,6 +32,32 @@
-     duration_ms: Math.round(ChromeUtils.now() - startedAt),
-   });
-   return result;
+@@ -21,6 +21,32 @@
+ 
+ if (Services.appinfo.processType !== Services.appinfo.PROCESS_TYPE_DEFAULT) {
+   throw new Error("LoginManager.sys.mjs should only run in the parent process");
 +}
 +
 +export async function modifyLoginForSync(logins, oldLogin, newLogin) {
@@ -24,28 +25,27 @@
 +  const manager = logins
 +    .QueryInterface(Ci.nsIInterfaceRequestor)
 +    .getInterface(Ci.nsIVariant);
-+  const storage = await manager._getStorage();
-+  if (storage.backendName === "json") {
-+    await storage._store.saveNow();
-+  } else if (storage.backendName !== "rust") {
++  await manager.initializationPromise;
++  const store = manager._storage?._store;
++  if (!store) {
 +    throw new Error("login_storage_persistence_unavailable");
 +  }
++  await store.saveNow();
  }
  
  export function LoginManager() {
-@@ -299,25 +325,25 @@
+@@ -270,23 +296,23 @@
    /**
     * Remove the specified login from the stored logins.
     */
 -  async removeLoginAsync(login) {
 +  async removeLoginAsync(login, fromSync = false) {
-     const storage = await this._getStorage();
      lazy.log.debug(
        "Removing login",
        login.QueryInterface(Ci.nsILoginMetaInfo).guid
      );
--    return storage.removeLoginAsync(login);
-+    return storage.removeLoginAsync(login, fromSync);
+-    return this._storage.removeLoginAsync(login);
++    return this._storage.removeLoginAsync(login, fromSync);
    },
  
    /**
@@ -53,13 +53,12 @@
     */
 -  async modifyLoginAsync(oldLogin, newLogin) {
 +  async modifyLoginAsync(oldLogin, newLogin, fromSync = false) {
-     const storage = await this._getStorage();
      lazy.log.debug(
        "Modifying login",
        oldLogin.QueryInterface(Ci.nsILoginMetaInfo).guid
      );
--    await storage.modifyLoginAsync(oldLogin, newLogin);
-+    await storage.modifyLoginAsync(oldLogin, newLogin, fromSync);
+-    await this._storage.modifyLoginAsync(oldLogin, newLogin);
++    await this._storage.modifyLoginAsync(oldLogin, newLogin, fromSync);
    },
  
    async recordPasswordUseAsync(

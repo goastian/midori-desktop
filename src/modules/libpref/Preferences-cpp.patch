@@ -1,6 +1,7 @@
+diff --git a/modules/libpref/Preferences.cpp b/modules/libpref/Preferences.cpp
 --- a/modules/libpref/Preferences.cpp
 +++ b/modules/libpref/Preferences.cpp
-@@ -4163,12 +4163,15 @@
+@@ -3499,12 +3499,15 @@
    // on disk are in sync with what we have in memory.
    static Atomic<int> sPendingWriteCount;
  
@@ -16,7 +17,7 @@
  StaticMutex PreferencesWriter::sWritingToFile;
  
  class PWRunnable : public Runnable {
-@@ -4243,6 +4246,7 @@
+@@ -3579,6 +3582,7 @@
            PreferencesWriter::sPendingWriteData.exchange(nullptr));
        if (prefs) {
          rv = PreferencesWriter::Write(mFile, *prefs);
@@ -24,10 +25,10 @@
          DispatchWriteComplete(rv, /* aRetryOnFailure */ true);
        }
      }
-@@ -5180,6 +5184,54 @@
+@@ -4356,6 +4360,54 @@
+ Preferences::SavePrefFile(nsIFile* aFile) {
    // This is the method accessible from service API. Make it off main thread.
-   return sPImpl->SavePrefFileInternal(
-       aFile, PreferencesImpl::SaveMethod::Asynchronous);
+   return SavePrefFileInternal(aFile, SaveMethod::Asynchronous);
 +}
 +
 +NS_IMETHODIMP

@@ -1,6 +1,7 @@
+diff --git a/third_party/application-services/components/logins/src/db.rs b/third_party/application-services/components/logins/src/db.rs
 --- a/third_party/application-services/components/logins/src/db.rs
 +++ b/third_party/application-services/components/logins/src/db.rs
-@@ -565,6 +565,7 @@
+@@ -555,6 +555,7 @@
          let sql = format!(
              "UPDATE loginsL
               SET local_modified                           = :now_millis,
@@ -8,7 +9,7 @@
                   timeLastUsed                             = :time_last_used,
                   timePasswordChanged                      = :time_password_changed,
                   httpRealm                                = :http_realm,
-@@ -588,6 +589,7 @@
+@@ -578,13 +579,13 @@
                  ":form_action_origin": login.fields.form_action_origin,
                  ":username_field": login.fields.username_field,
                  ":password_field": login.fields.password_field,
@@ -16,11 +17,19 @@
                  ":time_last_used": login.meta.time_last_used,
                  ":times_used": login.meta.times_used,
                  ":time_password_changed": login.meta.time_password_changed,
-@@ -738,9 +740,149 @@
-     }
- 
-     pub fn update(&self, sguid: &str, entry: LoginEntry) -> Result<EncryptedLogin> {
-+        self.update_internal(sguid, entry, None)
+                 ":sec_fields": login.sec_fields,
+                 ":guid": &login.meta.id,
+-                // time_last_used has been set to now.
+-                ":now_millis": login.meta.time_last_used,
++                ":now_millis": util::system_time_ms_i64(SystemTime::now()),
+             },
+         )?;
+         Ok(())
+@@ -706,9 +707,160 @@
+         entry: LoginEntry,
+         encdec: &dyn EncryptorDecryptor,
+     ) -> Result<EncryptedLogin> {
++        self.update_internal(sguid, entry, None, encdec)
 +    }
 +
 +    pub fn update_with_meta(
@@ -34,7 +43,12 @@
 +            }
 +            .into());
 +        }
-+        self.update_internal(sguid, entry.entry, Some(entry.meta.sanitize_timestamps()))
++        self.update_internal(
++            sguid,
++            entry.entry,
++            Some(entry.meta.sanitize_timestamps()),
++            self.encdec.as_ref(),
++        )
 +    }
 +
 +    pub fn update_if_current(
@@ -56,8 +70,12 @@
 +        meta.times_used = current.times_used;
 +        meta.time_last_used = current.time_last_used;
 +        meta.time_last_breach_alert_dismissed = current.time_last_breach_alert_dismissed;
-+        let result =
-+            self.update_in_transaction(&expected.meta.id, replacement.entry, Some(meta))?;
++        let result = self.update_in_transaction(
++            &expected.meta.id,
++            replacement.entry,
++            Some(meta),
++            self.encdec.as_ref(),
++        )?;
 +        tx.commit()?;
 +        Ok(Some(result))
 +    }
@@ -148,9 +166,10 @@
 +        sguid: &str,
 +        entry: LoginEntry,
 +        metadata: Option<LoginMeta>,
++        encdec: &dyn EncryptorDecryptor,
 +    ) -> Result<EncryptedLogin> {
 +        let tx = self.unchecked_transaction()?;
-+        let result = self.update_in_transaction(sguid, entry, metadata)?;
++        let result = self.update_in_transaction(sguid, entry, metadata, encdec)?;
 +        tx.commit()?;
 +        Ok(result)
 +    }
@@ -160,6 +179,7 @@
 +        sguid: &str,
 +        entry: LoginEntry,
 +        metadata: Option<LoginMeta>,
++        encdec: &dyn EncryptorDecryptor,
 +    ) -> Result<EncryptedLogin> {
          let guid = Guid::new(sguid);
          let now_ms = util::system_time_ms_i64(SystemTime::now());
@@ -167,25 +187,24 @@
  
          let entry = entry.fixup()?;
  
-@@ -783,7 +925,7 @@
+@@ -751,14 +903,14 @@
          }
-         .encrypt(self.encdec.as_ref(), &existing.id)?;
+         .encrypt(encdec, &existing.id)?;
          let result = EncryptedLogin {
 -            meta: LoginMeta {
 +            meta: metadata.unwrap_or(LoginMeta {
                  id: existing.id,
                  time_created: existing.time_created,
                  time_password_changed,
-@@ -791,7 +933,7 @@
-                 time_last_used: existing.time_last_used,
-                 times_used: existing.times_used,
+                 time_last_used: now_ms,
+                 times_used: existing.times_used + 1,
                  time_last_breach_alert_dismissed: None,
 -            },
 +            }),
              fields: LoginFields {
                  origin: entry.origin,
                  form_action_origin: entry.form_action_origin,
-@@ -803,7 +945,6 @@
+@@ -770,7 +922,6 @@
          };
  
          self.update_existing_login(&result)?;
@@ -193,10 +212,10 @@
          Ok(result)
      }
  
-@@ -935,6 +1076,16 @@
-         Ok(results.pop().expect("there should be a single result"))
-     }
+@@ -928,8 +1079,24 @@
  
+     /// Delete the records with the specified IDs. Returns a list of Boolean values
+     /// indicating whether the respective records already existed.
 +    pub fn delete_if_current(&self, expected: LoginEntryWithMeta) -> Result<bool> {
 +        let tx = self.unchecked_transaction_imm()?;
 +        if self.get_if_current(&expected)?.is_none() {
@@ -207,11 +226,6 @@
 +        Ok(true)
 +    }
 +
-     // Delete all records. Return an array with the ids of the deleted logins
-     pub fn delete_all(&self) -> Result<Vec<String>> {
-         let ids: Vec<String> = self.db.query_rows_and_then_cached(
-@@ -966,6 +1117,12 @@
-     /// indicating whether the respective records already existed.
      pub fn delete_many(&self, ids: Vec<&str>) -> Result<Vec<bool>> {
          let tx = self.unchecked_transaction_imm()?;
 +        let result = self.delete_many_in_transaction(ids)?;
@@ -223,7 +237,7 @@
          let sql = format!(
              "
              UPDATE loginsL
-@@ -1011,8 +1168,6 @@
+@@ -975,8 +1142,6 @@
  
              result.push(exists);
          }
@@ -232,9 +246,9 @@
  
          Ok(result)
      }
-@@ -2126,6 +2281,555 @@
-         assert_eq!(login.sec_fields, login2.sec_fields);
-     }
+@@ -1327,6 +1492,555 @@
+     use nss_as::ensure_initialized;
+     use std::{thread, time};
  
 +    fn identity_snapshot(db: &LoginDb, id: &str) -> LoginEntryWithMeta {
 +        let encrypted = db.get_by_id(id).unwrap().unwrap();
@@ -250,7 +264,7 @@
 +            username: "fixture".into(),
 +            password: "public identity fixture".into(),
 +            ..Default::default()
-+        })
++        }, db.encdec.as_ref())
 +        .unwrap()
 +    }
 +
@@ -305,7 +319,7 @@
 +        let target = replacement.meta.id.clone();
 +        let mut changed = expected.entry.clone();
 +        changed.password = "public local edit".into();
-+        db.update(&id, changed).unwrap();
++        db.update(&id, changed, db.encdec.as_ref()).unwrap();
 +        assert!(db.adopt_guid(expected, replacement).unwrap().is_none());
 +        assert!(db.get_by_id(&target).unwrap().is_none());
 +        assert_eq!(
@@ -323,7 +337,7 @@
 +                http_realm: Some("fixture".into()),
 +                password: "public occupied fixture".into(),
 +                ..Default::default()
-+            })
++            }, db.encdec.as_ref())
 +            .unwrap();
 +        let target = occupied.meta.id.clone();
 +        for deleted in [false, true] {
@@ -632,7 +646,7 @@
 +                http_realm: Some("unrelated fixture".into()),
 +                password: "public unrelated password".into(),
 +                ..Default::default()
-+            })
++            }, db.encdec.as_ref())
 +            .unwrap();
 +        db.touch(&id).unwrap();
 +        db.record_breach_alert_dismissal_time(&id, 1_700_000_000_000)
@@ -718,7 +732,7 @@
 +        replacement.entry.origin = "https://reused.example.invalid".into();
 +        replacement.entry.form_action_origin = Some("https://reused.example.invalid".into());
 +        replacement.entry.password = "public reused identity password".into();
-+        let retained = db.add_with_meta(replacement).unwrap();
++        let retained = db.add_with_meta(replacement, db.encdec.as_ref()).unwrap();
 +        assert!(!db.delete_if_current(expected).unwrap());
 +        assert_eq!(db.get_by_id(&id).unwrap().unwrap(), retained);
 +    }
@@ -734,7 +748,7 @@
 +            password: "public old fixture".into(),
 +            ..Default::default()
 +        };
-+        let initial = db.add(entry.clone()).unwrap();
++        let initial = db.add(entry.clone(), db.encdec.as_ref()).unwrap();
 +        let id = initial.meta.id.clone();
 +        let mut meta = initial.meta.clone();
 +        meta.time_created = 1_700_000_000_000;
@@ -786,5 +800,29 @@
 +    }
 +
      #[test]
-     fn test_update() {
+     fn test_username_dupe_semantics() {
          ensure_initialized();
+diff --git a/third_party/application-services/components/logins/src/login.rs b/third_party/application-services/components/logins/src/login.rs
+--- a/third_party/application-services/components/logins/src/login.rs
++++ b/third_party/application-services/components/logins/src/login.rs
+@@ -349,6 +349,20 @@
+     pub time_last_used: i64,
+     pub times_used: i64,
+     pub time_last_breach_alert_dismissed: Option<i64>,
++}
++
++impl LoginMeta {
++    pub(crate) fn sanitize_timestamps(self) -> Self {
++        let now = crate::util::system_time_ms_i64(std::time::SystemTime::now());
++        let sanitize = |time: i64| time.clamp(0, now.max(0));
++        Self {
++            time_created: sanitize(self.time_created),
++            time_password_changed: sanitize(self.time_password_changed),
++            time_last_used: sanitize(self.time_last_used),
++            time_last_breach_alert_dismissed: self.time_last_breach_alert_dismissed.map(sanitize),
++            ..self
++        }
++    }
+ }
+ 
+ /// A login together with meta fields, handed over to the store API; ie a login persisted

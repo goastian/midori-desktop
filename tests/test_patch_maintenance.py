@@ -1,5 +1,7 @@
 from difflib import unified_diff
+import json
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -88,3 +90,18 @@ class PatchMaintenanceTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("src/02.patch does not apply", result.stderr)
         self.assertEqual(first.read_bytes(), original)
+
+    def test_import_rejects_a_rapid_release_engine_on_esr(self):
+        prepare_import = runpy.run_path(str(SCRIPT.with_name('prepare-import.py')))
+        (self.project / 'amelia.json').write_text(json.dumps({
+            'version': {'product': 'firefox-esr', 'version': '153.9.0esr'},
+        }))
+        version = self.engine / 'browser/config/version_display.txt'
+        version.parent.mkdir(parents=True)
+        version.write_text('162.0\n')
+
+        with self.assertRaisesRegex(RuntimeError, 'Expected Firefox 153.9.0esr, found 162.0'):
+            prepare_import['verify_esr_engine'](self.project)
+
+        version.write_text('153.9.0esr\n')
+        prepare_import['verify_esr_engine'](self.project)

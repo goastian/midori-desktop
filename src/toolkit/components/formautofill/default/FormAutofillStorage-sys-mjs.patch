@@ -1,7 +1,8 @@
+diff --git a/toolkit/components/formautofill/default/FormAutofillStorage.sys.mjs b/toolkit/components/formautofill/default/FormAutofillStorage.sys.mjs
 --- a/toolkit/components/formautofill/default/FormAutofillStorage.sys.mjs
 +++ b/toolkit/components/formautofill/default/FormAutofillStorage.sys.mjs
-@@ -158,6 +158,11 @@
-     }
+@@ -58,6 +58,11 @@
+     super(path);
    }
  
 +  async flush() {
@@ -9,6 +10,6 @@
 +    await this._store.saveNow();
 +  }
 +
-   _finalize() {
-     if (this.#initPromise) {
-       Services.prefs.removeObserver(ADDRESS_RUST_ENABLED_PREF, this);
+   getAddresses() {
+     if (!this._addresses) {
+       this._store.ensureDataReady();

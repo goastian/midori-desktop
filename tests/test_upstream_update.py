@@ -88,6 +88,17 @@ class LocalizationUpdateTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 updater.get_latest_firefox_version()
 
+    def test_esr_updates_follow_esr_metadata(self):
+        with patch.object(updater, 'urlopen') as open_url, \
+                patch.object(updater.subprocess, 'run') as run:
+            open_url.return_value.__enter__.return_value.read.return_value = (
+                b'{"LATEST_FIREFOX_VERSION":"162.0","FIREFOX_ESR":"153.9.0esr"}'
+            )
+            updater.update_ff(last_version='153.9.0esr', product='firefox-esr')
+            run.assert_not_called()
+            updater.update_ff(last_version='153.8.0esr', product='firefox-esr')
+            run.assert_called_once_with(['npm', 'run', 'update-ff:raw'], check=True)
+
 
 class ReleaseCandidateTests(unittest.TestCase):
     def test_latest_release_and_build_are_selected_without_api_order_assumptions(self):

@@ -1,9 +1,8 @@
 diff --git a/browser/components/preferences/dialogs/permissions.js b/browser/components/preferences/dialogs/permissions.js
-index 4b513ad3ce4734613ef35d0f716f6f7e0b328059..854b82689103628b7348c3c4ba903bff4e07f0f8 100644
 --- a/browser/components/preferences/dialogs/permissions.js
 +++ b/browser/components/preferences/dialogs/permissions.js
-@@ -26,6 +26,10 @@ XPCOMUtils.defineLazyServiceGetter(
- const DEFAULT_FAVICON = "chrome://global/skin/icons/defaultFavicon.svg";
+@@ -25,6 +25,10 @@
+ );
  
  const permissionExceptionsL10n = {
 +  "midori-blocker": {

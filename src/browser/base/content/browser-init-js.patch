@@ -1,11 +1,10 @@
 diff --git a/browser/base/content/browser-init.js b/browser/base/content/browser-init.js
-index 2f3f46d8d82dc90ebca8d64ace9d6bf1ee127937..89061cbea2556beebef868a46236476e68907ed7 100644
 --- a/browser/base/content/browser-init.js
 +++ b/browser/base/content/browser-init.js
-@@ -513,6 +513,16 @@ var gBrowserInit = {
- 
+@@ -555,6 +555,15 @@
      UpdateUrlbarSearchSplitterState();
  
+     BookmarkingUI.init();
 +    // Midori: materialize Firefox's built-in bookmark action after page-action
 +    // initialization so the star is never lost from the URL bar.
 +    {
@@ -15,7 +14,6 @@ index 2f3f46d8d82dc90ebca8d64ace9d6bf1ee127937..89061cbea2556beebef868a46236476e
 +      }
 +      BookmarkingUI.updateStarState();
 +    }
-+
-     let safeMode = document.getElementById("helpSafeMode");
-     if (Services.appinfo.inSafeMode) {
-       document.l10n.setAttributes(safeMode, "menu-help-exit-troubleshoot-mode");
+     gURLBar.delayedStartupInit();
+     if (Services.prefs.getBoolPref("browser.search.widget.new", false)) {
+       document.getElementById("searchbar-new")?.delayedStartupInit();

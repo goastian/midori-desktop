@@ -1,13 +1,11 @@
 diff --git a/toolkit/library/rust/shared/lib.rs b/toolkit/library/rust/shared/lib.rs
 --- a/toolkit/library/rust/shared/lib.rs
 +++ b/toolkit/library/rust/shared/lib.rs
-@@ -164,7 +164,9 @@
- extern crate urlpattern;
- extern crate urlpattern_glue;
-
-+extern crate adblock;
+@@ -157,6 +157,7 @@
+ 
+ extern crate adblock;
  extern crate content_classifier_engine;
 +extern crate midori_sync_ffi;
- extern crate etp_engine;
-
+ 
  #[cfg(feature = "libz-rs-sys")]
+ extern crate libz_rs_sys;

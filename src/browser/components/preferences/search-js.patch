@@ -1,29 +1,30 @@
 diff --git a/browser/components/preferences/config/search.mjs b/browser/components/preferences/config/search.mjs
 --- a/browser/components/preferences/config/search.mjs
 +++ b/browser/components/preferences/config/search.mjs
-@@ -118,6 +118,10 @@
+@@ -108,6 +108,10 @@
+     /** @param {string} id */
+     async set(id) {
        await setEngine(id);
-     }
- 
-+    async disabled() {
-+      return true;
 +    }
 +
++    async disabled() {
++      return true;
+     }
+ 
      async getControlConfig() {
-       let engines = await lazy.SearchService.getVisibleEngines();
-       let optionsInfo = await Promise.allSettled(
-@@ -235,6 +239,7 @@
+@@ -222,6 +226,7 @@
  Preferences.addSetting({
    id: "browserSeparateDefaultEngine",
-   pref: "browser.search.separatePrivateDefault.enabled",
+   pref: "browser.search.separatePrivateDefault",
 +  disabled: () => true,
    deps: ["separatePrivateDefaultUI"],
    visible: ({ separatePrivateDefaultUI }) => {
      return separatePrivateDefaultUI.value;
-@@ -1150,6 +1155,7 @@
+@@ -1115,7 +1120,7 @@
      ],
    },
    searchShortcuts: {
+-    inProgress: true,
 +    hidden: true,
      l10nId: "search-one-click-header-3",
      headingLevel: 2,

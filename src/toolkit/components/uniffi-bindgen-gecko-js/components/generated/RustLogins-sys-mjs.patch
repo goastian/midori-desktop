@@ -1,8 +1,8 @@
 diff --git a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs b/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs
 --- a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs
 +++ b/toolkit/components/uniffi-bindgen-gecko-js/components/generated/RustLogins.sys.mjs
-@@ -3146,6 +3146,53 @@
-       throw Error("wipeLocalExceptFxa not implemented");
+@@ -2680,6 +2680,53 @@
+       throw Error("wipeLocal not implemented");
      }
  
 +
@@ -55,11 +55,10 @@ diff --git a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/Rus
  }
  
  /**
-@@ -3949,6 +3996,103 @@
-             FfiConverterTypeLoginsApiError.lift.bind(FfiConverterTypeLoginsApiError),
+@@ -3929,6 +3976,103 @@
          )
      }
-+
+ 
 +
 +    /**
 +     * adoptGuid
@@ -156,6 +155,7 @@ diff --git a/toolkit/components/uniffi-bindgen-gecko-js/components/generated/Rus
 +            FfiConverterTypeLoginsApiError.lift.bind(FfiConverterTypeLoginsApiError),
 +        )
 +    }
- 
++
  }
  
+ // Export the FFIConverter object to make external types work.

@@ -1,41 +1,31 @@
 diff --git a/browser/components/urlbar/content/SmartbarInput.mjs b/browser/components/urlbar/content/SmartbarInput.mjs
 --- a/browser/components/urlbar/content/SmartbarInput.mjs
 +++ b/browser/components/urlbar/content/SmartbarInput.mjs
-@@ -1418,17 +1418,26 @@
+@@ -1183,14 +1183,19 @@
            value = "about:blank";
          }
        }
+-      // If we update the URI while restoring a session, set the proxyState to
+-      // invalid, because we don't have a valid security state to show via site
+-      // identity yet. See Bug 1746383.
 -      valid =
--        // If we update the URI while restoring a session, set the proxyState to
--        // invalid, because we don't have a valid security state to show via site
--        // identity yet. See Bug 1746383.
 -        !dueToSessionRestore &&
--        // If we are showing the URI of a pending load, set proxystate to
--        // invalid because the site identity refers to the currently loaded site.
--        !showingPendingLoad &&
--        (!this.browserWindow.isBlankPageURL(uri.spec) ||
+-        (!this.window.isBlankPageURL(uri.spec) ||
 -          lazy.ExtensionUtils.isExtensionUrl(uri) ||
 -          isInitialPageControlledByWebContent);
-+      try {
-+        const policy = Cu.getGlobalForObject(Services).WebExtensionPolicy.getByURI(uri);
-+        if (policy && policy.id === 'midoritabs@astian.org') {
-+          value = "";
-+          valid = false;
-+        }
-+      } catch (e) {}
-+      if (valid !== false) {
++      const policy = Cu.getGlobalForObject(Services).WebExtensionPolicy.getByURI(uri);
++      if (policy?.id === "midoritabs@astian.org") {
++        value = "";
++      } else {
++        // If we update the URI while restoring a session, set the proxyState to
++        // invalid, because we don't have a valid security state to show via site
++        // identity yet. See Bug 1746383.
 +        valid =
-+          // If we update the URI while restoring a session, set the proxyState to
-+          // invalid, because we don't have a valid security state to show via site
-+          // identity yet. See Bug 1746383.
 +          !dueToSessionRestore &&
-+          // If we are showing the URI of a pending load, set proxystate to
-+          // invalid because the site identity refers to the currently loaded site.
-+          !showingPendingLoad &&
-+          (!this.browserWindow.isBlankPageURL(uri.spec) ||
++          (!this.window.isBlankPageURL(uri.spec) ||
 +            lazy.ExtensionUtils.isExtensionUrl(uri) ||
 +            isInitialPageControlledByWebContent);
 +      }
      } else if (
-       this.browserWindow.isInitialPage(value) &&
+       this.window.isInitialPage(value) &&
        lazy.BrowserUIUtils.checkEmptyPageOrigin(

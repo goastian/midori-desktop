@@ -1,18 +1,22 @@
 diff --git a/browser/components/preferences/config/privacy.mjs b/browser/components/preferences/config/privacy.mjs
 --- a/browser/components/preferences/config/privacy.mjs
 +++ b/browser/components/preferences/config/privacy.mjs
-@@ -964,6 +964,7 @@
+@@ -1140,7 +1140,7 @@
      ],
    },
    etpStatus: {
+-    inProgress: true,
 +    hidden: true,
      subcategory: "etpStatus",
      headingLevel: 2,
      l10nId: "preferences-etp-status-header",
-@@ -1002,6 +1003,56 @@
-       },
-     ],
-   },
+@@ -1171,6 +1171,56 @@
+         controlAttrs: {
+           href: "about:protections",
+         },
++      },
++    ],
++  },
 +  midoriBlocker: {
 +    subcategory: "midori-blocker",
 +    headingLevel: 2,
@@ -60,13 +64,10 @@ diff --git a/browser/components/preferences/config/privacy.mjs b/browser/compone
 +        id: "midoriBlockerExceptions",
 +        l10nId: "midori-blocker-exceptions-button",
 +        control: "moz-box-button",
-+      },
-+    ],
-+  },
-   etpBanner: {
-     card: "never",
-     items: [
-@@ -3825,6 +3876,100 @@
+       },
+     ],
+   },
+@@ -3629,6 +3679,100 @@
    },
  });
  
@@ -165,5 +166,5 @@ diff --git a/browser/components/preferences/config/privacy.mjs b/browser/compone
 +});
 +
  Preferences.addSetting({
-   id: "urlbarNimbusListener",
-   setup(onChange) {
+   id: "protectionsDashboardLink",
+ });

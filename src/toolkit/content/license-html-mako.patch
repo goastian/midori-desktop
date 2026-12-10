@@ -1,14 +1,19 @@
---- a/toolkit/content/license.html.mako
-+++ b/toolkit/content/license.html.mako
-@@ -146,6 +146,11 @@
-     people and projects for their contributions:</p>
- 
-     <ul>
+diff --git a/toolkit/content/license.html b/toolkit/content/license.html
+--- a/toolkit/content/license.html
++++ b/toolkit/content/license.html
+@@ -45,6 +45,15 @@
+        or more of the licenses listed here, depending on the exact product
+        and version you choose.)
+     </p>
++
++    <p>Third-party acknowledgements:</p>
++    <ul>
 +      <li>The Midori blocker includes Peter Lowe's Ad and Tracking Server
 +          List in <code>browser/components/blocker/assets/filters/peter-lowe-adservers.txt</code>.
 +          The list credits Peter Lowe (<a href="mailto:pgl@yoyo.org">pgl@yoyo.org</a>)
 +          and links to <a href="https://pgl.yoyo.org/adservers/">https://pgl.yoyo.org/adservers/</a>
 +          and <a href="https://pgl.yoyo.org/adservers/policy.php">https://pgl.yoyo.org/adservers/policy.php</a>.</li>
- % for acknowledgement in acknowledgements:
-       <li>${acknowledgement}</li>
- % endfor
++    </ul>
+ 
+     <ul>
+       <li><a href="about:license#mpl">Mozilla Public License 2.0</a>

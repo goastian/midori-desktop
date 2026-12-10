@@ -13,10 +13,13 @@ from pathlib import Path
 from urllib.request import urlopen
 
 
-def get_latest_firefox_version():
+def get_latest_firefox_version(product="firefox"):
+  is_esr = product == "firefox-esr"
+  key = "FIREFOX_ESR" if is_esr else "LATEST_FIREFOX_VERSION"
   with urlopen("https://product-details.mozilla.org/1.0/firefox_versions.json", timeout=30) as response:
-    version = json.load(response)["LATEST_FIREFOX_VERSION"]
-  if not re.fullmatch(r"\d+(?:\.\d+)+", version):
+    version = json.load(response).get(key, "")
+  suffix = "esr" if is_esr else ""
+  if not isinstance(version, str) or not re.fullmatch(r"\d+(?:\.\d+)+" + suffix, version):
     raise RuntimeError("Invalid Firefox release version returned by Mozilla.")
   return version
 
@@ -42,12 +45,15 @@ def update_rc(last_version: str, last_build: int):
     print("No new Firefox RC version available.")
 
 
-def update_ff(is_rc: bool = False, last_version: str = "", last_build: int = 0):
+def update_ff(is_rc: bool = False, last_version: str = "", last_build: int = 0,
+              product: str = "firefox"):
   """Runs the npm command to sync Firefox."""
   if is_rc:
     return update_rc(last_version, last_build)
-  latest = get_latest_firefox_version()
-  if tuple(map(int, latest.split('.'))) <= tuple(map(int, last_version.split('.'))):
+  latest = get_latest_firefox_version(product)
+  latest_numbers = tuple(map(int, latest.removesuffix("esr").split('.')))
+  current_numbers = tuple(map(int, last_version.removesuffix("esr").split('.')))
+  if latest_numbers <= current_numbers:
     print(f"No newer Firefox release available (current: {last_version}, upstream: {latest}).")
     return
   subprocess.run(["npm", "run", "update-ff:raw"], check=True)
@@ -59,8 +65,11 @@ def get_version_from_file(filename, is_rc):
     with open(filename, "r") as f:
       data = json.load(f)
       version = data["version"]
+      if is_rc and version.get("product") == "firefox-esr":
+        raise RuntimeError("Use npm run update-ff to update Firefox ESR releases.")
       return (version["candidate"] if is_rc else version["version"],
-              version.get("candidateBuild", 0) if is_rc else 0)
+              version.get("candidateBuild", 0) if is_rc else 0,
+              version.get("product", "firefox"))
   except (FileNotFoundError, json.JSONDecodeError, KeyError) as e:
     raise RuntimeError(f"Error reading version from {filename}: {e}")
 
@@ -104,9 +113,9 @@ def main():
 
   try:
     if not args.just_l10n:
-      last_version, last_build = get_version_from_file("amelia.json", args.rc)
-      update_ff(args.rc, last_version, last_build)
-      new_version, new_build = get_version_from_file("amelia.json", args.rc)
+      last_version, last_build, product = get_version_from_file("amelia.json", args.rc)
+      update_ff(args.rc, last_version, last_build, product)
+      new_version, _, _ = get_version_from_file("amelia.json", args.rc)
       update_readme(last_version, new_version, args.rc)
       print(
           f"Updated version from {last_version} to {new_version} in README.md.")

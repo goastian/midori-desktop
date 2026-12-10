@@ -1,19 +1,27 @@
+diff --git a/python/mach/mach/site.py b/python/mach/mach/site.py
 --- a/python/mach/mach/site.py
 +++ b/python/mach/mach/site.py
-@@ -1037,7 +1037,7 @@
+@@ -1030,7 +1030,7 @@
  
          return dirs
  
--    def pip_install_with_constraints(self, pip_args, excludes=()):
+-    def pip_install_with_constraints(self, pip_args):
 +    def pip_install_with_constraints(self, pip_args, excludes=(), constraints=()):
          """Create a pip constraints file or existing packages
  
          When pip installing an incompatible package, pip will follow through with
-@@ -1057,16 +1057,22 @@
-             if name not in excludes
-         }
- 
+@@ -1044,18 +1044,27 @@
+         Note: pip_args is expected to contain either the requested package or
+               requirements file.
+         """
+-        existing_packages = self._resolve_installed_packages()
+-
 -        if existing_packages:
++        existing_packages = {
++            name: version for name, version in self._resolve_installed_packages().items()
++            if name not in excludes
++        }
++
 +        constraint_lines = [
 +            f"{name}=={version}" for name, version in existing_packages.items()
 +        ] + [
@@ -39,7 +47,7 @@
  
                  self.pip_install(["--constraint", constraints_path] + pip_args)
          else:
-@@ -1126,9 +1132,12 @@
+@@ -1111,9 +1120,12 @@
          return install_result
  
      def install_optional_packages(self, optional_requirements):

@@ -17,6 +17,21 @@ LEGACY_CLASSIFIER_OVERLAYS = {
 CLASSIFIER_PATH = Path("toolkit/components/content-classifier/content_classifier_engine")
 
 
+def verify_esr_engine(project):
+    version = json.loads((project / 'amelia.json').read_text())['version']
+    if version.get('product') != 'firefox-esr':
+        return
+    version_file = project / 'engine' / 'browser' / 'config' / 'version_display.txt'
+    actual = version_file.read_text().strip() if version_file.is_file() else 'missing'
+    expected = version['version']
+    if actual != expected:
+        raise RuntimeError(
+            f'Expected Firefox {expected}, found {actual}. '
+            'Move the existing engine/ aside, then run npm run download.'
+        )
+    print(f'[prepare-import] Firefox {actual}')
+
+
 def patch_snapshot(project, patch):
     name = patch.relative_to(project).as_posix()
     digest = hashlib.sha256(name.encode()).hexdigest()
@@ -179,6 +194,7 @@ if __name__ == "__main__":
         if arguments.record:
             record_patch_inputs(project)
         else:
+            verify_esr_engine(project)
             restore_classifier_overlays(project)
             prune_removed_overlay_links(project)
             prepare_updated_patches(project)

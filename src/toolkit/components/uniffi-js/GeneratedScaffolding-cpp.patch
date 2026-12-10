@@ -1,8 +1,8 @@
 diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/components/uniffi-js/GeneratedScaffolding.cpp
 --- a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp
 +++ b/toolkit/components/uniffi-js/GeneratedScaffolding.cpp
-@@ -34,6 +34,19 @@
-  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+@@ -35,6 +35,19 @@
+  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
  
  extern "C" {
 +
@@ -18,17 +18,18 @@ diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/com
 +  uint16_t uniffi_webext_storage_checksum_method_webextstoragestore_compare_and_replace();
 +  RustBuffer uniffi_webext_storage_fn_method_webextstoragestore_get_sync_snapshot(uint64_t, RustBuffer, RustCallStatus*);
 +  uint16_t uniffi_webext_storage_checksum_method_webextstoragestore_get_sync_snapshot();
- #if !(defined(MOZ_WIDGET_ANDROID) || defined(XP_IOS))
-   RustBuffer ffi_ads_client_rustbuffer_alloc(uint64_t, RustCallStatus*);
-   RustBuffer ffi_ads_client_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
-@@ -20587,6 +20600,300 @@
  
+   RustBuffer ffi_breach_alerts_rustbuffer_alloc(uint64_t, RustCallStatus*);
+   RustBuffer ffi_breach_alerts_rustbuffer_from_bytes(ForeignBytes, RustCallStatus*);
+@@ -14782,8 +14795,325 @@
+ };
+ #endif /* MOZ_UNIFFI_FIXTURES */
  
- 
-+class ScaffoldingCallHandler587 : public UniffiSyncCallHandler {
++#if !(defined(MOZ_WIDGET_ANDROID) || defined(XP_IOS))
++class ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreAdoptGuid : public UniffiSyncCallHandler {
 +private:
 +  // LowerRustArgs stores the resulting arguments in these fields
-+  FfiValueObjectHandle123 mUniffiPtr{};
++  FfiValueObjectHandleLoginsLoginStore mUniffiPtr{};
 +  FfiValueRustBuffer mExpected{};
 +  FfiValueRustBuffer mReplacement{};
 +
@@ -75,10 +76,10 @@ diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/com
 +  }
 +};
 +
-+class ScaffoldingCallHandler588 : public UniffiSyncCallHandler {
++class ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreDeleteIfCurrent : public UniffiSyncCallHandler {
 +private:
 +  // LowerRustArgs stores the resulting arguments in these fields
-+  FfiValueObjectHandle123 mUniffiPtr{};
++  FfiValueObjectHandleLoginsLoginStore mUniffiPtr{};
 +  FfiValueRustBuffer mExpected{};
 +
 +  // MakeRustCall stores the result of the call in these fields
@@ -119,10 +120,10 @@ diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/com
 +  }
 +};
 +
-+class ScaffoldingCallHandler589 : public UniffiSyncCallHandler {
++class ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreUpdateIfCurrent : public UniffiSyncCallHandler {
 +private:
 +  // LowerRustArgs stores the resulting arguments in these fields
-+  FfiValueObjectHandle123 mUniffiPtr{};
++  FfiValueObjectHandleLoginsLoginStore mUniffiPtr{};
 +  FfiValueRustBuffer mExpected{};
 +  FfiValueRustBuffer mReplacement{};
 +
@@ -169,10 +170,10 @@ diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/com
 +  }
 +};
 +
-+class ScaffoldingCallHandler590 : public UniffiSyncCallHandler {
++class ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreUpdateWithMeta : public UniffiSyncCallHandler {
 +private:
 +  // LowerRustArgs stores the resulting arguments in these fields
-+  FfiValueObjectHandle123 mUniffiPtr{};
++  FfiValueObjectHandleLoginsLoginStore mUniffiPtr{};
 +  FfiValueRustBuffer mId{};
 +  FfiValueRustBuffer mLogin{};
 +
@@ -219,10 +220,10 @@ diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/com
 +  }
 +};
 +
-+class ScaffoldingCallHandler591 : public UniffiSyncCallHandler {
++class ScaffoldingCallHandlerUniffiWebextStorageFnMethodWebextstoragestoreCompareAndReplace : public UniffiSyncCallHandler {
 +private:
 +  // LowerRustArgs stores the resulting arguments in these fields
-+  FfiValueObjectHandle4319 mUniffiPtr{};
++  FfiValueObjectHandleWebextstorageWebExtStorageStore mUniffiPtr{};
 +  FfiValueRustBuffer mExtId{};
 +  FfiValueRustBuffer mExpected{};
 +  FfiValueRustBuffer mDesired{};
@@ -275,10 +276,10 @@ diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/com
 +  }
 +};
 +
-+class ScaffoldingCallHandler592 : public UniffiSyncCallHandler {
++class ScaffoldingCallHandlerUniffiWebextStorageFnMethodWebextstoragestoreGetSyncSnapshot : public UniffiSyncCallHandler {
 +private:
 +  // LowerRustArgs stores the resulting arguments in these fields
-+  FfiValueObjectHandle4319 mUniffiPtr{};
++  FfiValueObjectHandleWebextstorageWebExtStorageStore mUniffiPtr{};
 +  FfiValueRustBuffer mExtId{};
 +
 +  // MakeRustCall stores the result of the call in these fields
@@ -319,60 +320,30 @@ diff --git a/toolkit/components/uniffi-js/GeneratedScaffolding.cpp b/toolkit/com
 +  }
 +};
 +
++#endif
++
  UniquePtr<UniffiSyncCallHandler> GetSyncCallHandler(uint64_t aId) {
    switch (aId) {
- #if !(defined(MOZ_WIDGET_ANDROID) || defined(XP_IOS))
-@@ -21221,22 +21528,22 @@
-       return std::make_unique<ScaffoldingCallHandler412>();
-     }
-     case 413: {
--      return std::make_unique<ScaffoldingCallHandler413>();
-+      return std::make_unique<ScaffoldingCallHandler587>();
-     }
-     case 414: {
--      return std::make_unique<ScaffoldingCallHandler414>();
-+      return std::make_unique<ScaffoldingCallHandler588>();
-     }
-     case 415: {
--      return std::make_unique<ScaffoldingCallHandler415>();
-+      return std::make_unique<ScaffoldingCallHandler589>();
-     }
-     case 416: {
--      return std::make_unique<ScaffoldingCallHandler416>();
-+      return std::make_unique<ScaffoldingCallHandler590>();
-     }
-     case 417: {
--      return std::make_unique<ScaffoldingCallHandler417>();
-+      return std::make_unique<ScaffoldingCallHandler591>();
-     }
-     case 418: {
--      return std::make_unique<ScaffoldingCallHandler418>();
-+      return std::make_unique<ScaffoldingCallHandler592>();
-     }
-     case 419: {
-       return std::make_unique<ScaffoldingCallHandler419>();
-@@ -21415,6 +21722,24 @@
-     case 478: {
-       return std::make_unique<ScaffoldingCallHandler478>();
-     }
++#if !(defined(MOZ_WIDGET_ANDROID) || defined(XP_IOS))
 +    case 587: {
-+      return std::make_unique<ScaffoldingCallHandler587>();
++      return std::make_unique<ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreAdoptGuid>();
 +    }
 +    case 588: {
-+      return std::make_unique<ScaffoldingCallHandler588>();
++      return std::make_unique<ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreDeleteIfCurrent>();
 +    }
 +    case 589: {
-+      return std::make_unique<ScaffoldingCallHandler589>();
++      return std::make_unique<ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreUpdateIfCurrent>();
 +    }
 +    case 590: {
-+      return std::make_unique<ScaffoldingCallHandler590>();
++      return std::make_unique<ScaffoldingCallHandlerUniffiLoginsFnMethodLoginstoreUpdateWithMeta>();
 +    }
 +    case 591: {
-+      return std::make_unique<ScaffoldingCallHandler591>();
++      return std::make_unique<ScaffoldingCallHandlerUniffiWebextStorageFnMethodWebextstoragestoreCompareAndReplace>();
 +    }
 +    case 592: {
-+      return std::make_unique<ScaffoldingCallHandler592>();
++      return std::make_unique<ScaffoldingCallHandlerUniffiWebextStorageFnMethodWebextstoragestoreGetSyncSnapshot>();
 +    }
- #endif /* !(defined(MOZ_WIDGET_ANDROID) || defined(XP_IOS)) */
++#endif
  
-     case 8: {
+     case 1: {
+       return MakeUnique<ScaffoldingCallHandlerUniffiBreachAlertsFnConstructorBreachalertsstoreNewStore>();
