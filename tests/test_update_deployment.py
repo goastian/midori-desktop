@@ -68,6 +68,30 @@ class UpdateDeploymentTests(unittest.TestCase):
         self.assertEqual(len(list(self.output.rglob('update.xml'))), 10)
         self.assertEqual(list(self.output.rglob('*.mar')), [])
 
+    def test_esr_deployment_uses_an_isolated_namespace(self):
+        for manifest in self.manifests.values():
+            tree = ET.parse(manifest)
+            tree.getroot().find('update').set('platformVersion', '153.9.0esr')
+            tree.write(manifest)
+
+        self.prepare(enterprise_version='153.9.0')
+
+        for artifact, targets in deployment.TARGETS.items():
+            platform, arch = artifact.split('-', 1)
+            archive = Path('enterprise/release', platform, arch, 'complete.mar')
+            self.assertTrue((self.output / archive).is_file())
+            manifest = self.output / 'enterprise/updates/browser' / targets[0] / 'release/update.xml'
+            update = ET.parse(manifest).find('update')
+            self.assertEqual(update.get('platformVersion'), '153.9.0')
+            patch = update.find('patch')
+            self.assertEqual(patch.get('URL'), f'https://update.example.invalid/{archive.as_posix()}')
+        self.assertFalse((self.output / 'updates').exists())
+
+    def test_esr_deployment_rejects_desktop_artifacts(self):
+        with self.assertRaisesRegex(ValueError, 'does not match Enterprise ESR'):
+            self.prepare(enterprise_version='153.9.0')
+        self.assertFalse(self.output.exists())
+
     def test_missing_architecture_rejects_the_whole_deployment(self):
         (self.artifacts / 'windows-aarch64/complete.mar').unlink()
         with self.assertRaisesRegex(ValueError, 'windows-aarch64'):

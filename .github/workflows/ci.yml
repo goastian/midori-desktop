@@ -6,10 +6,10 @@ name: CI
 
 on:
   push:
-    branches: [ main, dev ]
+    branches: [main, dev, enterprise]
   workflow_dispatch:
   pull_request:
-    branches: [ main, dev ]
+    branches: [main, dev, enterprise]
 
 permissions:
   contents: read
@@ -35,9 +35,10 @@ jobs:
       - name: Resolve display version
         id: version
         run: |
-          DISPLAY_VERSION=$(jq -r '.brands.release.release.displayVersion' amelia.json)
-          test -n "$DISPLAY_VERSION"
-          test "$DISPLAY_VERSION" != "null"
+          if [[ "${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" == enterprise ]]; then
+            jq -e '.version.product == "firefox-esr" and (.version.version | test("^[0-9]+(\\.[0-9]+)+esr$"))' amelia.json
+          fi
+          DISPLAY_VERSION=$(jq -er '.brands.release.release.displayVersion | select(test("^[0-9][0-9A-Za-z.-]*$"))' amelia.json)
           echo "display_version=$DISPLAY_VERSION" >> "$GITHUB_OUTPUT"
 
   prepare-source:
@@ -47,7 +48,7 @@ jobs:
     with:
       display_version: ${{ needs.build-metadata.outputs.display_version }}
       build_type: release
-      package_artifacts: ${{ github.event_name == 'push' }}
+      package_artifacts: ${{ github.event_name == 'push' && github.ref_name != 'enterprise' }}
     secrets: inherit
 
   build-linux:

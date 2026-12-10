@@ -8,19 +8,25 @@ if [[ -z "$version" ]]; then
   version="$(node -p "require('./amelia.json').brands.release.release.displayVersion")"
 fi
 dist_dir="${DIST_DIR:-$PWD/dist}"
-app_name="midori"
+app_name="$(node -p "require('./amelia.json').binaryName")"
+display_name="$(node -p "require('./amelia.json').name")"
 app_id="org.astian.midori_browser"
+rpm_compatibility=$'Provides:       midori-browser = %{version}-%{release}\nObsoletes:      midori-browser < %{version}-%{release}'
+if [[ "$app_name" != midori ]]; then
+  app_id="$(node -p "require('./amelia.json').appId")"
+  rpm_compatibility=""
+fi
 
 case "$arch" in
   x86_64)
     deb_arch="amd64"
     rpm_arch="x86_64"
-    archive_pattern='midori-*.linux-x86_64.tar.xz'
+    archive_pattern="$app_name-*.linux-x86_64.tar.xz"
     ;;
   aarch64)
     deb_arch="arm64"
     rpm_arch="aarch64"
-    archive_pattern='midori-*.linux-aarch64.tar.xz'
+    archive_pattern="$app_name-*.linux-aarch64.tar.xz"
     ;;
   *)
     echo "Unsupported Linux architecture: $arch" >&2
@@ -43,7 +49,7 @@ mkdir -p "$payload_dir"
 tar -xJf "$archive" -C "$payload_dir"
 
 payload_app="$(find "$payload_dir" -mindepth 1 -maxdepth 1 -type d -print -quit)"
-if [[ -z "$payload_app" || ! -x "$payload_app/midori" ]]; then
+if [[ -z "$payload_app" || ! -x "$payload_app/$app_name" ]]; then
   echo "The archive does not contain an executable Midori application" >&2
   exit 1
 fi
@@ -54,16 +60,16 @@ install -d "$package_root/usr/lib/$app_name" \
   "$package_root/usr/share/icons/hicolor/512x512/apps" \
   "$package_root/usr/share/doc/$app_name"
 cp -a "$payload_app/." "$package_root/usr/lib/$app_name/"
-ln -s ../lib/$app_name/midori "$package_root/usr/bin/midori"
+ln -s "../lib/$app_name/$app_name" "$package_root/usr/bin/$app_name"
 install -m 0644 LICENSE "$package_root/usr/share/doc/$app_name/copyright"
 install -m 0644 configs/branding/release/logo512.png \
   "$package_root/usr/share/icons/hicolor/512x512/apps/$app_id.png"
 
 cat > "$package_root/usr/share/applications/$app_id.desktop" <<EOF
 [Desktop Entry]
-Name=Midori Browser
+Name=$display_name
 Comment=A privacy-focused browser by Astian
-Exec=midori %u
+Exec=$app_name %u
 Icon=$app_id
 Type=Application
 Categories=Network;WebBrowser;
@@ -82,7 +88,7 @@ Priority: optional
 Architecture: $deb_arch
 Maintainer: Astian, Inc. <support@astian.org>
 Depends: libasound2, libdbus-glib-1-2, libgtk-3-0, libnss3, libpulse0, libxt6
-Description: Midori Browser
+Description: $display_name
  A privacy-focused web browser by Astian.
 EOF
 dpkg-deb --root-owner-group --build "$deb_root" \
@@ -108,14 +114,13 @@ cat > "$rpm_topdir/SPECS/$app_name.spec" <<EOF
 Name:           $app_name
 Version:        $version
 Release:        2%{?dist}
-Summary:        Midori Browser
+Summary:        $display_name
 License:        MPL-2.0
 URL:            https://astian.org/category/midori-browser/
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      $rpm_arch
 Requires:       gtk3, nss, pulseaudio-libs
-Provides:       midori-browser = %{version}-%{release}
-Obsoletes:      midori-browser < %{version}-%{release}
+$rpm_compatibility
 
 %description
 Midori is a privacy-focused web browser by Astian.
@@ -134,7 +139,7 @@ cp -a . %{buildroot}
 /usr/share/doc/$app_name
 /usr/share/icons/hicolor/512x512/apps/$app_id.png
 EOF
-rpm_args=(--define "_topdir $rpm_topdir" --target "$rpm_arch")
+rpm_args=(--define "_topdir $rpm_topdir" --define "_tmppath $work_dir" --target "$rpm_arch")
 if [[ "$arch" == "aarch64" ]]; then
   rpm_config_dir="$(rpm --eval '%{_rpmconfigdir}')"
   rpmrc="$work_dir/cross-build.rpmrc"

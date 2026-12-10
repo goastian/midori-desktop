@@ -90,8 +90,12 @@ jobs:
 
       - name: Compress prepared engine source
         run: |
-          test -s engine/third_party/node/node_modules/webpack/package.json
-          test -s engine/third_party/node/node_modules/sass/package.json
+          if [[ "$(jq -er '.version.product' amelia.json)" == firefox-esr ]]; then
+            test -s engine/browser/extensions/newtab/css/activity-stream.css
+          else
+            test -s engine/third_party/node/node_modules/webpack/package.json
+            test -s engine/third_party/node/node_modules/sass/package.json
+          fi
           tar \
             --exclude='./.git' \
             --exclude='./obj-*' \

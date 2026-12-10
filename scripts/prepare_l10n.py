@@ -24,7 +24,9 @@ Este script se ejecuta automaticamente con `npm run package` via package.json.
 """
 
 import argparse
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -64,6 +66,20 @@ def run(cmd: list[str], cwd: str | None = None, check: bool = True):
 
 def get_l10n_commit() -> str:
     """Lee el hash del commit l10n fijado."""
+    with open('amelia.json', encoding='utf-8') as source:
+        product = json.load(source)['version'].get('product')
+    if product == 'firefox-esr':
+        changesets = os.path.join(BROWSER_LOCALES_DIR, 'l10n-changesets.json')
+        if not os.path.isfile(changesets):
+            log_error("Ejecuta 'npm run download' para obtener las revisiones de idioma de ESR.")
+            sys.exit(1)
+        with open(changesets, encoding='utf-8') as source:
+            revisions = {entry['revision'] for entry in json.load(source).values()}
+        if len(revisions) != 1 or not re.fullmatch(r'[0-9a-f]{40}', next(iter(revisions))):
+            log_error(f"'{changesets}' debe contener una revisión común de idioma para ESR.")
+            sys.exit(1)
+        return revisions.pop()
+
     if not os.path.isfile(L10N_COMMIT_FILE):
         log_error(f"'{L10N_COMMIT_FILE}' no encontrado. "
                   "Ejecuta 'npm run update-ff:l10n' para generarlo.")

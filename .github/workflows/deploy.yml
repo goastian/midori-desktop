@@ -86,7 +86,7 @@ jobs:
         run: |
           python3 scripts/prepare-update-deployment.py --artifacts artifacts \
             --version "$UPDATE_DISPLAY_VERSION" --channel "$UPDATE_CHANNEL" \
-            --hostname "$(jq -er '.updateHostname' amelia.json)" --validate-only
+            --config amelia.json --validate-only
 
   generate-update-manifests:
     name: Generate update manifests
@@ -112,7 +112,7 @@ jobs:
         run: |
           python3 scripts/prepare-update-deployment.py --artifacts artifacts --output update-output \
             --version "$UPDATE_DISPLAY_VERSION" --channel "$UPDATE_CHANNEL" \
-            --hostname "$(jq -er '.updateHostname' amelia.json)" --manifests-only
+            --config amelia.json --manifests-only
 
       - uses: actions/upload-artifact@v7
         with:
@@ -147,12 +147,16 @@ jobs:
         run: |
           python3 scripts/prepare-update-deployment.py --artifacts artifacts --output deploy-staging \
             --version "$UPDATE_DISPLAY_VERSION" --channel "$UPDATE_CHANNEL" \
-            --hostname "$(jq -er '.updateHostname' amelia.json)"
+            --config amelia.json
+          deployment_root=deploy-staging
+          if [[ "$(jq -er '.version.product' amelia.json)" == firefox-esr ]]; then
+            deployment_root=deploy-staging/enterprise
+          fi
           jq -n --arg version "$UPDATE_DISPLAY_VERSION" --arg channel "$UPDATE_CHANNEL" \
             --arg run "${{ inputs.source_run_id || github.run_id }}" \
             --arg deployed_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '{version: $version, channel: $channel, sourceRunId: $run, deployedAt: $deployed_at}' \
-            > deploy-staging/DEPLOY_INFO.json
+            > "$deployment_root/DEPLOY_INFO.json"
 
       - name: Deploy to update server
         if: vars.UPDATE_SERVER_ENABLED == 'true'

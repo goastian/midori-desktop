@@ -8,6 +8,7 @@ on:
   push:
     tags:
       - "v*"
+      - "enterprise-v*"
   workflow_dispatch:
     inputs:
       display_version:
@@ -35,7 +36,7 @@ on:
 
 permissions:
   actions: read
-  contents: write
+  contents: read
 
 jobs:
   checks:
@@ -49,26 +50,64 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
       display_version: ${{ steps.version.outputs.display_version }}
       build_type: ${{ steps.version.outputs.build_type }}
+      edition: ${{ steps.version.outputs.edition }}
+      project_name: ${{ steps.version.outputs.project_name }}
+      binary_name: ${{ steps.version.outputs.binary_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ startsWith(github.ref, 'refs/tags/enterprise-v') && '0' || '1' }}
 
       - name: Resolve version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.display_version }}
+          INPUT_BUILD_TYPE: ${{ inputs.build_type }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            TAG="${GITHUB_REF#refs/tags/v}"
-            echo "version=$TAG" >> "$GITHUB_OUTPUT"
-            echo "display_version=$TAG" >> "$GITHUB_OUTPUT"
-            echo "build_type=release" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=${{ inputs.display_version }}" >> "$GITHUB_OUTPUT"
-            echo "display_version=${{ inputs.display_version }}" >> "$GITHUB_OUTPUT"
-            echo "build_type=${{ inputs.build_type }}" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          product=$(jq -er '.version.product' amelia.json)
+          edition=desktop
+          prefix=v
+          if [[ "$product" == firefox-esr ]]; then
+            jq -e '.version.version | test("^[0-9]+(\\.[0-9]+)+esr$")' amelia.json
+            edition=enterprise
+            prefix=enterprise-v
+          elif [[ "$GITHUB_REF" == refs/heads/enterprise ]]; then
+            echo "Enterprise releases require Firefox ESR." >&2
+            exit 1
           fi
+
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$GITHUB_REF_NAME" != "$prefix"* ]]; then
+              echo "The release tag must start with $prefix for this edition." >&2
+              exit 1
+            fi
+            if [[ "$edition" == enterprise ]]; then
+              git merge-base --is-ancestor HEAD refs/remotes/origin/enterprise
+            fi
+            version="${GITHUB_REF_NAME#"$prefix"}"
+            build_type=release
+          else
+            version="$INPUT_VERSION"
+            build_type="$INPUT_BUILD_TYPE"
+            if [[ "$edition" == enterprise && ( "$GITHUB_REF" != refs/heads/enterprise || "$build_type" != release ) ]]; then
+              echo "Dispatch Enterprise releases from the enterprise branch with build type release." >&2
+              exit 1
+            fi
+          fi
+          [[ "$version" =~ ^[0-9][0-9A-Za-z.-]*$ ]]
+          {
+            echo "tag=$prefix$version"
+            echo "display_version=$version"
+            echo "build_type=$build_type"
+            echo "edition=$edition"
+            echo "project_name=$(jq -er '.name' amelia.json)"
+            echo "binary_name=$(jq -er '.binaryName' amelia.json)"
+          } >> "$GITHUB_OUTPUT"
 
   prepare-source:
     name: Prepare Release Source
@@ -77,7 +116,7 @@ jobs:
     with:
       display_version: ${{ needs.prepare.outputs.display_version }}
       build_type: ${{ needs.prepare.outputs.build_type }}
-      package_artifacts: true
+      package_artifacts: ${{ needs.prepare.outputs.edition == 'desktop' }}
     secrets: inherit
 
   build-linux:
@@ -118,6 +157,18 @@ jobs:
     name: Publish Release
     runs-on: ubuntu-latest
     needs: [ prepare, build-linux, build-macos, build-windows ]
+    concurrency:
+      group: publish-${{ needs.prepare.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+      DISPLAY_VERSION: ${{ needs.prepare.outputs.display_version }}
+      EDITION: ${{ needs.prepare.outputs.edition }}
+      PROJECT_NAME: ${{ needs.prepare.outputs.project_name }}
+      BINARY_NAME: ${{ needs.prepare.outputs.binary_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -134,10 +185,25 @@ jobs:
           path: release-artifacts/
 
       - name: Download Flatpak source bundle
+        if: needs.prepare.outputs.edition == 'desktop'
         uses: actions/download-artifact@v8
         with:
           name: midori-src.tar.xz
           path: release-artifacts/midori-src.tar.xz/
+
+      - name: Verify Enterprise artifacts
+        if: needs.prepare.outputs.edition == 'enterprise'
+        run: |
+          set -euo pipefail
+          for arch in x86_64 aarch64; do
+            for format in tar.xz deb rpm; do
+              test -n "$(find "release-artifacts/linux-$arch" -maxdepth 1 -type f -name "*.$format" -print -quit)"
+            done
+            test -n "$(find "release-artifacts/macos-$arch" -maxdepth 1 -type f -name '*.dmg' -print -quit)"
+            test -s "release-artifacts/windows-$arch/$BINARY_NAME.installer.exe"
+          done
+          python3 scripts/prepare-update-deployment.py --artifacts release-artifacts \
+            --version "$DISPLAY_VERSION" --channel release --config amelia.json --validate-only
 
       - name: Organize and generate checksums
         run: |
@@ -158,7 +224,10 @@ jobs:
             case "$FILENAME" in
               *.source.tar.xz | midori-*-src.tar.xz) continue ;;
             esac
-            TARGET="release-output/midori-${{ needs.prepare.outputs.display_version }}-${PLATFORM}-${FILENAME}"
+            if [[ "$EDITION" == enterprise && "$FILENAME" == *.pretty.exe ]]; then
+              continue
+            fi
+            TARGET="release-output/$BINARY_NAME-$DISPLAY_VERSION-$PLATFORM-$FILENAME"
             cp "$file" "$TARGET"
           done
 
@@ -171,44 +240,60 @@ jobs:
           done
 
           # Collect the source bundle consumed by the Flatpak build manifest
-          SOURCE_BUNDLE=$(find release-artifacts/ -type f -name "midori-*-src.tar.xz" | head -1)
-          test -n "$SOURCE_BUNDLE"
-          cp "$SOURCE_BUNDLE" "release-output/midori-${{ needs.prepare.outputs.display_version }}-src.tar.xz"
+          if [[ "$EDITION" == desktop ]]; then
+            SOURCE_BUNDLE=$(find release-artifacts/ -type f -name "midori-*-src.tar.xz" -print -quit)
+            test -n "$SOURCE_BUNDLE"
+            cp "$SOURCE_BUNDLE" "release-output/midori-$DISPLAY_VERSION-src.tar.xz"
+          fi
 
           # Generate SHA256 checksums
           cd release-output
-          sha256sum midori-* > SHA256SUMS.txt
+          sha256sum "$BINARY_NAME"-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRAFT: ${{ inputs.draft }}
+          BUILD_TYPE: ${{ needs.prepare.outputs.build_type }}
         run: |
-          TAG="v${{ needs.prepare.outputs.version }}"
-          TITLE="Midori Browser v${{ needs.prepare.outputs.display_version }}"
-
-          FLAGS="--generate-notes"
-
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.draft }}" = "true" ]; then
-            FLAGS="$FLAGS --draft"
-          fi
-
-          if [ "${{ needs.prepare.outputs.build_type }}" = "dawn" ]; then
-            FLAGS="$FLAGS --prerelease"
-          fi
-
-          FILES=""
-          for f in release-output/midori-* release-output/SHA256SUMS.txt; do
-            [ -f "$f" ] && FILES="$FILES $f"
-          done
-
-          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" $FILES --repo "${{ github.repository }}" --clobber
+          set -euo pipefail
+          flags=(--generate-notes)
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            flags+=(--verify-tag)
           else
-            gh release create "$TAG" $FILES \
-              --title "$TITLE" \
-              --repo "${{ github.repository }}" \
-              $FLAGS
+            flags+=(--target "$GITHUB_SHA")
+          fi
+          if [[ "$DRAFT" == true || ( "$EDITION" == enterprise && "$GITHUB_EVENT_NAME" == push ) ]]; then
+            flags+=(--draft)
+          fi
+          if [[ "$BUILD_TYPE" == dawn ]]; then
+            flags+=(--prerelease)
+          fi
+          if [[ "$EDITION" == enterprise ]]; then
+            flags+=(--latest=false)
+            tagged_commit=$(git ls-remote origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" | awk '{ commit=$1 } END { print commit }')
+            if [[ -n "$tagged_commit" && "$tagged_commit" != "$(git rev-parse HEAD)" ]]; then
+              echo "$RELEASE_TAG points to a different commit." >&2
+              exit 1
+            fi
+          fi
+
+          files=(release-output/"$BINARY_NAME"-* release-output/SHA256SUMS.txt)
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [[ "$EDITION" == enterprise && "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != true ]]; then
+              echo "$RELEASE_TAG has already been published." >&2
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+            if [[ "$EDITION" == enterprise && "$GITHUB_EVENT_NAME" == workflow_dispatch && "$DRAFT" == false ]]; then
+              gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft=false --latest=false
+            fi
+          else
+            gh release create "$RELEASE_TAG" "${files[@]}" \
+              --title "$PROJECT_NAME v$DISPLAY_VERSION" \
+              --repo "$GITHUB_REPOSITORY" \
+              "${flags[@]}"
           fi
 
   # ---------------------------------------------------------------------------
@@ -217,10 +302,10 @@ jobs:
   deploy:
     name: Deploy Updates
     needs: [ prepare, publish ]
-    if: always() && inputs.deploy_updates == true && needs.publish.result == 'success'
+    if: inputs.deploy_updates == true && needs.publish.result == 'success' && (needs.prepare.outputs.edition != 'enterprise' || inputs.draft == false)
     uses: ./.github/workflows/deploy.yml
     with:
-      version: ${{ needs.prepare.outputs.version }}
+      version: ${{ needs.prepare.outputs.display_version }}
       display_version: ${{ needs.prepare.outputs.display_version }}
       build_type: ${{ needs.prepare.outputs.build_type }}
       dry_run: false

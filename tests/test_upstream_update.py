@@ -12,6 +12,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 import check_rc_response as rc
+import prepare_l10n
 import update_ff as updater
 
 
@@ -27,6 +28,17 @@ def workspace():
 
 
 class LocalizationUpdateTests(unittest.TestCase):
+    def test_esr_uses_the_source_localization_revision(self):
+        with workspace():
+            Path('amelia.json').write_text(json.dumps({'version': {'product': 'firefox-esr'}}))
+            rapid = Path(prepare_l10n.L10N_COMMIT_FILE)
+            rapid.parent.mkdir(parents=True)
+            rapid.write_text('a' * 40)
+            changesets = Path(prepare_l10n.BROWSER_LOCALES_DIR) / 'l10n-changesets.json'
+            changesets.parent.mkdir(parents=True)
+            changesets.write_text(json.dumps({'es-ES': {'revision': 'b' * 40}}))
+            self.assertEqual(prepare_l10n.get_l10n_commit(), 'b' * 40)
+
     def test_localization_cli_needs_only_standard_library(self):
         with workspace() as directory:
             git = directory / 'git'

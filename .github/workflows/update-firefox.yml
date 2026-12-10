@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       check_rc:
-        description: "Check for Release Candidate too"
+        description: "Check for a rapid-release candidate"
         required: false
         type: boolean
         default: false
@@ -27,7 +27,7 @@ on:
         default: true
 
 concurrency:
-  group: firefox-upstream-update
+  group: firefox-upstream-update-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -59,7 +59,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          open_pr="$(gh pr list --state open --head automation/firefox-update --base "$GITHUB_REF_NAME" --json number --jq 'length')"
+          branch=automation/firefox-update
+          if [[ "$GITHUB_REF_NAME" == enterprise ]]; then
+            branch=automation/firefox-esr-update
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          open_pr="$(gh pr list --state open --head "$branch" --base "$GITHUB_REF_NAME" --json number --jq 'length')"
           if [ "$open_pr" -gt 0 ]; then
             echo "branch_exists=true" >> "$GITHUB_OUTPUT"
             echo "An upstream update PR is already open; waiting for review."
@@ -112,7 +117,7 @@ jobs:
       - name: Update Firefox version
         if: steps.check-upstream-branch.outputs.branch_exists == 'false'
         run: |
-          if [ "${{ inputs.check_rc }}" = "true" ]; then
+          if [[ "${{ inputs.check_rc }}" == true && "$GITHUB_REF_NAME" != enterprise ]]; then
             npm run update-ff:rc
           else
             npm run update-ff
@@ -206,8 +211,8 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.check-upstream-branch.outputs.branch }}
         run: |
-          BRANCH="automation/firefox-update"
           git checkout -B "$BRANCH"
           git add -A
           git commit -m "chore(upstream): sync Firefox to ${{ steps.changes.outputs.new_version }}"
@@ -223,7 +228,7 @@ jobs:
           fi
 
           # Create or update PR
-          EXISTING_PR=$(gh pr list --head "$BRANCH" --json number --jq '.[0].number' 2>/dev/null || true)
+          EXISTING_PR=$(gh pr list --head "$BRANCH" --base "$GITHUB_REF_NAME" --json number --jq '.[0].number' 2>/dev/null || true)
           if [ -n "$EXISTING_PR" ] && [ "$EXISTING_PR" != "null" ]; then
             echo "PR #$EXISTING_PR already exists, updated branch."
           else
@@ -263,7 +268,7 @@ jobs:
     needs: check-update
     if: >-
       needs.check-update.outputs.changed == 'true' && github.event_name ==
-      'workflow_dispatch' && inputs.auto_build == true
+      'workflow_dispatch' && inputs.auto_build == true && github.ref_name != 'enterprise'
     uses: ./.github/workflows/prepare-source.yml
     with:
       display_version: ${{ needs.check-update.outputs.display_version }}

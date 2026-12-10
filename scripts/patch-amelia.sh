@@ -115,6 +115,15 @@ if (!fs.existsSync(file)) {
 
 let content = fs.readFileSync(file, 'utf8');
 
+const brandName = 'function getCurrentBrandName() {';
+const enterpriseBrandName = `${brandName}\n    if (__1.config.version.product === 'firefox-esr') return __1.config.name;`;
+if (!content.includes(enterpriseBrandName)) {
+  if (!content.includes(brandName)) {
+    throw new Error('[patch-amelia] Cannot identify the macOS bundle name.');
+  }
+  content = content.replace(brandName, enterpriseBrandName);
+}
+
 const localeCall = "return localesText.split('\\n');";
 const localeReplacement = "return localesText.split('\\n').filter(Boolean);";
 if (content.includes(localeCall)) {

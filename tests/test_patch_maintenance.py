@@ -1,5 +1,4 @@
 from difflib import unified_diff
-import json
 from pathlib import Path
 import runpy
 import shutil
@@ -93,15 +92,25 @@ class PatchMaintenanceTests(unittest.TestCase):
 
     def test_import_rejects_a_rapid_release_engine_on_esr(self):
         prepare_import = runpy.run_path(str(SCRIPT.with_name('prepare-import.py')))
-        (self.project / 'amelia.json').write_text(json.dumps({
-            'version': {'product': 'firefox-esr', 'version': '153.9.0esr'},
-        }))
+        version_config = {'product': 'firefox-esr', 'version': '153.9.0esr'}
         version = self.engine / 'browser/config/version_display.txt'
         version.parent.mkdir(parents=True)
         version.write_text('162.0\n')
 
         with self.assertRaisesRegex(RuntimeError, 'Expected Firefox 153.9.0esr, found 162.0'):
-            prepare_import['verify_esr_engine'](self.project)
+            prepare_import['verify_esr_engine'](self.project, version_config)
 
         version.write_text('153.9.0esr\n')
-        prepare_import['verify_esr_engine'](self.project)
+        prepare_import['verify_esr_engine'](self.project, version_config)
+
+    def test_esr_update_url_is_isolated_and_idempotent(self):
+        prepare_import = runpy.run_path(str(SCRIPT.with_name('prepare-import.py')))
+        application = self.engine / 'build/application.ini.in'
+        application.parent.mkdir()
+        url = 'URL=https://@MOZ_APPUPDATE_HOST@/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml\n'
+        application.write_text(url)
+
+        for _ in range(2):
+            prepare_import['configure_esr_update_url'](self.project)
+
+        self.assertEqual(application.read_text(), url.replace('/updates/', '/enterprise/updates/'))

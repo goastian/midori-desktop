@@ -17,8 +17,7 @@ LEGACY_CLASSIFIER_OVERLAYS = {
 CLASSIFIER_PATH = Path("toolkit/components/content-classifier/content_classifier_engine")
 
 
-def verify_esr_engine(project):
-    version = json.loads((project / 'amelia.json').read_text())['version']
+def verify_esr_engine(project, version):
     if version.get('product') != 'firefox-esr':
         return
     version_file = project / 'engine' / 'browser' / 'config' / 'version_display.txt'
@@ -30,6 +29,18 @@ def verify_esr_engine(project):
             'Move the existing engine/ aside, then run npm run download.'
         )
     print(f'[prepare-import] Firefox {actual}')
+
+
+def configure_esr_update_url(project):
+    application = project / 'engine/build/application.ini.in'
+    current = application.read_text()
+    default = 'URL=https://@MOZ_APPUPDATE_HOST@/updates/browser/'
+    enterprise = default.replace('/updates/', '/enterprise/updates/')
+    if enterprise in current:
+        return
+    if default not in current:
+        raise RuntimeError('Cannot locate the browser update URL in build/application.ini.in.')
+    application.write_text(current.replace(default, enterprise, 1))
 
 
 def patch_snapshot(project, patch):
@@ -191,10 +202,13 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser()
         parser.add_argument('--record', action='store_true')
         arguments = parser.parse_args()
+        version = json.loads((project / 'amelia.json').read_text())['version']
         if arguments.record:
+            if version.get('product') == 'firefox-esr':
+                configure_esr_update_url(project)
             record_patch_inputs(project)
         else:
-            verify_esr_engine(project)
+            verify_esr_engine(project, version)
             restore_classifier_overlays(project)
             prune_removed_overlay_links(project)
             prepare_updated_patches(project)

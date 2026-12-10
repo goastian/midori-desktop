@@ -306,8 +306,8 @@ jobs:
             echo "No macOS signing identity configured; skipping code signing."
             exit 0
           fi
-          APP_BUNDLE="$(find engine/obj-* -type d -path '*/dist/Midori.app' -print -quit)"
-          test -n "$APP_BUNDLE"
+          APP_BINARY="$(bash scripts/verify-build-output.sh macos "${{ matrix.arch }}" --path)"
+          APP_BUNDLE="${APP_BINARY%/Contents/MacOS/*}"
           codesign --force --deep --options runtime --timestamp \
             --sign "$SIGNING_IDENTITY" \
             "$APP_BUNDLE"

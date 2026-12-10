@@ -50,7 +50,7 @@ jobs:
   sync-packaging-repo:
     name: Sync org.astian.midori_browser
     runs-on: ubuntu-latest
-    if: github.event_name != 'release' || github.event.release.prerelease == false
+    if: github.event_name != 'release' || (github.event.release.prerelease == false && startsWith(github.event.release.tag_name, 'v'))
     outputs:
       version: ${{ steps.meta.outputs.version }}
       source_sha: ${{ steps.meta.outputs.source_sha }}
