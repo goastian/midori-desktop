@@ -34,6 +34,9 @@ jobs:
       - name: Install Python dependencies
         run: python3 -m pip install -r requirements.txt
 
+      - name: Verify patch command is available
+        run: npm run check:patches -- --help
+
       - name: Source unit tests
         run: npm run test:unit
 
