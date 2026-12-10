@@ -80,7 +80,7 @@ def prepare_updated_patches(project):
                 print(f'[prepare-import] Removed retired patch: {name}')
             elif not patch_applies(engine, previous):
                 raise RuntimeError(f'Cannot verify retired patch state: {name}')
-    for patch in sorted((project / 'src').rglob('*.patch')):
+    for patch in sorted((project / 'src').rglob('*.patch'), key=Path.as_posix):
         current = patch.read_bytes()
         snapshot = patch_snapshot(project, patch)
         recorded = snapshot.read_bytes() if snapshot.is_file() else None
@@ -131,7 +131,7 @@ def prune_removed_overlay_links(project):
 
 
 def record_patch_inputs(project):
-    patches = sorted((project / 'src').rglob('*.patch'))
+    patches = sorted((project / 'src').rglob('*.patch'), key=Path.as_posix)
     for patch in patches:
         target = patch_snapshot(project, patch)
         content = patch.read_bytes()

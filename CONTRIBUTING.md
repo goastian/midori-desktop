@@ -186,6 +186,17 @@ cd midori-desktop
 
 See [BUILD.md](BUILD.md) for platform-specific instructions.
 
+### Gecko patch maintenance
+
+`npm run check:patches` reapplies the patches from `src/` against `engine`'s
+Git `HEAD` in a temporary index. It reports the first patch that fails to apply
+and leaves the current workspace intact.
+
+`npm run recalculate-patches` exports patch changes from the imported engine
+and verifies the result against the same base before saving. Edit patches that
+share a Gecko file individually, then run `npm run check:patches` to verify them
+in import order.
+
 ### Rust dependency updates
 
 `npm run import` and the build/package scripts run `npm run check:rust` before

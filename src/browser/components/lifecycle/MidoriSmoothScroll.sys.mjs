@@ -87,7 +87,7 @@ function setPreference(branch, name, type, value) {
 function isBrowserWindow(win) {
   return (
     !win?.closed &&
-    win.document?.documentElement?.getAttribute('windowtype') ===
+    win?.document?.documentElement?.getAttribute('windowtype') ===
       'navigator:browser'
   );
 }

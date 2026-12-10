@@ -148,6 +148,30 @@ normalize_manifest_wasm_policy() {
     echo "INFO: Added MV2 WASM/worker content_security_policy for $addon_key"
 }
 
+normalize_manifest_sidebar_open_at_install() {
+    local addon_dir="$1"
+    local addon_key="$2"
+    local manifest_file="$addon_dir/manifest.json"
+
+    if [[ "$addon_key" != "midorivpn-extension" || ! -f "$manifest_file" ]]; then
+        return 0
+    fi
+
+    if ! jq -e '.sidebar_action' "$manifest_file" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    if [[ "$(jq -r '.sidebar_action.open_at_install // empty' "$manifest_file")" == "false" ]]; then
+        return 0
+    fi
+
+    local tmp_manifest
+    tmp_manifest="$(mktemp)"
+    jq '.sidebar_action.open_at_install = false' "$manifest_file" > "$tmp_manifest"
+    mv "$tmp_manifest" "$manifest_file"
+    echo "INFO: Disabled sidebar auto-open at install for $addon_key"
+}
+
 apply_source_overlays() {
     local addon_dir="$1"
     local addon_key="$2"
@@ -417,6 +441,7 @@ for ADDON_KEY in $ADDON_KEYS; do
 
     normalize_manifest_locale "$ADDON_DIR" "$ADDON_KEY"
     normalize_manifest_wasm_policy "$ADDON_DIR" "$ADDON_KEY"
+    normalize_manifest_sidebar_open_at_install "$ADDON_DIR" "$ADDON_KEY"
     apply_source_overlays "$ADDON_DIR" "$ADDON_KEY"
     remove_retired_addon_references "$ADDON_DIR" "$ADDON_KEY"
     ADDON_ID=$(resolve_effective_addon_id "$ADDON_DIR" "$CONFIGURED_ADDON_ID")

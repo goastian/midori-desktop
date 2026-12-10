@@ -86,7 +86,9 @@ jobs:
 
       - name: Verify patch import
         if: inputs.update_l10n_only == false
-        run: npm run import
+        run: |
+          npm run check:patches
+          npm run import
 
       - name: Recalculate patches
         if: inputs.recalculate == true && inputs.update_l10n_only == false
@@ -97,7 +99,7 @@ jobs:
         with:
           name: patch-set-${{ github.run_id }}
           path: |
-            patches/**
+            src/**/*.patch
             amelia.json
           retention-days: 14
 

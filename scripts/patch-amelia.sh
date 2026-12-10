@@ -58,6 +58,7 @@ NODE
 fi
 AMELIA_BUILD="node_modules/@goastian/amelia/dist/commands/build.js"
 AMELIA_GIT_PATCH="node_modules/@goastian/amelia/dist/commands/patches/git-patch.js"
+AMELIA_PATCH_COMMAND="node_modules/@goastian/amelia/dist/commands/patches/command.js"
 
 if [ -f "$AMELIA_GIT_PATCH" ]; then
   node <<'NODE'
@@ -77,6 +78,24 @@ if (!source.includes("['apply', '-R', '--check'")) {
 }
 NODE
   echo "[patch-amelia] Already-applied patches leave engine files unchanged."
+fi
+
+if [ -f "$AMELIA_PATCH_COMMAND" ]; then
+  node <<'NODE'
+const fs = require('node:fs');
+const vm = require('node:vm');
+const file = 'node_modules/@goastian/amelia/dist/commands/patches/command.js';
+let source = fs.readFileSync(file, 'utf8');
+const original = 'patches = patches.map((path) => (0, node_path_1.join)(constants_1.SRC_DIR, path));';
+const sorted = `patches = patches.map((path) => path.split(node_path_1.sep).join('/')).sort()
+        .map((path) => (0, node_path_1.join)(constants_1.SRC_DIR, path));`;
+if (!source.includes(sorted)) {
+  if (!source.includes(original)) throw new Error('[patch-amelia] Unsupported patch ordering.');
+  source = source.replace(original, sorted);
+  new vm.Script(source, { filename: file });
+  fs.writeFileSync(file, source);
+}
+NODE
 fi
 
 if [ -f "$AMELIA_BUILD" ]; then

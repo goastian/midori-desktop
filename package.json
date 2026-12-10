@@ -39,6 +39,7 @@
     "rust:refresh": "python3 scripts/check-rust-integrity.py --refresh",
     "ffprefs": "cd tools/ffprefs && cargo run --bin ffprefs -- ../../",
     "brand": "amelia set brand release",
+    "check:patches": "bash scripts/recalculate-patches.sh --verify",
     "recalculate-patches": "bash scripts/recalculate-patches.sh",
     "browser": "bash scripts/with-mach-python.sh amelia run",
     "dev:sync": "node scripts/sync-local.mjs",

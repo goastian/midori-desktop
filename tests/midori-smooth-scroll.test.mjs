@@ -65,6 +65,33 @@ test('refresh rates select exactly one matching scroll profile', () => {
   assert.equal(selectSmoothScrollProfile(144), '120hz');
 });
 
+test('refresh falls back to the remaining browser when the active window closes', () => {
+  const win = createWindow(120);
+  win.document = { documentElement: { getAttribute: () => 'navigator:browser' } };
+  const branch = createPreferenceBranch(BASE_PREFERENCES);
+  let recentWindow = win;
+  const controller = new MidoriSmoothScrollController({
+    defaultBranch: branch,
+    observerService: { addObserver() {}, removeObserver() {} },
+    windowMediator: {
+      getEnumerator: () => [win],
+      getMostRecentWindow: () => recentWindow,
+    },
+    focusManager: { activeWindow: null },
+    readRefreshRate: currentWindow => currentWindow?.refreshRate ?? 0,
+  });
+
+  controller.init();
+  assert.deepEqual(controller.getState(), { profile: '120hz', refreshRate: 120 });
+
+  recentWindow = null;
+  controller.observe(win, 'domwindowclosed');
+  assert.deepEqual(controller.getState(), { profile: '60hz', refreshRate: 0 });
+  assert.deepEqual(Object.fromEntries(branch.values), BASE_PREFERENCES);
+  assert.equal(win.listeners.size, 0);
+  controller.uninit();
+});
+
 test('the 120 Hz recipe is applied only while the active display supports it', () => {
   const branch = createPreferenceBranch(BASE_PREFERENCES);
   const win = createWindow(60);
