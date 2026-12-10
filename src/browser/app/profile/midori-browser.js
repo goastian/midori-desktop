@@ -202,21 +202,8 @@ pref('midori.workspaces.unloadDelayMs', 45000);
 // Tint the browser chrome with the active workspace accent color (subtle).
 pref('midori.workspaces.chromeTint', true);
 
-// ============================================================================
-// MIDORI MEMORY PROFILE
-// ============================================================================
-// Memory profile setting (0=Performance, 1=Balanced, 2=Low Memory)
-// Default: 0 (Performance) - Firefox-compatible process/cache behavior.
-// Profiles 1-3 remain available as explicit resource-saving/specialized modes.
-pref('midori.memory.profile', 0);
-pref('midori.performance.custom.baseProfile', 0);
-pref('midori.msidebar.tools.performance.visible', true);
-#ifdef XP_LINUX
-pref('midori.performance.network.experimental.enabled', true);
-#endif
-
 // Avoid surprise page reloads and form-state loss. Users can explicitly enable
-// Midori Tab Sleep or a memory-saving profile when they prefer RAM savings.
+// Midori Tab Sleep when they prefer RAM savings.
 pref('browser.tabs.unloadOnLowMemory', false);
 
 // Keep native inactivity unloading aligned with Midori tab sleep defaults.
@@ -605,8 +592,7 @@ pref('extensions.getAddons.showPane', false, locked);
 // ============================================================================
 // PDF VIEWER STABILITY
 // ============================================================================
-// pdf.js runs as a chrome/resource script. On constrained systems (and under
-// the lowMemory profile where content processes are limited to 1), rendering
+// pdf.js runs as a chrome/resource script. On constrained systems, rendering
 // large PDFs can exceed the default slow-script timeout, causing the viewer
 // to be killed repeatedly and the tab to be torn down. Bumping these values
 // gives the viewer enough head-room to finish rendering.

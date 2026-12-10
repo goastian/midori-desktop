@@ -1,8 +1,0 @@
-diff --git a/third_party/rust/neqo-udp/.cargo-checksum.json b/third_party/rust/neqo-udp/.cargo-checksum.json
---- a/third_party/rust/neqo-udp/.cargo-checksum.json
-+++ b/third_party/rust/neqo-udp/.cargo-checksum.json
-@@ -1 +1 @@
--{"files":{"Cargo.toml":"5d35778f81a9ace68e66d59d67b363ef354b9df951032bb3335d9e5d9a461a4d","build.rs":"bf57cd35a78f636c14c442c1926abc2deca3d137e9d207e4f2f960f5b8363b07","src/lib.rs":"60fe0a58f91fbd35e16628a6497ecc361d49ae7273851086ddb4604426408eb6"},"package":null}
-\ No newline at end of file
-+{"files":{"Cargo.toml":"5d35778f81a9ace68e66d59d67b363ef354b9df951032bb3335d9e5d9a461a4d","build.rs":"bf57cd35a78f636c14c442c1926abc2deca3d137e9d207e4f2f960f5b8363b07","src/lib.rs":"991116d9f03ebb5050c2988f27f89a154da6c943643865c3606b5b854a3fbb2b"},"package":null}
-\ No newline at end of file

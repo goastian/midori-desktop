@@ -4,6 +4,9 @@
 
 import { SyncProtocolError } from "./MidoriSyncProtocol.sys.mjs";
 
+const RETIRED_MEMORY_PROFILE = "midori.memory.profile";
+const RETIRED_MEMORY_PROFILE_SPEC = { type: "int", min: 0, max: 100000000 };
+
 export const SYNC_PREFERENCE_SPECS = Object.freeze({
   "midori.tabs.show.close": { type: "bool" },
   "midori.tabs.show.new": { type: "bool" },
@@ -23,7 +26,6 @@ export const SYNC_PREFERENCE_SPECS = Object.freeze({
   "midori.sidebar.keeptabsactive.enabled": { type: "bool" },
   "midori.pip.skin": { type: "string", max: 8192 },
   "midori.pdfjs.flat.enabled": { type: "bool" },
-  "midori.memory.profile": { type: "int", min: 0, max: 100000000 },
   "midori.tabsleep.enabled": { type: "bool" },
   "midori.tabsleep.timeoutMinutes": { type: "int", min: 0, max: 100000000 },
   "midori.tabsleep.excludeHosts": { type: "string", max: 8192 },
@@ -199,11 +201,13 @@ export const SYNC_PREFERENCE_SPECS = Object.freeze({
 });
 
 export function validateSyncPreference(id, value) {
-  if (!Object.hasOwn(SYNC_PREFERENCE_SPECS, id) || value?.version !== 1 || value.name !== id ||
+  const spec = id === RETIRED_MEMORY_PROFILE
+    ? RETIRED_MEMORY_PROFILE_SPEC
+    : Object.hasOwn(SYNC_PREFERENCE_SPECS, id) && SYNC_PREFERENCE_SPECS[id];
+  if (!spec || value?.version !== 1 || value.name !== id ||
       Object.keys(value).length !== 3 || !["version", "name", "value"].every(key => Object.hasOwn(value, key))) {
     throw new SyncProtocolError("invalid_record");
   }
-  const spec = SYNC_PREFERENCE_SPECS[id];
   const actual = value.value;
   let invalid;
   if (spec.type === "bool") {
@@ -283,6 +287,9 @@ export class MidoriSyncPreferences {
 
   #read(id, base = null) {
     this.#ensureOpen();
+    if (id === RETIRED_MEMORY_PROFILE) {
+      return base;
+    }
     if (!Object.hasOwn(SYNC_PREFERENCE_SPECS, id)) {
       throw new SyncProtocolError("invalid_record");
     }
@@ -330,6 +337,12 @@ export class MidoriSyncPreferences {
   #apply(incoming, previous = null) {
     this.#ensureOpen();
     const id = incoming.id;
+    if (id === RETIRED_MEMORY_PROFILE) {
+      if (!incoming.deleted) {
+        this.validate(id, incoming.value);
+      }
+      return { status: "applied" };
+    }
     if (!Object.hasOwn(SYNC_PREFERENCE_SPECS, id)) {
       throw new SyncProtocolError("invalid_record");
     }

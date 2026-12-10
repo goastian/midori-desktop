@@ -77,7 +77,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // AboutHomeStartupCache might write to the cache during
      // quit-application-granted, so we defer uninitialization
      // until here.
-@@ -394,7 +426,39 @@
+@@ -394,7 +426,45 @@
    // runs on startup, before the first command line handler is invoked
    // (i.e. before the first window is opened)
    _beforeUIStartup: function BG__beforeUIStartup() {
@@ -100,6 +100,12 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
 +          });
 +      }
 +    }
++    try {
++      lazy.MidoriProfileMigration.migrateRetiredPerformanceSettings();
++    } catch (e) {
++      console.error("Midori: Failed to migrate retired performance settings", e);
++    }
++
      lazy.SessionStartup.init();
 +
 +    try {
@@ -117,7 +123,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
 
      // check if we're in safe mode
      if (Services.appinfo.inSafeMode) {
-@@ -707,8 +771,69 @@
+@@ -707,8 +777,69 @@
      Glean.gfxDisplay.scaling.accumulateSingleSample(scaling);
    },
 
@@ -187,7 +193,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // A channel for "remote troubleshooting" code...
      let channel = new lazy.WebChannel(
        "remote-troubleshooting",
-@@ -733,7 +858,10 @@
+@@ -733,7 +864,10 @@
      this._checkForOldBuildUpdates();
 
      // Check if Sync is configured
@@ -199,7 +205,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
        lazy.WeaveService.init();
      }
 
-@@ -806,7 +934,14 @@
+@@ -806,7 +940,14 @@
      }
      this._windowsWereRestored = true;
 
@@ -215,7 +221,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      lazy.BrowserUsageTelemetry.init();
      lazy.SearchSERPTelemetry.init();
 
-@@ -1573,6 +1708,48 @@
+@@ -1573,6 +1714,48 @@
    },
 
    async _maybeShowDefaultBrowserPrompt() {
@@ -264,7 +270,7 @@ diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/Browser
      // Ensuring the user is notified arranges the following ordering.  Highest
      // priority is datareporting policy modal, if present.  Second highest
      // priority is the upgrade dialog, which can include a "primary browser"
-@@ -1691,4 +1868,21 @@
+@@ -1691,4 +1874,21 @@
      "nsIObserver",
      "nsISupportsWeakReference",
    ]),

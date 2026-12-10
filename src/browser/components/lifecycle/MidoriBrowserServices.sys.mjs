@@ -11,8 +11,6 @@ import { isRegularBrowserWindow } from 'resource:///modules/MidoriWebAppUtils.sy
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   AutoHideToolbar: 'resource:///modules/AutoHideToolbar.sys.mjs',
-  MemoryProfileManager: 'resource:///modules/MemoryProfileManager.sys.mjs',
-  MidoriResourceService: 'resource:///modules/MidoriResourceService.sys.mjs',
   MidoriGradient: 'resource:///modules/MidoriGradient.sys.mjs',
   MidoriBlocker: 'resource:///modules/MidoriBlocker.sys.mjs',
   MidoriModBlur: 'resource:///modules/MidoriModBlur.sys.mjs',
@@ -27,11 +25,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   MidoriWorkspaces: 'resource:///modules/MidoriWorkspaces.sys.mjs',
 });
 
-const MEMORY_PROFILE_PREF = 'midori.memory.profile';
-const MEMORY_PROFILE_APPLIED_PREF = 'midori.memory.profile.lastApplied';
-const MEMORY_PROFILE_SCHEMA_PREF = 'midori.memory.profile.schemaVersion';
-const MEMORY_PROFILE_SAVED_PREFS = 'midori.memory.profile.savedPrefs';
-const MEMORY_PROFILE_SCHEMA_VERSION = 2;
 function hasUserValueInBranches(branches) {
   return branches.some(branch =>
     Services.prefs
@@ -93,30 +86,6 @@ const services = [
   },
   { name: 'MidoriModBlur', getService: () => lazy.MidoriModBlur },
   { name: 'MidoriSmoothScroll', getService: () => lazy.MidoriSmoothScroll },
-  {
-    name: 'MemoryProfileManager',
-    getService: () => lazy.MemoryProfileManager,
-    getState: () =>
-      getFeatureState(
-        Services.prefs.getIntPref(MEMORY_PROFILE_PREF, 0) !== 0 ||
-          Services.prefs.getIntPref(MEMORY_PROFILE_APPLIED_PREF, -1) > 0 ||
-          Services.prefs.prefHasUserValue(MEMORY_PROFILE_SAVED_PREFS) ||
-          Services.prefs.getIntPref(MEMORY_PROFILE_SCHEMA_PREF, 0) <
-            MEMORY_PROFILE_SCHEMA_VERSION,
-        [
-          MEMORY_PROFILE_PREF,
-          MEMORY_PROFILE_APPLIED_PREF,
-          MEMORY_PROFILE_SAVED_PREFS,
-          MEMORY_PROFILE_SCHEMA_PREF,
-        ]
-      ),
-  },
-  {
-    name: 'MidoriResourceService',
-    getService: () => lazy.MidoriResourceService,
-    getState: () => Services.prefs.prefHasUserValue('midori.performance.configuration')
-      ? MIDORI_SERVICE_STATES.ACTIVE : MIDORI_SERVICE_STATES.UNUSED,
-  },
   {
     name: 'AutoHideToolbar',
     getService: () => lazy.AutoHideToolbar,

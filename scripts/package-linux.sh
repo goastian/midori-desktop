@@ -56,12 +56,8 @@ install -d "$package_root/usr/lib/$app_name" \
 cp -a "$payload_app/." "$package_root/usr/lib/$app_name/"
 ln -s ../lib/$app_name/midori "$package_root/usr/bin/midori"
 install -m 0644 LICENSE "$package_root/usr/share/doc/$app_name/copyright"
-install -m 0644 src/browser/installer/linux/midori-cpu-setup.txt \
-  "$package_root/usr/share/doc/$app_name/cpu-setup.txt"
 install -m 0644 configs/branding/release/logo512.png \
   "$package_root/usr/share/icons/hicolor/512x512/apps/$app_id.png"
-install -d "$package_root/usr/lib/systemd/user"
-cp -a configs/systemd/user/. "$package_root/usr/lib/systemd/user/"
 
 cat > "$package_root/usr/share/applications/$app_id.desktop" <<EOF
 [Desktop Entry]
@@ -85,7 +81,7 @@ Section: web
 Priority: optional
 Architecture: $deb_arch
 Maintainer: Astian, Inc. <support@astian.org>
-Depends: coreutils, diffutils, libc-bin, libasound2, libdbus-glib-1-2, libgtk-3-0, libnss3, libpulse0, libxt6
+Depends: libasound2, libdbus-glib-1-2, libgtk-3-0, libnss3, libpulse0, libxt6
 Description: Midori Browser
  A privacy-focused web browser by Astian.
 EOF
@@ -117,7 +113,7 @@ License:        MPL-2.0
 URL:            https://astian.org/category/midori-browser/
 Source0:        %{name}-%{version}.tar.gz
 BuildArch:      $rpm_arch
-Requires:       coreutils, diffutils, /usr/bin/getent, gtk3, nss, pulseaudio-libs
+Requires:       gtk3, nss, pulseaudio-libs
 Provides:       midori-browser = %{version}-%{release}
 Obsoletes:      midori-browser < %{version}-%{release}
 
@@ -134,7 +130,6 @@ cp -a . %{buildroot}
 %files
 /usr/bin/$app_name
 /usr/lib/$app_name
-/usr/lib/systemd/user/app-*org.astian.midori_browser*.d
 /usr/share/applications/$app_id.desktop
 /usr/share/doc/$app_name
 /usr/share/icons/hicolor/512x512/apps/$app_id.png

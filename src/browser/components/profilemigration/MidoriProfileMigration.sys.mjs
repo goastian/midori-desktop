@@ -20,6 +20,7 @@ const COLORWAY_PREF = "midori.colorway";
 const LEGACY_THEME_MODE_PREF = "midori.theme.mode";
 const LEGACY_WINDOW_CONTROLS_PREF = "midori.modblur.windowControls.macStyle";
 const WINDOW_CONTROLS_STYLE_PREF = "midori.modblur.windowControls.style";
+const RETIRED_PROFILE_SNAPSHOT_PREF = "midori.memory.profile.savedPrefs";
 const CURRENT_MIGRATION_VERSION = 3;
 const IDENTITY_FILE = "midori-profile-identity.json";
 const JOURNAL_DIRECTORY = "midori-profile-migration";
@@ -782,8 +783,53 @@ export function migrateLegacyProfile(prefs = Services.prefs) {
   };
 }
 
+export function migrateRetiredPerformanceSettings(prefs = Services.prefs) {
+  if (prefs.prefHasUserValue(RETIRED_PROFILE_SNAPSHOT_PREF)) {
+    let snapshot;
+    try {
+      snapshot = JSON.parse(prefs.getStringPref(RETIRED_PROFILE_SNAPSHOT_PREF));
+    } catch (error) {
+      console.warn("Midori: Could not read the retired profile's preferences", error);
+    }
+    for (const [pref, entry] of Object.entries(snapshot ?? {})) {
+      if (prefs.prefIsLocked(pref)) {
+        continue;
+      }
+      try {
+        if (entry?.hasValue === false) {
+          prefs.clearUserPref(pref);
+        } else if (entry?.hasValue === true) {
+          if (entry.type === "boolean" && typeof entry.value === "boolean") {
+            prefs.setBoolPref(pref, entry.value);
+          } else if (entry.type === "int" && Number.isInteger(entry.value)) {
+            prefs.setIntPref(pref, entry.value);
+          } else if (entry.type === "string" && typeof entry.value === "string") {
+            prefs.setStringPref(pref, entry.value);
+          }
+        }
+      } catch (error) {
+        console.warn(`Midori: Could not restore the retired profile's preference ${pref}`, error);
+      }
+    }
+    prefs.clearUserPref(RETIRED_PROFILE_SNAPSHOT_PREF);
+  }
+
+  for (const pref of [
+    "midori.memory.profile",
+    "midori.memory.profile.lastApplied",
+    "midori.memory.profile.schemaVersion",
+    "midori.msidebar.tools.performance.visible",
+    ...prefs.getChildList("midori.performance."),
+  ]) {
+    if (prefs.prefHasUserValue(pref)) {
+      prefs.clearUserPref(pref);
+    }
+  }
+}
+
 export const MidoriProfileMigration = Object.freeze({
   migrate: migrateLegacyProfile,
+  migrateRetiredPerformanceSettings,
   getRecoveryState: getProfileRecoveryState,
   needsRecovery: needsProfileRecovery,
   migrateSelectedProfile,

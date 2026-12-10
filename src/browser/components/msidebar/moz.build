@@ -9,7 +9,6 @@ EXTRA_JS_MODULES += [
 ]
 
 EXTRA_JS_MODULES.msidebar += [
-    "SidebarBuiltinHost.mjs",
     "SidebarCommands.mjs",
     "SidebarExperience.mjs",
     "SidebarExtensions.mjs",

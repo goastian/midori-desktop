@@ -242,12 +242,11 @@ test('service shutdown preserves the registered sidebar widget placement', () =>
   assert.doesNotMatch(uninit, /CustomizableUI\.destroyWidget/);
 });
 
-test('the lifecycle facade owns the eleven BrowserGlue services', () => {
+test('the lifecycle facade owns the BrowserGlue services', () => {
   const facade = readSource(
     '../src/browser/components/lifecycle/MidoriBrowserServices.sys.mjs'
   );
   const serviceSources = [
-    '../src/browser/components/memory/MemoryProfileManager.sys.mjs',
     '../src/browser/components/autohide/AutoHideToolbar.sys.mjs',
     '../src/browser/components/gradient/MidoriGradient.sys.mjs',
     '../src/browser/components/verticaltabs/MidoriVerticalTabs.sys.mjs',
@@ -261,7 +260,6 @@ test('the lifecycle facade owns the eleven BrowserGlue services', () => {
   for (const name of [
     'MidoriModBlur',
     'MidoriSmoothScroll',
-    'MemoryProfileManager',
     'AutoHideToolbar',
     'MidoriGradient',
     'MidoriVerticalTabs',

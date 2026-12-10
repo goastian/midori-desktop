@@ -1128,18 +1128,6 @@ performance-limit-content-process-blocked-desc = Modifying the number of content
 performance-default-content-process-count =
     .label = { $num } (default)
 
-performance-memory-profile-control =
-    .label = Memory profile
-    .description = Some options apply to new processes or pages. Restart { -brand-short-name } after switching.
-performance-memory-profile-performance =
-    .label = Performance (Firefox defaults)
-performance-memory-profile-balanced =
-    .label = Balanced (fewer processes, keeps preloading)
-performance-memory-profile-low-memory =
-    .label = Low Memory (minimal processes, no preloading; navigation may be slower)
-performance-memory-profile-gaming-ai =
-    .label = Gaming/AI (more processes and caches; no experimental graphics)
-
 ## General Section - Browsing
 
 browsing-group =
@@ -2982,21 +2970,6 @@ pane-midori-center-title = Midori Center
 category-midori-center =
     .tooltiptext = { pane-midori-center-title }
 
-performance-memory-profile-title = Memory profile
-performance-memory-profile-label =
-    .value = Profile
-performance-memory-profile-desc = Choose how { -brand-short-name } balances browsing speed and memory use. Process, graphics and cache settings take full effect after a restart.
-performance-memory-profile-control =
-    .label = Memory profile
-    .description = Choose how { -brand-short-name } balances browsing speed and memory use. Process, graphics and cache settings take full effect after a restart.
-performance-memory-profile-performance =
-    .label = Performance (recommended, Firefox baseline)
-performance-memory-profile-balanced =
-    .label = Balanced (lower memory use, may be slower)
-performance-memory-profile-low-memory =
-    .label = Low memory (lowest memory use, slower)
-performance-memory-profile-gaming-ai =
-    .label = Gaming and AI (WebGPU, maximum performance)
 windows-launch-on-login-open-new-tab =
     .label = Also open a new tab
     .accesskey = n
@@ -3175,6 +3148,3 @@ referrals-section-header2 =
 
 referrals-link2 =
   .label = Share { -brand-product-name }
-
-performance-memory-profile-custom =
-    .label = Custom — manage resources in Midori Center

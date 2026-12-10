@@ -5741,6 +5741,7 @@ dependencies = [
 [[package]]
 name = "neqo-common"
 version = "0.36.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
 dependencies = [
  "enum-map",
  "libc",
@@ -5810,6 +5811,7 @@ dependencies = [
 [[package]]
 name = "neqo-udp"
 version = "0.36.0"
+source = "git+https://github.com/mozilla/neqo?tag=v0.36.0#e1666352c12a249dacb37927643985e76b7936c1"
 dependencies = [
  "cfg_aliases",
  "libc",
