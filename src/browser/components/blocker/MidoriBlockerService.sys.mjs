@@ -2584,6 +2584,7 @@ export const MidoriBlockerService = {
     if (!result.matched || result.exception) {
       this._rememberTopLevelHost(browserId, hostname);
       this._forgetBlockedTopLevelDocument(browserId);
+      this._applyRequestRewrite(channel, url, result);
       return;
     }
 
@@ -2718,8 +2719,10 @@ export const MidoriBlockerService = {
       return;
     }
 
-    // `$removeparam` rules rewrite the URL without blocking the request;
-    // redirect to the cleaned URL so tracking parameters are stripped.
+    this._applyRequestRewrite(channel, url, result);
+  },
+
+  _applyRequestRewrite(channel, url, result) {
     if (
       !result.exception &&
       result.rewrittenUrl &&
