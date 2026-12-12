@@ -82,6 +82,23 @@ add_task(function test_bundle_shape_is_bounded_and_unambiguous() {
   );
 });
 
+add_task(async function test_scriptlet_bundle_requires_permission_metadata() {
+  const response = await fetch(
+    "resource://midori/blocker/assets/resources/ubo-scriptlets.json"
+  );
+  const resources = validateBundleText(await response.text(), true);
+  Assert.ok(resources.some(resource => resource.permission === 0));
+  Assert.ok(resources.some(resource => resource.permission === 1));
+
+  const legacy = { ...resources[0] };
+  delete legacy.permission;
+  Assert.throws(
+    () => validateBundleText(JSON.stringify([legacy]), true),
+    /invalid scriptlet permission/,
+    "A legacy remote scriptlet bundle must fall back to the packaged copy"
+  );
+});
+
 add_task(async function test_content_length_rejects_before_body_read() {
   let bodyRead = false;
   const response = makeResponse("[]", {

@@ -245,25 +245,40 @@ add_task(function test_custom_list_count_is_bounded() {
 add_task(async function test_engine_receives_whole_filter_lists() {
   const originalCreateEngine = MidoriBlockerService._createEngine;
   let receivedLists = null;
+  let receivedPermissions = null;
   MidoriBlockerService._createEngine = () => ({
-    async initFromListsAsync(lists) {
+    async initFromListsAsync(lists, permissions) {
       receivedLists = lists;
+      receivedPermissions = permissions;
     },
   });
 
   try {
     const first = "! first\n||ads.example^\nexample.com##.ad\n";
     const second = "! second\n||tracker.example^\n";
-    const engine = await MidoriBlockerService._createEngineFromListRecords([
-      { text: first },
-      { text: "  " },
-      { text: second },
-    ]);
+    const approved = (await ListCatalog.getListDescriptors()).find(
+      descriptor => descriptor.filename === "ublock-filters.txt"
+    );
+    Assert.ok(approved?.trustedScriptlets, "The uBO source is approved");
+    const subscription = {
+      url: approved.url,
+      filename: ListCatalog.customListFilename(approved.url),
+      listOrigin: LIST_DESCRIPTOR_ORIGIN_CUSTOM,
+    };
+    const engine = await MidoriBlockerService._createEngineFromListRecords(
+      [record(approved, first), { text: "  " }, record(subscription, second)],
+      [approved, subscription]
+    );
     Assert.ok(engine, "A non-empty list set should create an engine");
     Assert.deepEqual(
       receivedLists,
       [first, second],
       "The JS boundary should pass complete lists without expanding every rule"
+    );
+    Assert.deepEqual(
+      receivedPermissions,
+      [1, 0],
+      "A custom subscription does not inherit privileges from a catalog URL"
     );
   } finally {
     MidoriBlockerService._createEngine = originalCreateEngine;

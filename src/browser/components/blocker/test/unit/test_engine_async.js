@@ -52,6 +52,55 @@ add_task(async function test_failed_cache_keeps_the_working_engine() {
   Assert.equal(check(engine, "ads.example"), "B");
 });
 
+add_task(async function test_scriptlet_permission_survives_cache() {
+  const engine = createEngine();
+  const resources = JSON.stringify([
+    {
+      name: "sample.js",
+      aliases: ["sample-alias.js"],
+      kind: { mime: "application/javascript" },
+      content: btoa("void 'permission-test-marker';"),
+      permission: 1,
+    },
+  ]);
+  const lists = [
+    "approved.example##+js(sample)",
+    "subscription.example##+js(sample-alias)",
+  ];
+  await engine.initFromListsAsync(lists, [1, 0]);
+  const restored = createEngine();
+  await restored.initFromCacheAsync(engine.serialize());
+
+  for (const candidate of [engine, restored]) {
+    candidate.useResources(resources);
+    Assert.ok(
+      JSON.parse(candidate.getCosmeticResources("https://approved.example/"))
+        .injected_script.includes("permission-test-marker"),
+      "The approved list can use the restricted resource"
+    );
+    Assert.equal(
+      JSON.parse(candidate.getCosmeticResources("https://subscription.example/"))
+        .injected_script,
+      "",
+      "The alias inherits the same permission requirement"
+    );
+  }
+
+  await Assert.rejects(
+    engine.initFromListsAsync(lists, [1]),
+    /NS_ERROR_INVALID_ARG/
+  );
+  const untrustedByDefault = createEngine();
+  untrustedByDefault.initFromLists(lists);
+  untrustedByDefault.useResources(resources);
+  Assert.equal(
+    JSON.parse(untrustedByDefault.getCosmeticResources("https://approved.example/"))
+      .injected_script,
+    "",
+    "Callers that omit permissions grant no additional privileges"
+  );
+});
+
 add_task(async function test_newer_initialization_supersedes_background_work() {
   const engine = createEngine();
   const pending = engine.initFromListsAsync(["||old.example^"]);

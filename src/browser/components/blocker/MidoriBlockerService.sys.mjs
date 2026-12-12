@@ -9,6 +9,7 @@ export {
 } from "resource:///modules/internal/ListStore.sys.mjs";
 
 import {
+  TRUSTED_SCRIPTLET_PERMISSION,
   isPrivateBrowsingContext,
   isPrivateOriginAttributes,
 } from "resource:///modules/MidoriBlockerUtils.sys.mjs";
@@ -1914,8 +1915,18 @@ export const MidoriBlockerService = {
     return processed;
   },
 
-  async _createEngineFromListRecords(listRecords) {
+  async _createEngineFromListRecords(listRecords, descriptors = []) {
+    const trustedLists = new Set(
+      descriptors
+        .filter(
+          descriptor =>
+            lazy.ListCatalog.isCatalogListDescriptor(descriptor) &&
+            descriptor.trustedScriptlets === true
+        )
+        .map(lazy.ListCatalog.listRecordKey)
+    );
     const filterLists = [];
+    const listPermissions = [];
     let totalBytes = 0;
     for (const record of listRecords) {
       const text = String(record.text || "");
@@ -1929,13 +1940,18 @@ export const MidoriBlockerService = {
         );
       }
       filterLists.push(text);
+      listPermissions.push(
+        trustedLists.has(lazy.ListCatalog.listRecordKey(record))
+          ? TRUSTED_SCRIPTLET_PERMISSION
+          : 0
+      );
     }
     if (!filterLists.length) {
       return null;
     }
 
     const engine = this._createEngine();
-    await engine.initFromListsAsync(filterLists);
+    await engine.initFromListsAsync(filterLists, listPermissions);
     return engine;
   },
 
@@ -1973,7 +1989,10 @@ export const MidoriBlockerService = {
       return;
     }
 
-    const nextEngine = await this._createEngineFromListRecords(listRecordsForEngine);
+    const nextEngine = await this._createEngineFromListRecords(
+      listRecordsForEngine,
+      descriptors
+    );
     if (!nextEngine) {
       throw new Error("Filter lists contained no valid rules");
     }
@@ -3110,8 +3129,10 @@ export const MidoriBlockerService = {
         return false;
       }
 
-      const nextEngine =
-        await this._createEngineFromListRecords(listRecordsForEngine);
+      const nextEngine = await this._createEngineFromListRecords(
+        listRecordsForEngine,
+        descriptors
+      );
       if (!nextEngine) {
         return true;
       }

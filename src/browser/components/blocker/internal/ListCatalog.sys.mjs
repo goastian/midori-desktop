@@ -211,6 +211,8 @@ export const ListCatalog = {
     return descriptor?.listOrigin === LIST_DESCRIPTOR_ORIGIN_CATALOG;
   },
 
+  listRecordKey,
+
   isCustomFiltersDescriptor(descriptor) {
     return !!descriptor?.customFilters;
   },
@@ -262,6 +264,7 @@ export const ListCatalog = {
               : null,
           filename: source.filename,
           listOrigin: LIST_DESCRIPTOR_ORIGIN_CATALOG,
+          trustedScriptlets: entry.trustedScriptlets === true,
           url: source.url,
         });
       }

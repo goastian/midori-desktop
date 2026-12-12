@@ -3,21 +3,19 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* global Buffer, require, __dirname, process */
- 
-
-"use strict";
-
-const path = require("node:path");
-const os = require("node:os");
-const fs = require("node:fs/promises");
-const { spawn } = require("node:child_process");
-const { pathToFileURL } = require("node:url");
+import { Buffer } from "node:buffer";
+import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { TRUSTED_SCRIPTLET_PERMISSION } from "../MidoriBlockerUtils.sys.mjs";
 
 /**
  * A filter source, enabled by default, resolved from `list_catalog.json`.
  *
- * @typedef {{url: string, filename: string}} FilterSource
+ * @typedef {{url: string, filename: string, trustedScriptlets: boolean}} FilterSource
  */
 
 /**
@@ -27,7 +25,8 @@ const { pathToFileURL } = require("node:url");
  *   name: string,
  *   fn?: Function,
  *   aliases?: string[],
- *   dependencies?: string[]
+ *   dependencies?: string[],
+ *   requiresTrust?: boolean
  * }} BuiltinScriptlet
  */
 
@@ -41,7 +40,7 @@ const { pathToFileURL } = require("node:url");
  * }} RedirectResourceProperties
  */
 
-const SCRIPT_DIR = __dirname;
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const BLOCKER_DIR = path.resolve(SCRIPT_DIR, "..");
 const ASSETS_DIR = path.join(BLOCKER_DIR, "assets");
 const FILTERS_DIR = path.join(ASSETS_DIR, "filters");
@@ -294,13 +293,13 @@ async function fileStatsLine(filePath) {
  * @param {string} destinationPath
  * @returns {Promise<void>}
  */
-async function downloadOnce(url, destinationPath) {
+async function downloadOnce(url, destinationPath, redirect) {
   const tempPath = `${destinationPath}.tmp.${process.pid}.${Date.now()}`;
 
   try {
     const response = await fetch(url, {
       method: "GET",
-      redirect: "follow",
+      redirect,
       signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -342,13 +341,13 @@ async function downloadOnce(url, destinationPath) {
  * @param {string} destinationPath
  * @returns {Promise<void>}
  */
-async function downloadToFile(url, destinationPath) {
+async function downloadToFile(url, destinationPath, redirect = "follow") {
   await fs.mkdir(path.dirname(destinationPath), { recursive: true });
 
   let lastError;
   for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt++) {
     try {
-      await downloadOnce(url, destinationPath);
+      await downloadOnce(url, destinationPath, redirect);
       console.log(
         `  - ${destinationPath}: ${await fileStatsLine(destinationPath)}\n    <- ${url}`
       );
@@ -430,7 +429,7 @@ async function readDefaultEnabledSources(catalogPath) {
       }
 
       seen.add(key);
-      sources.push({ url, filename });
+      sources.push({ url, filename, trustedScriptlets: entry.trustedScriptlets === true });
     }
   }
 
@@ -541,7 +540,8 @@ async function ensureUblockCheckout(tag) {
  *   aliases: string[],
  *   content: string,
  *   kind: { mime: string },
- *   name: string
+ *   name: string,
+ *   permission: number
  * }[]}
  */
 function buildScriptletResources(scriptlets) {
@@ -550,6 +550,9 @@ function buildScriptletResources(scriptlets) {
     map[entry.name] = entry;
     return map;
   }, Object.create(null));
+  const requiresTrust = ({ name, aliases, requiresTrust: trusted }) =>
+    trusted === true ||
+    [name, ...(aliases ?? [])].some(identifier => identifier.startsWith("trusted-"));
 
   return scriptlets
     .filter(scriptlet => !scriptlet.name.endsWith(".fn"))
@@ -594,6 +597,11 @@ function buildScriptletResources(scriptlets) {
         content,
         kind: { mime: "application/javascript" },
         name: scriptlet.name,
+        permission:
+          requiresTrust(scriptlet) ||
+          requiredDependencies.some(depName => requiresTrust(dependencyMap[depName]))
+            ? TRUSTED_SCRIPTLET_PERMISSION
+            : 0,
       };
     })
     .filter(Boolean);
@@ -690,7 +698,11 @@ async function updateDefaultFilters() {
 
   const sources = await readDefaultEnabledSources(CATALOG_PATH);
   await mapWithConcurrency(sources, FILTER_DOWNLOAD_CONCURRENCY, source =>
-    downloadToFile(source.url, path.join(FILTERS_DIR, source.filename))
+    downloadToFile(
+      source.url,
+      path.join(FILTERS_DIR, source.filename),
+      source.trustedScriptlets ? "error" : "follow"
+    )
   );
 
   console.log(

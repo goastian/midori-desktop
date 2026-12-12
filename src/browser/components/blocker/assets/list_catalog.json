@@ -37,6 +37,7 @@
   },
   {
     "id": "core-ublock-filters",
+    "trustedScriptlets": true,
     "title": "uBO filters",
     "desc": "uBlock Origin core filters (base, yearly, and general)",
     "category": "core",
@@ -103,6 +104,7 @@
   },
   {
     "id": "core-ublock-unbreak",
+    "trustedScriptlets": true,
     "title": "uBO unbreak",
     "desc": "Fixes for broken site behavior",
     "category": "core",
@@ -121,6 +123,7 @@
   },
   {
     "id": "core-ublock-quick-fixes",
+    "trustedScriptlets": true,
     "title": "uBO quick-fixes",
     "desc": "Rapid fixes for emerging breakage",
     "category": "core",
@@ -139,6 +142,7 @@
   },
   {
     "id": "privacy-ublock-privacy",
+    "trustedScriptlets": true,
     "title": "uBO Privacy",
     "desc": "uBlock Origin privacy protection list",
     "category": "privacy",
@@ -157,6 +161,7 @@
   },
   {
     "id": "privacy-ublock-badware",
+    "trustedScriptlets": true,
     "title": "uBO Badware",
     "desc": "uBlock Origin badware and malicious domains list",
     "category": "privacy",
@@ -175,6 +180,7 @@
   },
   {
     "id": "privacy-ublock-resource-abuse",
+    "trustedScriptlets": true,
     "title": "uBO Resource Abuse",
     "desc": "uBlock Origin resource abuse list",
     "category": "privacy",
@@ -247,6 +253,7 @@
   },
   {
     "id": "annoyances-ublock-cookies",
+    "trustedScriptlets": true,
     "title": "uBO annoyances-cookies",
     "desc": "uBlock Origin cookie annoyance rules",
     "category": "annoyances",

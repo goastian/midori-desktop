@@ -2,7 +2,11 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-use adblock::{resources::Resource, Engine};
+use adblock::{
+    lists::{FilterSet, ParseOptions},
+    resources::{PermissionMask, Resource},
+    Engine,
+};
 use nserror::{nsresult, NS_ERROR_FAILURE, NS_ERROR_INVALID_ARG, NS_OK};
 use nsstring::{nsACString, nsCString};
 use thin_vec::ThinVec;
@@ -19,13 +23,28 @@ pub unsafe extern "C" fn midori_blocker_initialize_domain_resolver() -> nsresult
 #[no_mangle]
 pub unsafe extern "C" fn midori_blocker_engine_from_rules(
     rules: &ThinVec<nsCString>,
+    list_permissions: &ThinVec<u8>,
     out_engine: *mut *mut MidoriBlockerFFIEngine,
 ) -> nsresult {
-    if out_engine.is_null() {
+    if out_engine.is_null()
+        || (!list_permissions.is_empty() && list_permissions.len() != rules.len())
+        || list_permissions.iter().any(|&permission| permission > 1)
+    {
         return NS_ERROR_INVALID_ARG;
     }
 
-    let engine = super::engine_from_rules(rules);
+    let mut filter_set = FilterSet::new(false);
+    for (index, list) in rules.iter().enumerate() {
+        let permission = list_permissions.get(index).copied().unwrap_or_default();
+        filter_set.add_filter_list(
+            String::from_utf8_lossy(list.as_ref()).into_owned(),
+            ParseOptions {
+                permissions: PermissionMask::from_bits(permission),
+                ..ParseOptions::default()
+            },
+        );
+    }
+    let engine = Engine::new_with_filter_set(filter_set);
 
     let boxed_engine = Box::new(MidoriBlockerFFIEngine { engine });
     *out_engine = Box::into_raw(boxed_engine);

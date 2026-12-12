@@ -108,7 +108,10 @@ export function validateFetchedList(response, text) {
 }
 
 export function getListFetchRedirectMode(descriptor) {
-  if (lazy.ListCatalog.isCatalogListDescriptor(descriptor)) {
+  if (
+    lazy.ListCatalog.isCatalogListDescriptor(descriptor) &&
+    descriptor.trustedScriptlets !== true
+  ) {
     return "follow";
   }
   return "manual";
