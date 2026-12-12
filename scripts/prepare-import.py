@@ -130,6 +130,50 @@ def prune_removed_overlay_links(project):
         print(f'[prepare-import] Removed {removed} retired overlay links')
 
 
+def rust_vendor_manifests(project):
+    return sorted((project / "src/third_party/rust").glob("*/.cargo-checksum.json"))
+
+
+def detach_vendor_overlay_directories(project):
+    engine = (project / "engine").resolve()
+    vendor = engine / "third_party/rust"
+    for manifest in rust_vendor_manifests(project):
+        package = manifest.parent
+        destination = vendor / package.name
+        if not vendor.resolve().is_relative_to(engine):
+            raise RuntimeError(f"Rust vendor directory points outside the engine: {vendor}")
+        if destination.is_symlink():
+            if destination.resolve() != package.resolve():
+                raise RuntimeError(f"Unexpected Rust vendor directory link: {destination}")
+            destination.unlink()
+
+
+def sync_rust_vendor_files(project):
+    engine = (project / "engine").resolve()
+    vendor = engine / "third_party/rust"
+    copied = 0
+    for manifest in rust_vendor_manifests(project):
+        package = manifest.parent
+        names = sorted(json.loads(manifest.read_bytes())["files"])
+        for name in [*names, manifest.name]:
+            relative = Path(name)
+            if not relative.parts or relative.is_absolute() or ".." in relative.parts:
+                raise RuntimeError(f"Invalid vendored file path in {manifest}: {name}")
+            destination = vendor / package.name / relative
+            if not destination.parent.resolve().is_relative_to(engine):
+                raise RuntimeError(f"Vendored file points outside the engine: {destination}")
+            contents = (package / relative).read_bytes()
+            if destination.is_file() and destination.read_bytes() == contents:
+                continue
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if destination.is_symlink():
+                destination.unlink()
+            destination.write_bytes(contents)
+            copied += 1
+    if copied:
+        print(f"[prepare-import] Synced {copied} vendored Rust files")
+
+
 def record_patch_inputs(project):
     patches = sorted((project / 'src').rglob('*.patch'), key=Path.as_posix)
     for patch in patches:
@@ -177,11 +221,13 @@ if __name__ == "__main__":
         parser.add_argument('--record', action='store_true')
         arguments = parser.parse_args()
         if arguments.record:
+            sync_rust_vendor_files(project)
             record_patch_inputs(project)
         else:
+            detach_vendor_overlay_directories(project)
             restore_classifier_overlays(project)
             prune_removed_overlay_links(project)
             prepare_updated_patches(project)
-    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         print(f"[prepare-import] ERROR: {error}", file=sys.stderr)
         sys.exit(1)

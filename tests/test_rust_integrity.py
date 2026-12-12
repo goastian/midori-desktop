@@ -169,6 +169,45 @@ class PrepareImportTests(unittest.TestCase):
             self.assertEqual(self.source_file.read_bytes(), b"old overlay")
             git.assert_not_called()
 
+    def test_vendor_import_restores_hidden_files_and_keeps_valid_links(self):
+        relative = Path("third_party/rust/example-1.0.0")
+        source = self.project / "src" / relative
+        engine = self.project / "engine" / relative
+        hidden = ".github/workflows/ci.yml"
+        (source / hidden).parent.mkdir(parents=True)
+        engine.mkdir(parents=True)
+        (source / hidden).write_text("name: Rust")
+        (source / "Cargo.toml").write_text('[package]\nname = "example"\n')
+        (engine / "Cargo.toml").symlink_to(source / "Cargo.toml")
+        manifest = ".cargo-checksum.json"
+        (source / manifest).write_text(json.dumps({
+            "files": {
+                name: hashlib.sha256((source / name).read_bytes()).hexdigest()
+                for name in (hidden, "Cargo.toml")
+            }
+        }))
+
+        prepare.sync_rust_vendor_files(self.project)
+
+        self.assertEqual((engine / manifest).read_bytes(), (source / manifest).read_bytes())
+        self.assertEqual((engine / hidden).read_bytes(), (source / hidden).read_bytes())
+        self.assertTrue((engine / "Cargo.toml").is_symlink())
+
+    def test_package_directory_alias_is_detached_before_import(self):
+        relative = Path("third_party/rust/example-1.0.0")
+        source = self.project / "src" / relative
+        engine = self.project / "engine" / relative
+        source.mkdir(parents=True)
+        engine.parent.mkdir(parents=True)
+        manifest = source / ".cargo-checksum.json"
+        manifest.write_text('{"files": {}}')
+        engine.symlink_to(source, target_is_directory=True)
+
+        prepare.detach_vendor_overlay_directories(self.project)
+
+        self.assertFalse(engine.is_symlink())
+        self.assertEqual(manifest.read_text(), '{"files": {}}')
+
 
 if __name__ == "__main__":
     unittest.main()
