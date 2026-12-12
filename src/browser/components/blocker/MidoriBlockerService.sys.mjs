@@ -3079,9 +3079,9 @@ export const MidoriBlockerService = {
       return false;
     }
 
-    const cacheData = await lazy.EngineCache.read();
     const candidate = this._createEngine();
     try {
+      const cacheData = await lazy.EngineCache.read();
       await candidate.initFromCacheAsync(cacheData);
     } catch (_) {
       // Cache data can be stale or incompatible after engine updates.
@@ -4570,7 +4570,7 @@ export const MidoriBlockerService = {
       "",
       this._isThirdPartyLoadInfo(loadInfo)
     );
-    if (!result.matched || result.exception) {
+    if (!result.matched || result.exception || result.redirect) {
       return ACCEPT;
     }
 
