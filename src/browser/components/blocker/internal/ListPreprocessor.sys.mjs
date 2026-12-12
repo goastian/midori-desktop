@@ -19,7 +19,7 @@ export const DEFAULT_PREPROCESSOR_TOKENS = Object.freeze({
   adguard_ext_firefox: false,
   adguard_ext_opera: false,
   adguard_ext_safari: false,
-  cap_html_filtering: false,
+  cap_html_filtering: true,
   cap_ipaddress: false,
   cap_user_stylesheet: false,
   env_chromium: false,

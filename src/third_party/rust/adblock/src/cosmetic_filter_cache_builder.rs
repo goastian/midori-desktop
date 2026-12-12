@@ -2,7 +2,7 @@
 //! To build the struct, use `CosmeticFilterCacheBuilder`.
 //! To use the serialized rules, use `CosmeticFilterCache`.
 
-use crate::cosmetic_filter_cache::ProceduralOrActionFilter;
+use crate::cosmetic_filter_cache::{GENERIC_RESPONSE_FILTER_HASH, ProceduralOrActionFilter};
 use crate::cosmetic_filter_utils::SpecificFilterType;
 use crate::cosmetic_filter_utils::{encode_script_with_permission, key_from_selector};
 use crate::filters::cosmetic::{CosmeticFilter, CosmeticFilterMask, CosmeticFilterOperator};
@@ -78,7 +78,7 @@ pub(crate) struct CosmeticFilterCacheBuilder<'a> {
 
 impl<'a> CosmeticFilterCacheBuilder<'a> {
     pub fn add_filter(&mut self, rule: CosmeticFilter, builder: &mut EngineFlatBuilder<'a>) {
-        if rule.has_hostname_constraint() {
+        if rule.has_hostname_constraint() || rule.mask.contains(CosmeticFilterMask::RESPONSE) {
             if let Some(generic_rule) = rule.hidden_generic_rule() {
                 self.add_generic_filter(generic_rule);
             }
@@ -135,15 +135,19 @@ impl<'a> CosmeticFilterCacheBuilder<'a> {
 
         let unhide = rule.mask.contains(CosmeticFilterMask::UNHIDE);
         let script_inject = rule.mask.contains(CosmeticFilterMask::SCRIPT_INJECT);
+        let response = rule.mask.contains(CosmeticFilterMask::RESPONSE);
+        let generic_response = response && rule.hostnames.is_none() && rule.entities.is_none();
 
         let kind = match (
+            response,
             script_inject,
             rule.plain_css_selector().map(|s| s.to_string()),
             rule.action,
         ) {
-            (false, Some(selector), None) => Hide(selector),
-            (true, Some(selector), None) => InjectScript((selector, rule.permission)),
-            (false, selector, action) => ProceduralOrAction(
+            (true, _, Some(selector), None) => ProceduralOrAction(selector),
+            (false, false, Some(selector), None) => Hide(selector),
+            (false, true, Some(selector), None) => InjectScript((selector, rule.permission)),
+            (false, false, selector, action) => ProceduralOrAction(
                 serde_json::to_string(&ProceduralOrActionFilter {
                     selector: selector
                         .map(|selector| vec![CosmeticFilterOperator::CssSelector(selector)])
@@ -152,15 +156,15 @@ impl<'a> CosmeticFilterCacheBuilder<'a> {
                 })
                 .unwrap(),
             ),
-            (true, _, Some(_)) => return, // script injection with action - shouldn't be possible
-            (true, None, _) => return, // script injection without plain CSS selector - shouldn't be possible
+            _ => return,
         };
 
         let kind = if unhide { kind.negated() } else { kind };
 
         let tokens_to_insert = std::iter::empty()
             .chain(rule.hostnames.unwrap_or_default())
-            .chain(rule.entities.unwrap_or_default());
+            .chain(rule.entities.unwrap_or_default())
+            .chain(generic_response.then_some(GENERIC_RESPONSE_FILTER_HASH));
 
         self.store_hostname_filter(tokens_to_insert, &kind, builder);
 

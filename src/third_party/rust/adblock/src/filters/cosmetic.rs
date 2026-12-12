@@ -34,8 +34,8 @@ pub enum CosmeticFilterError {
     DoubleNegation,
     #[error("empty rule")]
     EmptyRule,
-    #[error("html filtering is unsupported")]
-    HtmlFilteringUnsupported,
+    #[error("invalid response filter")]
+    InvalidResponseFilter,
     #[error("scriptlet args could not be parsed")]
     InvalidScriptletArgs,
     #[error("location modifiers are unsupported")]
@@ -108,6 +108,7 @@ bitflags::bitflags! {
     pub struct CosmeticFilterMask: u8 {
         const UNHIDE = 1 << 0;
         const SCRIPT_INJECT = 1 << 1;
+        const RESPONSE = 1 << 2;
 
         // Careful with checking for NONE - will always match
         const NONE = 0;
@@ -342,10 +343,6 @@ impl CosmeticFilter {
     fn parse_after_sharp_nonscript(
         after_sharp: &str,
     ) -> Result<(&str, Option<CosmeticFilterAction>), CosmeticFilterError> {
-        if after_sharp.starts_with('^') {
-            return Err(CosmeticFilterError::HtmlFilteringUnsupported);
-        }
-
         if let Some(result) = Self::parse_abp_style_injection(after_sharp) {
             return result;
         }
@@ -398,6 +395,28 @@ impl CosmeticFilter {
         Ok((selector, action))
     }
 
+    fn parse_response_filter(selector: &str) -> Result<String, CosmeticFilterError> {
+        let selector = selector.trim();
+        if selector.is_empty() || selector.len() > 4096 {
+            return Err(CosmeticFilterError::InvalidResponseFilter);
+        }
+        if let Some(header) = selector.strip_prefix("responseheader(") {
+            let header = header
+                .strip_suffix(')')
+                .ok_or(CosmeticFilterError::InvalidResponseFilter)?
+                .trim()
+                .to_ascii_lowercase();
+            if !matches!(
+                header.as_str(),
+                "location" | "refresh" | "report-to" | "set-cookie"
+            ) {
+                return Err(CosmeticFilterError::InvalidResponseFilter);
+            }
+            return Ok(format!("^responseheader({header})"));
+        }
+        Ok(format!("^{selector}"))
+    }
+
     /// Returns the CSS selector, for rules which only consist of a CSS selector.
     /// If a rule contains procedural operators, this method will return `None`.
     pub fn plain_css_selector(&self) -> Option<&str> {
@@ -434,7 +453,10 @@ impl CosmeticFilter {
             let mut between_sharps = &line[after_sharp_index..second_sharp_index];
             if between_sharps.starts_with('@') {
                 // Exception marker will always come first.
-                if sharp_index == 0 {
+                if sharp_index == 0
+                    && !(between_sharps == "@"
+                        && line[second_sharp_index + 1..].trim_start().starts_with('^'))
+                {
                     return Err(CosmeticFilterError::GenericUnhide);
                 }
                 mask |= CosmeticFilterMask::UNHIDE;
@@ -479,7 +501,15 @@ impl CosmeticFilter {
                 return Err(CosmeticFilterError::EmptyRule);
             }
 
-            let (selector, action) = if line.len() - suffix_start_index > 4
+            let (selector, action) = if let Some(selector) = after_sharp.strip_prefix('^') {
+                mask |= CosmeticFilterMask::RESPONSE;
+                (
+                    vec![CosmeticFilterOperator::CssSelector(
+                        Self::parse_response_filter(selector)?,
+                    )],
+                    None,
+                )
+            } else if line.len() - suffix_start_index > 4
                 && line[suffix_start_index..].starts_with("+js(")
                 && line.ends_with(')')
             {
@@ -562,7 +592,10 @@ impl CosmeticFilter {
         if self.hostnames.is_some() || self.entities.is_some() {
             None
         } else if (self.not_hostnames.is_some() || self.not_entities.is_some())
-            && (self.action.is_none() && !self.mask.contains(CosmeticFilterMask::SCRIPT_INJECT))
+            && self.action.is_none()
+            && !self
+                .mask
+                .intersects(CosmeticFilterMask::SCRIPT_INJECT | CosmeticFilterMask::RESPONSE)
         {
             let mut generic_rule = self.clone();
             generic_rule.not_hostnames = None;

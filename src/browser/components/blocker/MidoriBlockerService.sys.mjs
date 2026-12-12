@@ -121,12 +121,17 @@ const INIT_RETRY_DELAY_MS = 30 * 1000;
 const LIST_UPDATE_FALLBACK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const TOP_LEVEL_NAVIGATION_BYPASS_TTL_MS = 60 * 1000;
 const REMOTE_SETTINGS_POLL_END_TOPIC = "remote-settings:changes-poll-end";
-const REPLACE_RESPONSE_MAX_BYTES = 10 * 1024 * 1024;
 export const REPLACE_MAX_INPUT_BYTES = 2 * 1024 * 1024;
 const BYTE_STRING_CHUNK_SIZE = 0x8000;
 export const MAX_REPLACE_DIRECTIVES = 25;
 const MAX_HTML_FILTERS = 250;
 const MAX_RESPONSE_HEADER_FILTERS = 100;
+const REMOVABLE_RESPONSE_HEADERS = new Set([
+  "location",
+  "refresh",
+  "report-to",
+  "set-cookie",
+]);
 const MAX_HTML_FILTER_CANDIDATES = 2000;
 const HTML_FILTER_MAX_BYTES = 2 * 1024 * 1024;
 const CSS_STYLE_RULE_TYPE = 1;
@@ -1525,24 +1530,6 @@ function splitHtmlFilterCssSelector(selector) {
   return operators;
 }
 
-function parseHtmlFilterOperators(rawFilter) {
-  const filter =
-    typeof rawFilter === "string" ? JSON.parse(rawFilter) : rawFilter;
-  let operators = [];
-  if (Array.isArray(filter)) {
-    operators = filter;
-  } else if (Array.isArray(filter?.selector)) {
-    operators = filter.selector;
-  }
-
-  return operators.flatMap(operator => {
-    if (operator?.type !== "css-selector") {
-      return [operator];
-    }
-    return splitHtmlFilterCssSelector(operator.arg);
-  });
-}
-
 function serializeHtmlDocument(doc, mimeType) {
   const root = doc.documentElement;
   if (!root) {
@@ -1587,7 +1574,7 @@ function applyHtmlFilters(text, filters, documentUrl, mimeType) {
     try {
       elements = evaluateHtmlFilterOperators(
         doc,
-        parseHtmlFilterOperators(rawFilter),
+        splitHtmlFilterCssSelector(rawFilter),
         documentUrl
       );
     } catch (err) {
@@ -1609,7 +1596,7 @@ function applyHtmlFilters(text, filters, documentUrl, mimeType) {
 function sanitizeResponseHeaderNames(headers) {
   return sanitizeStringList(headers, MAX_RESPONSE_HEADER_FILTERS, 128)
     .map(header => header.toLowerCase())
-    .filter(header => /^[!#$%&'*+.^_`|~0-9a-z-]+$/.test(header));
+    .filter(header => REMOVABLE_RESPONSE_HEADERS.has(header));
 }
 
 /**
@@ -1620,13 +1607,14 @@ class ResponseFilteringListener {
   constructor(
     channel,
     originalListener,
-    { documentUrl, htmlFilters, replaceDirectives }
+    { documentUrl, htmlFilters, replaceDirectives, maxBytes }
   ) {
     this.channel = channel;
     this.originalListener = originalListener;
     this.documentUrl = documentUrl;
     this.htmlFilters = htmlFilters;
     this.replaceDirectives = replaceDirectives;
+    this.maxBytes = maxBytes;
     this.binaryInputStream = Cc[
       "@mozilla.org/binaryinputstream;1"
     ].createInstance(Ci.nsIBinaryInputStream);
@@ -1650,7 +1638,7 @@ class ResponseFilteringListener {
       return;
     }
 
-    if (this.totalLength + bytes.length > REPLACE_RESPONSE_MAX_BYTES) {
+    if (this.totalLength + bytes.length > this.maxBytes) {
       this.passThrough = true;
       this.flushBuffered(request);
       this.emitBytes(request, bytes);
@@ -2928,6 +2916,19 @@ export const MidoriBlockerService = {
       return;
     }
 
+    const maxBytes = Math.max(
+      replaceDirectives.length ? REPLACE_MAX_INPUT_BYTES : 0,
+      eligibleHtmlFilters.length ? HTML_FILTER_MAX_BYTES : 0
+    );
+    const contentEncoding = getResponseHeader(channel, "Content-Encoding");
+    const contentLength = Number(getResponseHeader(channel, "Content-Length"));
+    if (
+      (!contentEncoding || contentEncoding.toLowerCase() === "identity") &&
+      contentLength > maxBytes
+    ) {
+      return;
+    }
+
     try {
       removeResponseContentLength(channel);
       const traceableChannel = channel.QueryInterface(Ci.nsITraceableChannel);
@@ -2935,6 +2936,7 @@ export const MidoriBlockerService = {
         documentUrl: url,
         htmlFilters: eligibleHtmlFilters,
         replaceDirectives,
+        maxBytes,
       });
       listener.originalListener = traceableChannel.setNewListener(
         listener,

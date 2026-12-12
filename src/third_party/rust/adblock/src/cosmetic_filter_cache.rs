@@ -26,6 +26,8 @@ use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
+pub(crate) const GENERIC_RESPONSE_FILTER_HASH: Hash = 0;
+
 /// Contains cosmetic filter information intended to be used on a particular URL.
 #[derive(Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct UrlSpecificResources {
@@ -45,6 +47,12 @@ pub struct UrlSpecificResources {
     /// filter. If so, the page should not query for additional generic rules using
     /// `hidden_class_id_selectors`.
     pub generichide: bool,
+    /// Selectors to remove from the response body before the document is parsed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub html_filters: Vec<String>,
+    /// HTTP response headers to remove from a document response.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub response_header_filters: Vec<String>,
 }
 
 impl UrlSpecificResources {
@@ -245,6 +253,7 @@ impl CosmeticFilterCache {
 
         let mut specific_hide_selectors = HashSet::new();
         let mut procedural_actions = HashSet::new();
+        let mut response_filters = HashSet::new();
         let mut script_injections = HashMap::<&str, PermissionMask>::new();
         let mut exceptions = HashSet::new();
 
@@ -253,6 +262,7 @@ impl CosmeticFilterCache {
         let hashes: Vec<&Hash> = request_entities
             .iter()
             .chain(request_hostnames.iter())
+            .chain(std::iter::once(&GENERIC_RESPONSE_FILTER_HASH))
             .collect();
 
         let cosmetic_filters = self.filter_data_context.memory.root().cosmetic_filters();
@@ -295,7 +305,13 @@ impl CosmeticFilterCache {
                 // Process procedural actions
                 if let Some(procedural_actions_rules) = hostname_rules.procedural_action() {
                     for action in procedural_actions_rules.iter() {
-                        procedural_actions.insert(action.to_owned());
+                        if let Some(filter) = action.strip_prefix('^') {
+                            if !generichide || **hash != GENERIC_RESPONSE_FILTER_HASH {
+                                response_filters.insert(filter);
+                            }
+                        } else {
+                            procedural_actions.insert(action.to_owned());
+                        }
                     }
                 }
             }
@@ -315,7 +331,11 @@ impl CosmeticFilterCache {
                 // Process procedural action exceptions
                 if let Some(procedural_exceptions) = hostname_rules.procedural_action_exception() {
                     for action in procedural_exceptions.iter() {
-                        procedural_actions.remove(action);
+                        if let Some(filter) = action.strip_prefix('^') {
+                            response_filters.remove(filter);
+                        } else {
+                            procedural_actions.remove(action);
+                        }
                     }
                 }
 
@@ -355,6 +375,20 @@ impl CosmeticFilterCache {
         };
 
         let injected_script = resources.get_scriptlet_resources(script_injections);
+        let mut html_filters = Vec::new();
+        let mut response_header_filters = Vec::new();
+        for filter in response_filters {
+            if let Some(header) = filter
+                .strip_prefix("responseheader(")
+                .and_then(|args| args.strip_suffix(')'))
+            {
+                response_header_filters.push(header.to_owned());
+            } else {
+                html_filters.push(filter.to_owned());
+            }
+        }
+        html_filters.sort_unstable();
+        response_header_filters.sort_unstable();
 
         UrlSpecificResources {
             hide_selectors,
@@ -362,6 +396,8 @@ impl CosmeticFilterCache {
             exceptions,
             injected_script,
             generichide,
+            html_filters,
+            response_header_filters,
         }
     }
 }

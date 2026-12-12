@@ -105,7 +105,7 @@ add_task(function test_nested_parent_inactive() {
   );
 });
 
-add_task(function test_youtube_firefox_scriptlet_branch() {
+add_task(function test_youtube_html_filtering_branch_by_default() {
   const lines = preprocess(
     [
       "!#if !env_mv3",
@@ -127,10 +127,10 @@ add_task(function test_youtube_firefox_scriptlet_branch() {
   Assert.deepEqual(
     lines,
     [
-      "youtube.com##+js(json-prune, playerResponse.adPlacements)",
-      "www.youtube.com##+js(trusted-replace-fetch-response, adPlacements)",
+      '||www.youtube.com/playlist?list=$xhr,1p,replace=/"adPlacements"/"no_ads"/',
+      'www.youtube.com##^script[id]:has-text(window,"fetch")',
     ],
-    "Current Midori capabilities should select the Firefox scriptlet fallback branch"
+    "Desktop capabilities should select response filtering rules"
   );
 });
 
@@ -185,6 +185,6 @@ add_task(function test_youtube_html_filtering_branch_when_capable() {
       '||www.youtube.com/playlist?list=$xhr,1p,replace=/"adPlacements"/"no_ads"/',
       'www.youtube.com##^script[id]:has-text(window,"fetch")',
     ],
-    "cap_html_filtering should only select the HTML filtering branch when explicitly enabled"
+    "An explicit cap_html_filtering token should select the HTML filtering branch"
   );
 });
