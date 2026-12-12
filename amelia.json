@@ -21,9 +21,9 @@
     "midorivpn-extension": {
       "id": "midorivpn@astian.org",
       "repo": "goastian/midorivpn-extension",
-      "version": "v1.9.9.2",
+      "version": "v1.9.9.5",
       "platform": "github",
-      "fileGlob": "midorivpn-extension-1.9.9.2-firefox.zip"
+      "fileGlob": "midorivpn-extension-1.9.9.5-firefox.zip"
     }
   },
   "brands": {
