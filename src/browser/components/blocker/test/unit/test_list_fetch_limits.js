@@ -322,6 +322,16 @@ add_task(async function test_curated_list_fetch_follows_redirects() {
   );
 });
 
+add_task(function test_trusted_scriptlet_list_stays_at_its_configured_url() {
+  Assert.equal(
+    getListFetchRedirectMode({
+      listOrigin: LIST_DESCRIPTOR_ORIGIN_CATALOG,
+      trustedScriptlets: true,
+    }),
+    "manual"
+  );
+});
+
 add_task(async function test_custom_list_redirect_is_rejected() {
   const descriptor = {
     filename: "custom.txt",

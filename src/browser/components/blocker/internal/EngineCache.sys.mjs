@@ -14,7 +14,7 @@ const PREF_FILTER_LIST_URLS = "midori.blocker.filterListUrls";
 const PREF_ENABLED_LISTS = "midori.blocker.enabledLists";
 const PREF_CUSTOM_FILTERS_ENABLED = "midori.blocker.customFiltersEnabled";
 export const CACHE_FORMAT_VERSION = 3;
-export const ENGINE_IMPLEMENTATION_VERSION = "adblock-rs-0.13.2-midori-1";
+export const ENGINE_IMPLEMENTATION_VERSION = "adblock-rs-0.13.2-midori-2";
 
 export function engineCacheFileName(
   configurationHash = engineConfigurationHash()
@@ -135,8 +135,10 @@ async function computeListsHash(descriptors, listRecords) {
 
   const encoder = new TextEncoder();
   const separatorBytes = encoder.encode("\n---\n");
-  const updateHash = (url, filename, content) => {
-    const descriptorBytes = encoder.encode(`${url}\n${filename}\n`);
+  const updateHash = (url, filename, trustedScriptlets, content) => {
+    const descriptorBytes = encoder.encode(
+      `${url}\n${filename}\n${trustedScriptlets}\n`
+    );
     hasher.update(descriptorBytes, descriptorBytes.length);
 
     const contentBytes = encoder.encode(content);
@@ -148,7 +150,12 @@ async function computeListsHash(descriptors, listRecords) {
     await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
     const key = makeRecordKey(descriptor.url, descriptor.filename);
     descriptorKeys.add(key);
-    updateHash(descriptor.url, descriptor.filename, byKey.get(key)?.text ?? "");
+    updateHash(
+      descriptor.url,
+      descriptor.filename,
+      descriptor.trustedScriptlets === true,
+      byKey.get(key)?.text ?? ""
+    );
   }
 
   const extraRecordKeys = Array.from(byKey.keys())
@@ -157,7 +164,7 @@ async function computeListsHash(descriptors, listRecords) {
   for (const key of extraRecordKeys) {
     await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
     const record = byKey.get(key);
-    updateHash(record.url, record.filename, record.text ?? "");
+    updateHash(record.url, record.filename, false, record.text ?? "");
   }
 
   return bytesToHex(hasher.finish(false));

@@ -7,17 +7,19 @@
 interface nsILoadInfo;
 interface nsIURI;
 
-[scriptable, builtinclass, uuid(85cf5030-6f1b-436c-b274-daa96b86de45)]
+[scriptable, builtinclass, uuid(29ca6382-889c-4e27-a88b-ffd1debccd84)]
 interface nsIMidoriBlockerEngine : nsISupports
 {
   // Initialise from filter list text. Each element is a full list.
-  void initFromLists(in Array<ACString> filterLists);
+  void initFromLists(in Array<ACString> filterLists,
+                     [optional] in Array<octet> listPermissions);
 
   // Initialise from serialised cache (fast path).
   void initFromCache(in Array<octet> cacheData);
 
   [implicit_jscontext]
-  Promise initFromListsAsync(in Array<ACString> filterLists);
+  Promise initFromListsAsync(in Array<ACString> filterLists,
+                             [optional] in Array<octet> listPermissions);
 
   [implicit_jscontext]
   Promise initFromCacheAsync(in Array<octet> cacheData);

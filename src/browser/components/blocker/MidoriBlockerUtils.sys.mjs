@@ -7,6 +7,7 @@ export const CACHE_ROOT_DIR_NAME = "midori-blocker";
 export const LISTS_DIR_NAME = "lists";
 export const CUSTOM_FILTERS_FILE_NAME = "custom-filters.txt";
 export const LISTS_META_FILE_NAME = "metadata.json";
+export const TRUSTED_SCRIPTLET_PERMISSION = 1;
 
 /**
  * Keep this list focused on extensions whose primary purpose is ad or tracker

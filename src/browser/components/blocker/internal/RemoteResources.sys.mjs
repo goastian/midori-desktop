@@ -39,6 +39,7 @@ const REDIRECT_RESOURCE_MIME_TYPES = new Set([
 const REMOTE_BUNDLES = Object.freeze([
   Object.freeze({
     name: "ubo-scriptlets",
+    requiresPermissions: true,
     url: "https://update.astian.org/v2/blocker/ubo-scriptlets.json",
     bundledUrl:
       "resource://midori/blocker/assets/resources/ubo-scriptlets.json",
@@ -83,7 +84,7 @@ export function shouldRefreshRemoteResource(meta, now, force = false) {
   );
 }
 
-export function validateBundleText(text) {
+export function validateBundleText(text, requiresPermissions = false) {
   if (new TextEncoder().encode(text).length > MAX_BUNDLE_BYTES) {
     throw new Error(`bundle exceeds ${MAX_BUNDLE_BYTES} bytes`);
   }
@@ -116,6 +117,14 @@ export function validateBundleText(text) {
     }
     if (typeof entry.content !== "string") {
       throw new Error(`entry "${entry.name}" missing string \`content\``);
+    }
+    if (
+      (requiresPermissions || Object.hasOwn(entry, "permission")) &&
+      (!Number.isInteger(entry.permission) ||
+        entry.permission < 0 ||
+        entry.permission > 255)
+    ) {
+      throw new Error(`entry "${entry.name}" has invalid scriptlet permission`);
     }
     const mime = entry.kind?.mime;
     if (!REDIRECT_RESOURCE_MIME_TYPES.has(mime)) {
@@ -215,14 +224,14 @@ async function writeMeta(metaPath, meta) {
   }
 }
 
-async function hasUsableRemoteBundle(filePath) {
+async function hasUsableRemoteBundle(filePath, bundle) {
   if (!(await IOUtils.exists(filePath))) {
     return false;
   }
 
   try {
     const text = await lazy.ListStore.readText(filePath);
-    validateBundleText(text);
+    validateBundleText(text, bundle.requiresPermissions);
     return true;
   } catch (_) {
     return false;
@@ -300,7 +309,7 @@ async function refreshOneBundle(
   };
 
   try {
-    const canUseConditional = await hasUsableRemoteBundle(filePath);
+    const canUseConditional = await hasUsableRemoteBundle(filePath, bundle);
     if (!canUseConditional) {
       nextMeta.etag = "";
     }
@@ -315,7 +324,7 @@ async function refreshOneBundle(
       return { attempted: true, failed: false };
     }
 
-    validateBundleText(result.text);
+    validateBundleText(result.text, bundle.requiresPermissions);
 
     await lazy.ListStore.ensureRootDir();
     await lazy.ListStore.writeText(filePath, result.text);
@@ -368,7 +377,7 @@ async function readRemoteArray(bundle) {
     if (!text) {
       return null;
     }
-    return validateBundleText(text);
+    return validateBundleText(text, bundle.requiresPermissions);
   } catch (err) {
     console.warn(
       `[MidoriBlocker] Stored remote bundle "${bundle.name}" is invalid, falling back to bundled copy:`,

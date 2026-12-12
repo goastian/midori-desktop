@@ -5,7 +5,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "set-attr.js"
+    "name": "set-attr.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -13,7 +14,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-set-attr.js"
+    "name": "trusted-set-attr.js",
+    "permission": 1
   },
   {
     "aliases": [
@@ -23,7 +25,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "remove-attr.js"
+    "name": "remove-attr.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -31,7 +34,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-create-html.js"
+    "name": "trusted-create-html.js",
+    "permission": 1
   },
   {
     "aliases": [
@@ -41,7 +45,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "href-sanitizer.js"
+    "name": "href-sanitizer.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -49,7 +54,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "edit-outbound-object.js"
+    "name": "edit-outbound-object.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -57,7 +63,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-edit-outbound-object.js"
+    "name": "trusted-edit-outbound-object.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -65,7 +72,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-edit.js"
+    "name": "json-edit.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -73,7 +81,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-json-edit.js"
+    "name": "trusted-json-edit.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -81,7 +90,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "edit-inbound-object.js"
+    "name": "edit-inbound-object.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -89,7 +99,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-edit-inbound-object.js"
+    "name": "trusted-edit-inbound-object.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -97,7 +108,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-edit-xhr-response.js"
+    "name": "json-edit-xhr-response.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -105,7 +117,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-json-edit-xhr-response.js"
+    "name": "trusted-json-edit-xhr-response.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -113,7 +126,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-edit-xhr-request.js"
+    "name": "json-edit-xhr-request.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -121,7 +135,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-json-edit-xhr-request.js"
+    "name": "trusted-json-edit-xhr-request.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -129,7 +144,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-edit-fetch-response.js"
+    "name": "json-edit-fetch-response.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -137,7 +153,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-json-edit-fetch-response.js"
+    "name": "trusted-json-edit-fetch-response.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -145,7 +162,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-edit-fetch-request.js"
+    "name": "json-edit-fetch-request.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -153,7 +171,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-json-edit-fetch-request.js"
+    "name": "trusted-json-edit-fetch-request.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -161,7 +180,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "jsonl-edit-xhr-response.js"
+    "name": "jsonl-edit-xhr-response.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -169,7 +189,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-jsonl-edit-xhr-response.js"
+    "name": "trusted-jsonl-edit-xhr-response.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -177,7 +198,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "jsonl-edit-fetch-response.js"
+    "name": "jsonl-edit-fetch-response.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -185,7 +207,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-jsonl-edit-fetch-response.js"
+    "name": "trusted-jsonl-edit-fetch-response.js",
+    "permission": 1
   },
   {
     "aliases": [
@@ -195,7 +218,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "abort-on-stack-trace.js"
+    "name": "abort-on-stack-trace.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -203,7 +227,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-prune-inbound-object.js"
+    "name": "trusted-prune-inbound-object.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -211,7 +236,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-prune-outbound-object.js"
+    "name": "trusted-prune-outbound-object.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -219,7 +245,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-prune.js"
+    "name": "json-prune.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -227,7 +254,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-prune-fetch-response.js"
+    "name": "json-prune-fetch-response.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -235,7 +263,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "json-prune-xhr-response.js"
+    "name": "json-prune-xhr-response.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -243,7 +272,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "evaldata-prune.js"
+    "name": "evaldata-prune.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -253,7 +283,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "noeval-if.js"
+    "name": "noeval-if.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -264,7 +295,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-addEventListener.js"
+    "name": "prevent-addEventListener.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -272,7 +304,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-dialog.js"
+    "name": "prevent-dialog.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -282,7 +315,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-fetch.js"
+    "name": "prevent-fetch.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -290,7 +324,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-prevent-fetch.js"
+    "name": "trusted-prevent-fetch.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -298,7 +333,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "freeze-element-property.js"
+    "name": "freeze-element-property.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -306,7 +342,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-innerHTML.js"
+    "name": "prevent-innerHTML.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -314,7 +351,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-navigation.js"
+    "name": "prevent-navigation.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -326,7 +364,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-setTimeout.js"
+    "name": "prevent-setTimeout.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -338,7 +377,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-setInterval.js"
+    "name": "prevent-setInterval.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -349,7 +389,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-requestAnimationFrame.js"
+    "name": "prevent-requestAnimationFrame.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -359,7 +400,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-xhr.js"
+    "name": "prevent-xhr.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -367,7 +409,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-prevent-xhr.js"
+    "name": "trusted-prevent-xhr.js",
+    "permission": 1
   },
   {
     "aliases": [
@@ -377,7 +420,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "set-constant.js"
+    "name": "set-constant.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -387,7 +431,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-set-constant.js"
+    "name": "trusted-set-constant.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -395,7 +440,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-replace-argument.js"
+    "name": "trusted-replace-argument.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -403,7 +449,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "spoof-css.js"
+    "name": "spoof-css.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -411,7 +458,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "set-cookie.js"
+    "name": "set-cookie.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -419,7 +467,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "set-cookie-reload.js"
+    "name": "set-cookie-reload.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -427,7 +476,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-set-cookie.js"
+    "name": "trusted-set-cookie.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -435,7 +485,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-set-cookie-reload.js"
+    "name": "trusted-set-cookie-reload.js",
+    "permission": 1
   },
   {
     "aliases": [
@@ -445,7 +496,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "remove-cookie.js"
+    "name": "remove-cookie.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -453,7 +505,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "set-local-storage-item.js"
+    "name": "set-local-storage-item.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -461,7 +514,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "set-session-storage-item.js"
+    "name": "set-session-storage-item.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -469,7 +523,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-set-local-storage-item.js"
+    "name": "trusted-set-local-storage-item.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -477,7 +532,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-set-session-storage-item.js"
+    "name": "trusted-set-session-storage-item.js",
+    "permission": 1
   },
   {
     "aliases": [
@@ -489,7 +545,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "abort-current-script.js"
+    "name": "abort-current-script.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -499,7 +556,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "abort-on-property-read.js"
+    "name": "abort-on-property-read.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -509,7 +567,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "abort-on-property-write.js"
+    "name": "abort-on-property-write.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -520,7 +579,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "adjust-setInterval.js"
+    "name": "adjust-setInterval.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -531,7 +591,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "adjust-setTimeout.js"
+    "name": "adjust-setTimeout.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -541,7 +602,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-refresh.js"
+    "name": "prevent-refresh.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -551,7 +613,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "remove-class.js"
+    "name": "remove-class.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -559,7 +622,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "webrtc-if.js"
+    "name": "webrtc-if.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -571,7 +635,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-window-open.js"
+    "name": "prevent-window-open.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -581,7 +646,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "close-window.js"
+    "name": "close-window.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -589,7 +655,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "window.name-defuser.js"
+    "name": "window.name-defuser.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -597,7 +664,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "overlay-buster.js"
+    "name": "overlay-buster.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -605,7 +673,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "alert-buster.js"
+    "name": "alert-buster.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -613,7 +682,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "nowebrtc.js"
+    "name": "nowebrtc.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -621,7 +691,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "disable-newtab-links.js"
+    "name": "disable-newtab-links.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -629,7 +700,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "xml-prune.js"
+    "name": "xml-prune.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -637,7 +709,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "m3u-prune.js"
+    "name": "m3u-prune.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -645,7 +718,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "call-nothrow.js"
+    "name": "call-nothrow.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -655,7 +729,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "remove-node-text.js"
+    "name": "remove-node-text.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -663,7 +738,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "prevent-canvas.js"
+    "name": "prevent-canvas.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -671,7 +747,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "multiup.js"
+    "name": "multiup.js",
+    "permission": 0
   },
   {
     "aliases": [],
@@ -679,7 +756,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "break-on-call.js"
+    "name": "break-on-call.js",
+    "permission": 0
   },
   {
     "aliases": [
@@ -691,7 +769,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-replace-node-text.js"
+    "name": "trusted-replace-node-text.js",
+    "permission": 1
   },
   {
     "aliases": [
@@ -701,7 +780,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-replace-fetch-response.js"
+    "name": "trusted-replace-fetch-response.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -709,7 +789,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-replace-xhr-response.js"
+    "name": "trusted-replace-xhr-response.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -717,7 +798,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-click-element.js"
+    "name": "trusted-click-element.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -725,7 +807,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-replace-outbound-text.js"
+    "name": "trusted-replace-outbound-text.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -733,7 +816,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-suppress-native-method.js"
+    "name": "trusted-suppress-native-method.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -741,7 +825,8 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-prevent-dom-bypass.js"
+    "name": "trusted-prevent-dom-bypass.js",
+    "permission": 1
   },
   {
     "aliases": [],
@@ -749,6 +834,7 @@
     "kind": {
       "mime": "application/javascript"
     },
-    "name": "trusted-override-element-method.js"
+    "name": "trusted-override-element-method.js",
+    "permission": 1
   }
 ]
