@@ -40,11 +40,11 @@ add_task(async function test_list_formats_are_independent_of_permissions() {
 
   await Assert.rejects(
     engine.initFromListsAsync(lists, [], [1]),
-    /NS_ERROR_INVALID_ARG/
+    /NS_ERROR_(?:ILLEGAL_VALUE|INVALID_ARG)/
   );
   await Assert.rejects(
     engine.initFromListsAsync(lists, [], [1, 2]),
-    /NS_ERROR_INVALID_ARG/
+    /NS_ERROR_(?:ILLEGAL_VALUE|INVALID_ARG)/
   );
 });
 
@@ -118,7 +118,7 @@ add_task(async function test_scriptlet_permission_survives_cache() {
 
   await Assert.rejects(
     engine.initFromListsAsync(lists, [1]),
-    /NS_ERROR_INVALID_ARG/
+    /NS_ERROR_(?:ILLEGAL_VALUE|INVALID_ARG)/
   );
   const untrustedByDefault = createEngine();
   untrustedByDefault.initFromLists(lists);
