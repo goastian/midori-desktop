@@ -22,6 +22,8 @@ prefs = [
 
 ["browser_destination_cache.js"]
 
+["browser_response_filters.js"]
+
 ["browser_early_scriptlet_injection.js"]
 
 ["browser_filter_lists_dialog_size.js"]

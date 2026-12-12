@@ -14,7 +14,7 @@ const PREF_FILTER_LIST_URLS = "midori.blocker.filterListUrls";
 const PREF_ENABLED_LISTS = "midori.blocker.enabledLists";
 const PREF_CUSTOM_FILTERS_ENABLED = "midori.blocker.customFiltersEnabled";
 export const CACHE_FORMAT_VERSION = 3;
-export const ENGINE_IMPLEMENTATION_VERSION = "adblock-rs-0.13.7-midori-3";
+export const ENGINE_IMPLEMENTATION_VERSION = "adblock-rs-0.13.7-midori-4";
 
 export function engineCacheFileName(
   configurationHash = engineConfigurationHash()

@@ -17,28 +17,12 @@ const {
 
 const PREF_ENABLED = "midori.blocker.enabled";
 const REPLACE_DIRECTIVE = '/"adSlots"/"no_ads"/';
-const HTML_FILTER = htmlFilter([
-  { type: "css-selector", arg: "script" },
-  { type: "has-text", arg: "adSlots" },
-]);
-const HTML_CSS_FILTER = htmlFilter([
-  { type: "css-selector", arg: "div" },
-  { type: "matches-css", arg: "color: red" },
-]);
-const HTML_CSS_BEFORE_FILTER = htmlFilter([
-  { type: "css-selector", arg: "div" },
-  { type: "matches-css-before", arg: "content: /ADVERTISEMENT/" },
-]);
-const HTML_RELATIVE_SELECTOR_FILTER = htmlFilter([
-  { type: "css-selector", arg: "html > head > script" },
-  { type: "has-text", arg: "adSlots" },
-  { type: "upward", arg: "1" },
-  { type: "css-selector", arg: "> script" },
-  { type: "has-text", arg: "keep" },
-]);
-const HTML_SCRIPT_FILTER = htmlFilter([
-  { type: "css-selector", arg: "script" },
-]);
+const HTML_FILTER = "script:has-text(adSlots)";
+const HTML_CSS_FILTER = "div:matches-css(color: red)";
+const HTML_CSS_BEFORE_FILTER =
+  "div:matches-css-before(content: /ADVERTISEMENT/)";
+const HTML_RELATIVE_SELECTOR_FILTER =
+  "html > head > script:has-text(adSlots):upward(1) > script:has-text(keep)";
 const ORIGINAL_JSON = '{"adSlots":[1],"keep":true}';
 const REWRITTEN_JSON = '{"no_ads":[1],"keep":true}';
 const LARGE_BODY = `"adSlots"${"x".repeat(10 * 1024 * 1024)}`;
@@ -64,8 +48,13 @@ let server;
 let baseUrl;
 let documentBaseUrl;
 
-function htmlFilter(selector) {
-  return JSON.stringify({ selector });
+function makeNativeEngine(rules) {
+  const engine = Cc["@astian.org/midori-blocker-engine;1"].createInstance(
+    Ci.nsIMidoriBlockerEngine
+  );
+  engine.initFromLists(rules);
+  MidoriBlockerService._engine = engine;
+  return engine;
 }
 
 function makeEngine({
@@ -144,7 +133,8 @@ function registerHeaderPath(path, body) {
   server.registerPathHandler(path, (metadata, response) => {
     response.setStatusLine(metadata.httpVersion, 200, "OK");
     response.setHeader("Content-Type", "text/html", false);
-    response.setHeader("X-Adblock-Test", "present", false);
+    response.setHeader("Refresh", "120", false);
+    response.setHeader("Content-Security-Policy", "default-src 'none'", false);
     response.setHeader("Content-Length", String(body.length), false);
     response.bodyOutputStream.write(body, body.length);
   });
@@ -367,7 +357,7 @@ add_task(async function test_replace_response_filter_skips_attachments() {
 });
 
 add_task(async function test_html_filter_removes_matching_element() {
-  makeEngine({ replaceDirectives: [], htmlFilters: [HTML_FILTER] });
+  makeNativeEngine([`localhost##^${HTML_FILTER}`]);
 
   const { text } = await fetchDocument("/html");
 
@@ -382,7 +372,10 @@ add_task(async function test_html_filter_removes_matching_element() {
 });
 
 add_task(async function test_html_filter_respects_exception() {
-  makeEngine({ replaceDirectives: [], htmlFilters: [] });
+  makeNativeEngine([
+    `localhost##^${HTML_FILTER}`,
+    `localhost#@#^${HTML_FILTER}`,
+  ]);
   const { text } = await fetchDocument("/html");
 
   Assert.ok(
@@ -392,7 +385,7 @@ add_task(async function test_html_filter_respects_exception() {
 });
 
 add_task(async function test_html_filter_matches_css_operator() {
-  makeEngine({ replaceDirectives: [], htmlFilters: [HTML_CSS_FILTER] });
+  makeNativeEngine([`localhost##^${HTML_CSS_FILTER}`]);
   const { text } = await fetchDocument("/styled");
 
   Assert.ok(
@@ -403,7 +396,7 @@ add_task(async function test_html_filter_matches_css_operator() {
 });
 
 add_task(async function test_html_filter_matches_css_before_operator() {
-  makeEngine({ replaceDirectives: [], htmlFilters: [HTML_CSS_BEFORE_FILTER] });
+  makeNativeEngine([`localhost##^${HTML_CSS_BEFORE_FILTER}`]);
   const { text } = await fetchDocument("/pseudo");
 
   Assert.ok(
@@ -414,10 +407,7 @@ add_task(async function test_html_filter_matches_css_before_operator() {
 });
 
 add_task(async function test_html_filter_relative_selector_after_upward() {
-  makeEngine({
-    replaceDirectives: [],
-    htmlFilters: [HTML_RELATIVE_SELECTOR_FILTER],
-  });
+  makeNativeEngine([`localhost##^${HTML_RELATIVE_SELECTOR_FILTER}`]);
   const { text } = await fetchDocument("/html");
 
   Assert.ok(
@@ -450,7 +440,7 @@ add_task(async function test_html_filter_skips_when_replace_expands_over_cap() {
 });
 
 add_task(async function test_html_filter_supports_xhtml_serialization() {
-  makeEngine({ replaceDirectives: [], htmlFilters: [HTML_FILTER] });
+  makeNativeEngine([`localhost##^${HTML_FILTER}`]);
   const { text } = await fetchDocument("/xhtml");
 
   Assert.ok(
@@ -468,7 +458,7 @@ add_task(async function test_html_filter_supports_xhtml_serialization() {
 });
 
 add_task(async function test_generic_html_filter_removes_matching_elements() {
-  makeEngine({ replaceDirectives: [], htmlFilters: [HTML_SCRIPT_FILTER] });
+  makeNativeEngine(["##^script"]);
 
   const { text } = await fetchDocument("/html");
 
@@ -483,15 +473,51 @@ add_task(async function test_generic_html_filter_removes_matching_elements() {
 });
 
 add_task(async function test_responseheader_filter_removes_header() {
-  makeEngine({
-    replaceDirectives: [],
-    responseHeaderFilters: ["x-adblock-test"],
-  });
+  makeNativeEngine([
+    "localhost##^responseheader(refresh)",
+    "localhost##^responseheader(content-security-policy)",
+  ]);
   const { channel } = await fetchDocument("/header");
 
   Assert.throws(
-    () => channel.getResponseHeader("X-Adblock-Test"),
+    () => channel.getResponseHeader("Refresh"),
     /NS_ERROR_NOT_AVAILABLE/,
     "responseheader() filters should remove matching response headers"
+  );
+  Assert.equal(
+    channel.getResponseHeader("Content-Security-Policy"),
+    "default-src 'none'",
+    "Security headers must remain in the response"
+  );
+});
+
+add_task(async function test_response_filters_restored_from_native_cache() {
+  const engine = makeNativeEngine([
+    [
+      `localhost##^${HTML_FILTER}`,
+      "localhost##^responseheader(refresh)",
+      "example.com,~excluded.example.com##^.ad",
+    ].join("\n"),
+    "localhost#@#^responseheader(refresh)",
+  ]);
+  const restored = Cc["@astian.org/midori-blocker-engine;1"].createInstance(
+    Ci.nsIMidoriBlockerEngine
+  );
+  await restored.initFromCacheAsync(engine.serialize());
+  MidoriBlockerService._engine = restored;
+
+  const { channel, text } = await fetchDocument("/header");
+  Assert.equal(channel.getResponseHeader("Refresh"), "120");
+  Assert.ok(!text.includes("adSlots"), "Cached HTML filter reached Gecko");
+  Assert.deepEqual(
+    MidoriBlockerService.getHtmlFilteringResources("https://cdn.example.com/")
+      .htmlFilters,
+    [".ad"]
+  );
+  Assert.deepEqual(
+    MidoriBlockerService.getHtmlFilteringResources(
+      "https://excluded.example.com/"
+    ).htmlFilters,
+    []
   );
 });
