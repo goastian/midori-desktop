@@ -16,6 +16,8 @@ prefs = [
 
 ["browser_paywall_filters.js"]
 
+["browser_removeparam_navigation.js"]
+
 ["browser_early_scriptlet_injection.js"]
 
 ["browser_filter_lists_dialog_size.js"]
