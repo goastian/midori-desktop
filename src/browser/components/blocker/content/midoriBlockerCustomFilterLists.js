@@ -5,8 +5,14 @@
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
+const { MidoriBlockerService } = ChromeUtils.importESModule(
+  "resource:///modules/MidoriBlockerService.sys.mjs"
+);
 const { MAX_CUSTOM_FILTER_LISTS } = ChromeUtils.importESModule(
   "resource:///modules/internal/ListCatalog.sys.mjs"
+);
+const { getListHomepage } = ChromeUtils.importESModule(
+  "resource:///modules/internal/ListSource.sys.mjs"
 );
 
 const PREF_FILTER_LIST_URLS = "midori.blocker.filterListUrls";
@@ -52,22 +58,37 @@ var gMidoriBlockerCustomFilterLists = {
     const richlistitem = document.createXULElement("richlistitem");
     richlistitem.setAttribute("url", url);
     const row = document.createXULElement("hbox");
-    row.setAttribute("style", "flex: 1");
 
-    const hbox = document.createXULElement("hbox");
+    const textColumn = document.createXULElement("vbox");
+    const metadata = this._metadata.get(url);
+    const homepage = getListHomepage(metadata?.homepage);
+    if (metadata?.title || homepage) {
+      const title = homepage
+        ? document.createXULElement("label", { is: "text-link" })
+        : document.createXULElement("label");
+      title.setAttribute("value", metadata.title || homepage);
+      title.setAttribute("crop", "end");
+      if (homepage) {
+        title.setAttribute("href", homepage);
+        title.setAttribute("tooltiptext", homepage);
+        title.setAttribute("tabindex", "0");
+      }
+      textColumn.appendChild(title);
+    }
     const label = document.createXULElement("label");
     label.setAttribute("class", "website-name-value");
+    label.setAttribute("crop", "end");
     label.setAttribute("value", url);
-    hbox.setAttribute("class", "website-name");
-    hbox.setAttribute("style", "flex: 3 3; width: 0");
-    hbox.appendChild(label);
-    row.appendChild(hbox);
+    textColumn.setAttribute("class", "website-name");
+    textColumn.appendChild(label);
+    row.appendChild(textColumn);
 
     richlistitem.appendChild(row);
     return richlistitem;
   },
 
   _urls: new Set(),
+  _metadata: new Map(),
   _list: null,
   _prefLocked: false,
 
@@ -226,7 +247,7 @@ var gMidoriBlockerCustomFilterLists = {
     }
   },
 
-  init() {
+  async init() {
     document.addEventListener("dialogaccept", () => this.onApplyChanges());
 
     this._btnAdd = document.getElementById("btnAddUrl");
@@ -251,12 +272,6 @@ var gMidoriBlockerCustomFilterLists = {
 
     document.addEventListener("command", this);
 
-    this.onInput();
-    this._loadUrls();
-    this.buildList();
-
-    this._urlField.focus();
-
     this._prefLocked = Services.prefs.prefIsLocked(PREF_FILTER_LIST_URLS);
 
     document
@@ -266,6 +281,14 @@ var gMidoriBlockerCustomFilterLists = {
 
     this.onInput();
     this._setRemoveButtonState();
+    this._urlField.focus();
+
+    this._loadUrls();
+    const metadata = await MidoriBlockerService.getFilterListMetadata();
+    this._metadata = new Map(
+      metadata.map(entry => [entry.url, entry.sourceMetadata])
+    );
+    this.buildList();
   },
 
   onAllDelete() {
@@ -326,5 +349,5 @@ var gMidoriBlockerCustomFilterLists = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  gMidoriBlockerCustomFilterLists.init();
+  gMidoriBlockerCustomFilterLists.init().catch(console.error);
 });

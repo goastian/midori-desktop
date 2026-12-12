@@ -3,6 +3,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { CUSTOM_FILTERS_FILE_NAME } from "resource:///modules/MidoriBlockerUtils.sys.mjs";
+import {
+  HOSTS_LIST_FORMAT,
+  STANDARD_LIST_FORMAT,
+} from "resource:///modules/internal/ListSource.sys.mjs";
 
 export const CUSTOM_FILTERS_DESCRIPTOR_URL = "midori://custom-filters";
 export const LIST_DESCRIPTOR_ORIGIN_CATALOG = "catalog";
@@ -263,6 +267,8 @@ export const ListCatalog = {
               ? BUNDLED_FILTERS_BASE + source.filename
               : null,
           filename: source.filename,
+          format:
+            source.format === "Hosts" ? HOSTS_LIST_FORMAT : STANDARD_LIST_FORMAT,
           listOrigin: LIST_DESCRIPTOR_ORIGIN_CATALOG,
           trustedScriptlets: entry.trustedScriptlets === true,
           url: source.url,

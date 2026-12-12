@@ -51,6 +51,7 @@ class MidoriBlockerXPCOM final : public nsIMidoriBlockerEngine {
   void ResetEngine(MidoriBlockerFFIEngine* aEngine);
   nsresult InitAsync(nsTArray<nsCString>&& aFilterLists,
                      nsTArray<uint8_t>&& aListPermissions,
+                     nsTArray<uint8_t>&& aListFormats,
                      nsTArray<uint8_t>&& aCacheData, JSContext* aCx,
                      mozilla::dom::Promise** aResult);
 

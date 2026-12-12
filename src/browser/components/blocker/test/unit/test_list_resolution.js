@@ -15,6 +15,10 @@ const {
 const { ListStore } = ChromeUtils.importESModule(
   "resource:///modules/internal/ListStore.sys.mjs"
 );
+const { HOSTS_LIST_FORMAT, STANDARD_LIST_FORMAT } =
+  ChromeUtils.importESModule(
+    "resource:///modules/internal/ListSource.sys.mjs"
+  );
 const { ListUpdatesState } = ChromeUtils.importESModule(
   "resource:///modules/internal/ListUpdates.sys.mjs"
 );
@@ -246,16 +250,18 @@ add_task(async function test_engine_receives_whole_filter_lists() {
   const originalCreateEngine = MidoriBlockerService._createEngine;
   let receivedLists = null;
   let receivedPermissions = null;
+  let receivedFormats = null;
   MidoriBlockerService._createEngine = () => ({
-    async initFromListsAsync(lists, permissions) {
+    async initFromListsAsync(lists, permissions, formats) {
       receivedLists = lists;
       receivedPermissions = permissions;
+      receivedFormats = formats;
     },
   });
 
   try {
     const first = "! first\n||ads.example^\nexample.com##.ad\n";
-    const second = "! second\n||tracker.example^\n";
+    const second = "! second\n0.0.0.0 tracker.example\n";
     const approved = (await ListCatalog.getListDescriptors()).find(
       descriptor => descriptor.filename === "ublock-filters.txt"
     );
@@ -266,7 +272,11 @@ add_task(async function test_engine_receives_whole_filter_lists() {
       listOrigin: LIST_DESCRIPTOR_ORIGIN_CUSTOM,
     };
     const engine = await MidoriBlockerService._createEngineFromListRecords(
-      [record(approved, first), { text: "  " }, record(subscription, second)],
+      [
+        record(approved, first),
+        { text: "  " },
+        { ...record(subscription, second), format: HOSTS_LIST_FORMAT },
+      ],
       [approved, subscription]
     );
     Assert.ok(engine, "A non-empty list set should create an engine");
@@ -280,9 +290,73 @@ add_task(async function test_engine_receives_whole_filter_lists() {
       [1, 0],
       "A custom subscription does not inherit privileges from a catalog URL"
     );
+    Assert.deepEqual(receivedFormats, [
+      STANDARD_LIST_FORMAT,
+      HOSTS_LIST_FORMAT,
+    ]);
   } finally {
     MidoriBlockerService._createEngine = originalCreateEngine;
   }
+});
+
+add_task(async function test_stored_subscription_and_catalog_formats() {
+  await withListPaths("blocker-source-format", async ({ listPath }) => {
+    const hosts =
+      "# Title: Hosts\n127.0.0.1 localhost\n" +
+      ":: ads.example tracker.example # aliases\n";
+    const standard = "example.com##.ad\n";
+    const explicitHosts = { ...STORED_DESCRIPTOR, format: HOSTS_LIST_FORMAT };
+    await IOUtils.writeUTF8(
+      listPath(explicitHosts.filename),
+      "catalog.example\n"
+    );
+    await IOUtils.writeUTF8(listPath(REMOTE_DESCRIPTOR.filename), hosts);
+
+    const records = await ListStore.readStoredLists([
+      explicitHosts,
+      REMOTE_DESCRIPTOR,
+    ]);
+    Assert.deepEqual(
+      records.map(entry => entry.format),
+      [HOSTS_LIST_FORMAT, HOSTS_LIST_FORMAT]
+    );
+    const processed =
+      await MidoriBlockerService._preprocessListRecords(records);
+    const engine =
+      await MidoriBlockerService._createEngineFromListRecords(processed);
+    for (const host of ["catalog.example", "ads.example", "tracker.example"]) {
+      Assert.equal(
+        engine.checkRequestFast(
+          `https://${host}/ad.js`,
+          "page.example",
+          host,
+          "script",
+          "GET",
+          true
+        ),
+        "B"
+      );
+    }
+
+    await IOUtils.writeUTF8(listPath(REMOTE_DESCRIPTOR.filename), standard);
+    const [custom] = await ListStore.readStoredLists([REMOTE_DESCRIPTOR]);
+    Assert.equal(
+      custom.format,
+      STANDARD_LIST_FORMAT,
+      "Cosmetic filters retain ABP syntax"
+    );
+
+    await IOUtils.writeUTF8(
+      listPath(REMOTE_DESCRIPTOR.filename),
+      "!#if false\nplaceholder.example\n!#endif\n"
+    );
+    const [conditional] = await ListStore.readStoredLists([REMOTE_DESCRIPTOR]);
+    Assert.equal(
+      conditional.format,
+      STANDARD_LIST_FORMAT,
+      "Headerless ABP lists retain conditional preprocessing"
+    );
+  });
 });
 
 add_task(

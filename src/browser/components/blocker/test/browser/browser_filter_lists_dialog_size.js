@@ -5,6 +5,11 @@
 const DIALOG_URL =
   "chrome://browser/content/preferences/dialogs/midoriBlockerFilterLists.xhtml";
 const WINDOW_ID = "MidoriBlockerFilterListsWindow";
+const CUSTOM_DIALOG_URL =
+  "chrome://browser/content/preferences/dialogs/midoriBlockerCustomFilterLists.xhtml";
+const { MidoriBlockerService } = ChromeUtils.importESModule(
+  "resource:///modules/MidoriBlockerService.sys.mjs"
+);
 
 add_setup(async function setup() {
   await SpecialPowers.pushPrefEnv({
@@ -13,6 +18,67 @@ add_setup(async function setup() {
       ["ui.prefersReducedMotion", 1],
     ],
   });
+});
+
+add_task(async function test_custom_list_shows_source_metadata() {
+  const subscription = "https://example.com/hosts.txt";
+  const homepage = "https://example.com/project";
+  const plainSubscription = "https://example.com/plain.txt";
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [
+        "midori.blocker.filterListUrls",
+        JSON.stringify([subscription, plainSubscription]),
+      ],
+    ],
+  });
+  const original = MidoriBlockerService.getFilterListMetadata;
+  MidoriBlockerService.getFilterListMetadata = async () => [
+    { url: subscription, sourceMetadata: { title: "Sample Hosts", homepage } },
+  ];
+  let dialogWindow;
+  try {
+    const opened = BrowserTestUtils.domWindowOpenedAndLoaded(
+      null,
+      win => win.document.documentURI === CUSTOM_DIALOG_URL
+    );
+    window.openDialog(
+      CUSTOM_DIALOG_URL,
+      "_blank",
+      "chrome,dialog=no,resizable,centerscreen"
+    );
+    dialogWindow = await opened;
+    const { document: doc } = dialogWindow;
+    await TestUtils.waitForCondition(
+      () => doc.getElementById("urlListBox").itemCount === 2,
+      "Wait for subscriptions to load"
+    );
+    const entry = doc.querySelector(`richlistitem[url="${subscription}"]`);
+    const link = entry.querySelector(".text-link");
+    is(link.getAttribute("value"), "Sample Hosts", "Display the source title");
+    is(link.href, homepage, "The title links to the source homepage");
+    is(
+      entry.querySelector(".website-name-value").getAttribute("value"),
+      subscription,
+      "Keep the subscription URL visible"
+    );
+    const plainEntry = doc.querySelector(
+      `richlistitem[url="${plainSubscription}"]`
+    );
+    is(
+      plainEntry.querySelector(".website-name-value").getAttribute("value"),
+      plainSubscription,
+      "Display the URL when no metadata is available"
+    );
+  } finally {
+    MidoriBlockerService.getFilterListMetadata = original;
+    if (dialogWindow && !dialogWindow.closed) {
+      const closed = BrowserTestUtils.windowClosed(dialogWindow);
+      dialogWindow.close();
+      await closed;
+    }
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function test_filter_lists_dialog_enforces_usable_width() {

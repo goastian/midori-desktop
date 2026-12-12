@@ -14,7 +14,7 @@ const PREF_FILTER_LIST_URLS = "midori.blocker.filterListUrls";
 const PREF_ENABLED_LISTS = "midori.blocker.enabledLists";
 const PREF_CUSTOM_FILTERS_ENABLED = "midori.blocker.customFiltersEnabled";
 export const CACHE_FORMAT_VERSION = 3;
-export const ENGINE_IMPLEMENTATION_VERSION = "adblock-rs-0.13.7-midori-4";
+export const ENGINE_IMPLEMENTATION_VERSION = "adblock-rs-0.13.7-midori-5";
 
 export function engineCacheFileName(
   configurationHash = engineConfigurationHash()
@@ -135,13 +135,13 @@ async function computeListsHash(descriptors, listRecords) {
 
   const encoder = new TextEncoder();
   const separatorBytes = encoder.encode("\n---\n");
-  const updateHash = (url, filename, trustedScriptlets, content) => {
+  const updateHash = (url, filename, trustedScriptlets, record) => {
     const descriptorBytes = encoder.encode(
-      `${url}\n${filename}\n${trustedScriptlets}\n`
+      `${url}\n${filename}\n${trustedScriptlets}\n${record?.format ?? 0}\n`
     );
     hasher.update(descriptorBytes, descriptorBytes.length);
 
-    const contentBytes = encoder.encode(content);
+    const contentBytes = encoder.encode(record?.text ?? "");
     hasher.update(contentBytes, contentBytes.length);
     hasher.update(separatorBytes, separatorBytes.length);
   };
@@ -154,7 +154,7 @@ async function computeListsHash(descriptors, listRecords) {
       descriptor.url,
       descriptor.filename,
       descriptor.trustedScriptlets === true,
-      byKey.get(key)?.text ?? ""
+      byKey.get(key)
     );
   }
 
@@ -164,7 +164,7 @@ async function computeListsHash(descriptors, listRecords) {
   for (const key of extraRecordKeys) {
     await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
     const record = byKey.get(key);
-    updateHash(record.url, record.filename, false, record.text ?? "");
+    updateHash(record.url, record.filename, false, record);
   }
 
   return bytesToHex(hasher.finish(false));

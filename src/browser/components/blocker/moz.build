@@ -44,6 +44,7 @@ EXTRA_JS_MODULES.internal += [
     "internal/LegacyMigration.sys.mjs",
     "internal/ListCatalog.sys.mjs",
     "internal/ListPreprocessor.sys.mjs",
+    "internal/ListSource.sys.mjs",
     "internal/ListStore.sys.mjs",
     "internal/ListUpdates.sys.mjs",
     "internal/RemoteResources.sys.mjs",

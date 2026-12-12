@@ -13,6 +13,11 @@ import {
   isPrivateBrowsingContext,
   isPrivateOriginAttributes,
 } from "resource:///modules/MidoriBlockerUtils.sys.mjs";
+import {
+  HOSTS_LIST_FORMAT,
+  STANDARD_LIST_FORMAT,
+  expandHostsAliases,
+} from "resource:///modules/internal/ListSource.sys.mjs";
 
 const lazy = {};
 
@@ -44,9 +49,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   RemoteResources: "resource:///modules/internal/RemoteResources.sys.mjs",
   Resources: "resource:///modules/internal/Resources.sys.mjs",
   SiteExceptionsState: "resource:///modules/internal/SiteExceptions.sys.mjs",
-  clearInterval: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
-  setInterval: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
@@ -1897,7 +1900,10 @@ export const MidoriBlockerService = {
       await new Promise(resolve => Services.tm.dispatchToMainThread(resolve));
       processed.push({
         ...record,
-        text: lazy.ListPreprocessor.preprocessFilterListText(record.text),
+        text:
+          record.format === HOSTS_LIST_FORMAT
+            ? expandHostsAliases(record.text)
+            : lazy.ListPreprocessor.preprocessFilterListText(record.text),
       });
     }
     return processed;
@@ -1915,6 +1921,7 @@ export const MidoriBlockerService = {
     );
     const filterLists = [];
     const listPermissions = [];
+    const listFormats = [];
     let totalBytes = 0;
     for (const record of listRecords) {
       const text = String(record.text || "");
@@ -1928,6 +1935,7 @@ export const MidoriBlockerService = {
         );
       }
       filterLists.push(text);
+      listFormats.push(record.format ?? STANDARD_LIST_FORMAT);
       listPermissions.push(
         trustedLists.has(lazy.ListCatalog.listRecordKey(record))
           ? TRUSTED_SCRIPTLET_PERMISSION
@@ -1939,7 +1947,7 @@ export const MidoriBlockerService = {
     }
 
     const engine = this._createEngine();
-    await engine.initFromListsAsync(filterLists, listPermissions);
+    await engine.initFromListsAsync(filterLists, listPermissions, listFormats);
     return engine;
   },
 
@@ -3004,19 +3012,37 @@ export const MidoriBlockerService = {
 
   /**
    * Wires up triggers that refresh lists. The RemoteSettings poll observer
-   * (`remote-settings:changes-poll-end`) is opportunistic, so a 24 h fallback
-   * timer also runs regardless of RemoteSettings state.
+   * (`remote-settings:changes-poll-end`) supplements a timer for the next
+   * scheduled list update.
    */
   _startListUpdateTriggers() {
     this._stopListUpdateTriggers();
     Services.obs.addObserver(this, REMOTE_SETTINGS_POLL_END_TOPIC);
     this._listUpdateObserverRegistered = true;
 
-    this._fallbackUpdateIntervalId = lazy.setInterval(() => {
+    this._scheduleListUpdate();
+  },
+
+  _scheduleListUpdate(nextAttempt = 0) {
+    if (!this._listUpdateObserverRegistered) {
+      return;
+    }
+    if (this._listUpdateTimeoutId) {
+      lazy.clearTimeout(this._listUpdateTimeoutId);
+    }
+    const delay = nextAttempt
+      ? Math.max(
+          1000,
+          Math.min(nextAttempt - Date.now(), LIST_UPDATE_FALLBACK_INTERVAL_MS)
+        )
+      : LIST_UPDATE_FALLBACK_INTERVAL_MS;
+    this._listUpdateTimeoutId = lazy.setTimeout(() => {
+      this._listUpdateTimeoutId = null;
+      this._scheduleListUpdate();
       this._updateListsIfNeeded().catch(err => {
-        console.warn("[MidoriBlocker] Fallback list update failed:", err);
+        console.warn("[MidoriBlocker] Scheduled list update failed:", err);
       });
-    }, LIST_UPDATE_FALLBACK_INTERVAL_MS);
+    }, delay);
   },
 
   _stopListUpdateTriggers() {
@@ -3031,9 +3057,9 @@ export const MidoriBlockerService = {
       }
       this._listUpdateObserverRegistered = false;
     }
-    if (this._fallbackUpdateIntervalId) {
-      lazy.clearInterval(this._fallbackUpdateIntervalId);
-      this._fallbackUpdateIntervalId = null;
+    if (this._listUpdateTimeoutId) {
+      lazy.clearTimeout(this._listUpdateTimeoutId);
+      this._listUpdateTimeoutId = null;
     }
   },
 
@@ -3193,6 +3219,7 @@ export const MidoriBlockerService = {
         this.isEnabled();
       return;
     }
+    this._scheduleListUpdate(result.nextAttempt);
 
     try {
       await lazy.RemoteResources.refresh({ force });
@@ -3578,7 +3605,7 @@ export const MidoriBlockerService = {
   },
 
   /**
-   * @returns {Promise<Array<{url: string, filename: string, lastAttempt: number, lastError: string, lastFetched: number, etag: string, lastModified: string}>>}
+   * @returns {Promise<object[]>} Stored subscription headers and update state.
    */
   async getFilterListMetadata() {
     const meta = await this._readJSON(this._listsMetadataPath(), { lists: [] });

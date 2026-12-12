@@ -5,6 +5,9 @@
 const { MidoriBlockerService } = ChromeUtils.importESModule(
   "resource:///modules/MidoriBlockerService.sys.mjs"
 );
+const { getListHomepage } = ChromeUtils.importESModule(
+  "resource:///modules/internal/ListSource.sys.mjs"
+);
 
 const PREF_ENABLED_LISTS = "midori.blocker.enabledLists";
 const PREF_RS_POLL_INTERVAL_SECONDS = "services.settings.poll_interval";
@@ -266,20 +269,22 @@ var gMidoriBlockerFilterListsManager = {
         align: "center",
       });
       const titleLabel = createXULElement("label", {
-        value: entry.title,
+        value: this._getListTitle(entry),
       });
       titleRow.appendChild(titleLabel);
+      entry._titleLabel = titleLabel;
 
       if (entry.sourceUrl) {
         const linkIcon = createXULElement("image", {
           class: "midori-blocker-list-link-icon",
-          tooltiptext: entry.sourceUrl,
+          tooltiptext: this._getListLink(entry),
         });
         linkIcon.addEventListener("click", () => {
           const win = Services.wm.getMostRecentWindow("navigator:browser");
-          win?.openWebLinkIn(entry.sourceUrl, "tab");
+          win?.openWebLinkIn(this._getListLink(entry), "tab");
         });
         titleRow.appendChild(linkIcon);
+        entry._linkIcon = linkIcon;
       }
       textColumn.appendChild(titleRow);
 
@@ -403,7 +408,10 @@ var gMidoriBlockerFilterListsManager = {
       if (!entry._row) {
         continue;
       }
-      const match = !terms || entry.title.toLowerCase().includes(terms);
+      const match =
+        !terms ||
+        entry.title.toLowerCase().includes(terms) ||
+        this._getListTitle(entry).toLowerCase().includes(terms);
       entry._row.style.display = match ? "" : "none";
     }
 
@@ -426,7 +434,7 @@ var gMidoriBlockerFilterListsManager = {
     try {
       await MidoriBlockerService.refreshListsAndEngine({ forceUpdate: true });
       this._metadata = await this._loadMetadata();
-      this._updateAllLastUpdatedLabels();
+      this._updateEntryLabels();
       this._updateNextRefreshLabel();
     } catch (err) {
       console.error("[MidoriBlocker] Manual refresh failed:", err);
@@ -484,6 +492,26 @@ var gMidoriBlockerFilterListsManager = {
     return null;
   },
 
+  _getListTitle(entry) {
+    return (
+      (entry.sourceUrls.length === 1 &&
+        this._metadata?.get(entry.sourceUrl)?.sourceMetadata?.title) ||
+      entry.title
+    );
+  },
+
+  _getListLink(entry) {
+    for (const url of entry.sourceUrls) {
+      const homepage = getListHomepage(
+        this._metadata?.get(url)?.sourceMetadata?.homepage
+      );
+      if (homepage) {
+        return homepage;
+      }
+    }
+    return entry.sourceUrl;
+  },
+
   _setLastUpdatedText(label, metaEntry) {
     if (metaEntry?.lastError) {
       const attemptedAt = Number(metaEntry.lastAttempt || 0);
@@ -521,16 +549,21 @@ var gMidoriBlockerFilterListsManager = {
     label.setAttribute("value", text);
   },
 
-  _updateAllLastUpdatedLabels() {
+  _updateEntryLabels() {
     for (const entry of this._entries) {
       if (!entry._lastUpdatedLabel) {
         continue;
       }
+      entry._titleLabel.setAttribute("value", this._getListTitle(entry));
+      entry._linkIcon?.setAttribute("tooltiptext", this._getListLink(entry));
       this._setLastUpdatedText(
         entry._lastUpdatedLabel,
         this._getMetadataForEntry(entry)
       );
     }
+    this._filterBySearch(
+      document.getElementById("midoriBlockerFilterListsSearch").value
+    );
   },
 
   onDialogAccept() {

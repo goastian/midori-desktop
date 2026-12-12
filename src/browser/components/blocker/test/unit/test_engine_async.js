@@ -18,6 +18,36 @@ function check(engine, hostname) {
   );
 }
 
+add_task(async function test_list_formats_are_independent_of_permissions() {
+  const lists = [
+    "0.0.0.0 hosts.example\n::1 localhost\nplain.example",
+    "||standard.example^\n@@||allowed.hosts.example^",
+  ];
+  const engine = createEngine();
+  await engine.initFromListsAsync(lists, [], [1, 0]);
+  const restored = createEngine();
+  restored.initFromCache(engine.serialize());
+  const syncEngine = createEngine();
+  syncEngine.initFromLists(lists, [], [1, 0]);
+
+  for (const candidate of [engine, restored, syncEngine]) {
+    Assert.equal(check(candidate, "hosts.example"), "B");
+    Assert.equal(check(candidate, "plain.example"), "B");
+    Assert.equal(check(candidate, "standard.example"), "B");
+    Assert.equal(check(candidate, "allowed.hosts.example"), "E");
+    Assert.equal(check(candidate, "localhost"), "");
+  }
+
+  await Assert.rejects(
+    engine.initFromListsAsync(lists, [], [1]),
+    /NS_ERROR_INVALID_ARG/
+  );
+  await Assert.rejects(
+    engine.initFromListsAsync(lists, [], [1, 2]),
+    /NS_ERROR_INVALID_ARG/
+  );
+});
+
 add_task(async function test_async_build_and_binary_cache_round_trip() {
   const engine = createEngine();
   let dispatched = false;

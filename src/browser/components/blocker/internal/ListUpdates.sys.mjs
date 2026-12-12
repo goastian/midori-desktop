@@ -2,6 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import {
+  HOSTS_LIST_FORMAT,
+  detectListFormat,
+  hasHostsRule,
+  isListComment,
+  readListMetadata,
+} from "resource:///modules/internal/ListSource.sys.mjs";
+
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -18,6 +26,7 @@ export const LIST_FETCH_TIMEOUT_MS = 30 * 1000;
 export const LIST_REFRESH_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const LIST_RETRY_INITIAL_MS = 15 * 60 * 1000;
 export const LIST_RETRY_MAX_MS = 24 * 60 * 60 * 1000;
+const STORED_LIST_PROBE_BYTES = 4096;
 
 export function computeListRetryDelay(failureCount, random = Math.random) {
   const exponent = Math.max(0, Math.min(16, Number(failureCount) - 1));
@@ -40,7 +49,9 @@ export function shouldFetchList(metadataEntry, now, force = false) {
   }
 
   const lastFetched = Number(metadataEntry.lastFetched || 0);
-  return !lastFetched || now - lastFetched >= LIST_REFRESH_INTERVAL_MS;
+  const refreshInterval =
+    metadataEntry.sourceMetadata?.expiresMs ?? LIST_REFRESH_INTERVAL_MS;
+  return !lastFetched || now - lastFetched >= refreshInterval;
 }
 
 function assertListTextLength(text) {
@@ -66,7 +77,7 @@ function assertListContentLength(response) {
   }
 }
 
-export function validateFetchedList(response, text) {
+export function validateFetchedList(response, text, format) {
   const contentType = String(response.headers.get("Content-Type") || "")
     .split(";", 1)[0]
     .trim()
@@ -97,7 +108,10 @@ export function validateFetchedList(response, text) {
     }
     if (!hasRule) {
       const line = text.slice(lineStart, lineEnd).trim();
-      hasRule = !!line && !line.startsWith("!") && !line.startsWith("[");
+      hasRule =
+        format === HOSTS_LIST_FORMAT
+          ? hasHostsRule(line)
+          : !!line && !isListComment(line) && !line.startsWith("[");
     }
     lineStart = lineEnd + 1;
   }
@@ -189,13 +203,25 @@ export async function readListResponseText(response) {
   return chunks.join("");
 }
 
-async function readUsableStoredListFile(filename) {
-  const path = lazy.ListStore.listPath(filename);
+async function readUsableStoredListFile(path) {
   try {
     const text = await lazy.ListStore.readText(path);
     return text.trim() ? text : null;
   } catch (_) {
     return null;
+  }
+}
+
+async function hasUsableStoredListFile(path) {
+  try {
+    const bytes = await IOUtils.read(path, { maxBytes: STORED_LIST_PROBE_BYTES });
+    return (
+      !!new TextDecoder().decode(bytes).trim() ||
+      (bytes.length === STORED_LIST_PROBE_BYTES &&
+        (await readUsableStoredListFile(path)) !== null)
+    );
+  } catch (_) {
+    return false;
   }
 }
 
@@ -248,7 +274,10 @@ export async function fetchList(
     if (!text || !text.trim()) {
       throw new Error("Fetched list was empty");
     }
-    validateFetchedList(response, text);
+    const format = lazy.ListCatalog.isCustomListUrlDescriptor(descriptor)
+      ? detectListFormat(text)
+      : descriptor.format;
+    validateFetchedList(response, text, format);
 
     return {
       etag: response.headers.get("ETag") || "",
@@ -303,8 +332,52 @@ export class ListUpdatesState {
             continue;
           }
 
-          const oldEntry = oldByUrl.get(descriptor.url) || null;
+          let oldEntry = oldByUrl.get(descriptor.url) || null;
           const listPath = lazy.ListStore.listPath(descriptor.filename);
+          const isCustomList =
+            lazy.ListCatalog.isCustomListUrlDescriptor(descriptor);
+          const previousFilename = isCustomList
+            ? String(oldEntry?.filename || "")
+            : descriptor.filename;
+          const hasLegacyCustomFilename =
+            isCustomList &&
+            previousFilename !== descriptor.filename &&
+            lazy.ListCatalog.isLegacyCustomListFilename(previousFilename);
+          const needsStoredText =
+            hasLegacyCustomFilename ||
+            !oldEntry?.sourceMetadata ||
+            shouldFetchList(oldEntry, now, force);
+          const storedText = needsStoredText
+            ? await readUsableStoredListFile(listPath)
+            : null;
+          const hasStoredFile = storedText !== null;
+          if (hasStoredFile && oldEntry && !oldEntry.sourceMetadata) {
+            const sourceMetadata = readListMetadata(storedText);
+            oldEntry = { ...oldEntry, sourceMetadata };
+            if (
+              sourceMetadata.expiresMs &&
+              oldEntry.lastFetched &&
+              !oldEntry.lastError
+            ) {
+              oldEntry.nextAttempt =
+                oldEntry.lastFetched + sourceMetadata.expiresMs;
+            }
+          }
+          if (
+            !hasLegacyCustomFilename &&
+            !shouldFetchList(oldEntry, now, force) &&
+            (hasStoredFile ||
+              oldEntry?.lastError ||
+              (!needsStoredText && (await hasUsableStoredListFile(listPath))))
+          ) {
+            skippedCount++;
+            nextEntries.push({
+              ...oldEntry,
+              filename: descriptor.filename,
+              url: descriptor.url,
+            });
+            continue;
+          }
 
           const nextEntry = oldEntry
             ? {
@@ -323,34 +396,6 @@ export class ListUpdatesState {
                 lastModified: "",
                 url: descriptor.url,
               };
-          const isCustomList =
-            lazy.ListCatalog.isCustomListUrlDescriptor(descriptor);
-          const previousFilename = isCustomList
-            ? String(oldEntry?.filename || "")
-            : descriptor.filename;
-          const hasLegacyCustomFilename =
-            isCustomList &&
-            previousFilename !== descriptor.filename &&
-            lazy.ListCatalog.isLegacyCustomListFilename(previousFilename);
-
-          const storedText = await readUsableStoredListFile(
-            descriptor.filename
-          );
-          const hasStoredFile = storedText !== null;
-          if (
-            !hasLegacyCustomFilename &&
-            (hasStoredFile || oldEntry?.lastError) &&
-            !shouldFetchList(oldEntry, now, force)
-          ) {
-            skippedCount++;
-            nextEntries.push({
-              ...oldEntry,
-              filename: descriptor.filename,
-              url: descriptor.url,
-            });
-            continue;
-          }
-
           attemptedCount++;
           metadataChanged = true;
 
@@ -371,6 +416,7 @@ export class ListUpdatesState {
 
             if (result.notModified) {
               nextEntry.lastFetched = now;
+              nextEntry.sourceMetadata ??= readListMetadata(storedText);
             } else if (result.text) {
               if (result.text !== storedText || hasLegacyCustomFilename) {
                 await lazy.ListStore.writeText(listPath, result.text);
@@ -379,6 +425,7 @@ export class ListUpdatesState {
               nextEntry.lastFetched = now;
               nextEntry.etag = result.etag || "";
               nextEntry.lastModified = result.lastModified || "";
+              nextEntry.sourceMetadata = readListMetadata(result.text);
 
               if (hasLegacyCustomFilename) {
                 try {
@@ -395,9 +442,14 @@ export class ListUpdatesState {
               }
             }
             nextEntry.failureCount = 0;
-            nextEntry.nextAttempt = now + LIST_REFRESH_INTERVAL_MS;
+            nextEntry.nextAttempt =
+              now +
+              (nextEntry.sourceMetadata?.expiresMs ?? LIST_REFRESH_INTERVAL_MS);
           } catch (err) {
             failedCount++;
+            if (hasStoredFile && !nextEntry.sourceMetadata) {
+              nextEntry.sourceMetadata = readListMetadata(storedText);
+            }
             if (hasLegacyCustomFilename) {
               nextEntry.etag = "";
               nextEntry.filename = previousFilename;
@@ -443,6 +495,10 @@ export class ListUpdatesState {
           attemptedCount,
           descriptors,
           failedCount,
+          nextAttempt: nextEntries.reduce((earliest, entry) => {
+            const next = Number(entry.nextAttempt);
+            return next > 0 && (!earliest || next < earliest) ? next : earliest;
+          }, 0),
           skippedCount,
         };
       });

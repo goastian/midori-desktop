@@ -27,6 +27,11 @@
   align-items: center;
 }
 
+#MidoriBlockerCustomFilterListsDialog #urlListBox .website-name {
+  flex: 3 3;
+  width: 0;
+}
+
 #MidoriBlockerCustomFilterListsDialog #urlCol {
   flex: 3 3 auto;
   width: 0;

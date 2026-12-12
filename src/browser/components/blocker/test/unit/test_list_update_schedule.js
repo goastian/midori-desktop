@@ -8,6 +8,9 @@ const { LIST_DESCRIPTOR_ORIGIN_CATALOG, ListCatalog } =
 const { ListStore } = ChromeUtils.importESModule(
   "resource:///modules/internal/ListStore.sys.mjs"
 );
+const { readListMetadata } = ChromeUtils.importESModule(
+  "resource:///modules/internal/ListSource.sys.mjs"
+);
 const { LIST_REFRESH_INTERVAL_MS, LIST_RETRY_INITIAL_MS, ListUpdatesState } =
   ChromeUtils.importESModule(
     "resource:///modules/internal/ListUpdates.sys.mjs"
@@ -235,4 +238,65 @@ add_task(async function test_identical_response_keeps_the_engine_and_file() {
       ListStore.writeText = originalWriteText;
     }
   });
+});
+
+add_task(async function test_source_expiry_is_retained_on_not_modified() {
+  const now = 5_000_000_000;
+  const expiresMs = 2 * 60 * 60 * 1000;
+  const text =
+    "[Adblock Plus 2.0]\r\n! Title: Sample filters\r\n" +
+    "! Homepage: https://example.com/project\r\n! Expires: 2 hours\r\n" +
+    "||ads.example^\r\n";
+
+  await withListEnvironment("blocker-list-expires", async paths => {
+    let clock = now;
+    let calls = 0;
+    const state = new ListUpdatesState({
+      now: () => clock,
+      fetchImpl: async (_url, { headers }) => {
+        if (calls++ === 0) {
+          return textResponse(text, '"v1"');
+        }
+        Assert.equal(headers.get("If-None-Match"), '"v1"');
+        return { status: 304, url: DESCRIPTOR.url };
+      },
+    });
+
+    const first = await state.updateIfNeeded();
+    Assert.equal(first.nextAttempt, now + expiresMs);
+    clock += expiresMs - 1;
+    const originalReadText = ListStore.readText;
+    const listPath = paths.listPath(DESCRIPTOR.filename);
+    let wholeListReads = 0;
+    ListStore.readText = async path => {
+      wholeListReads += Number(path === listPath);
+      return originalReadText(path);
+    };
+    try {
+      Assert.equal((await state.updateIfNeeded()).skippedCount, 1);
+      Assert.equal(wholeListReads, 0, "A fresh source only needs a file probe");
+    } finally {
+      ListStore.readText = originalReadText;
+    }
+    clock++;
+
+    const second = await state.updateIfNeeded();
+    Assert.equal(second.attemptedCount, 1);
+    Assert.equal(second.anyUpdated, false);
+    Assert.equal(second.nextAttempt, clock + expiresMs);
+    const { lists: [entry] } = await ListStore.readJSON(paths.metadataPath, null);
+    Assert.deepEqual(entry.sourceMetadata, {
+      title: "Sample filters",
+      homepage: "https://example.com/project",
+      expiresMs,
+    });
+  });
+});
+
+add_task(function test_metadata_is_bounded_to_valid_headers() {
+  const text =
+    "# Homepage: javascript:void(0)\n# Homepage: https://user@example.com/\n" +
+    "# Expires: 15 days\n# Expires: 0 hours\n# Title: Hosts list\n" +
+    "0.0.0.0 ads.example\n# Homepage: https://late.example/\n";
+  Assert.deepEqual(readListMetadata(text), { title: "Hosts list" });
 });

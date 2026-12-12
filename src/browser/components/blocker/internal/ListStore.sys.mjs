@@ -9,6 +9,10 @@ import {
   LISTS_META_FILE_NAME,
 } from "resource:///modules/MidoriBlockerUtils.sys.mjs";
 import { ListCatalog } from "resource:///modules/internal/ListCatalog.sys.mjs";
+import {
+  STANDARD_LIST_FORMAT,
+  detectListFormat,
+} from "resource:///modules/internal/ListSource.sys.mjs";
 
 export const MAX_CUSTOM_FILTERS_BYTES = 2 * 1024 * 1024;
 export const MAX_CUSTOM_FILTER_LINE_LENGTH = 16 * 1024;
@@ -288,6 +292,9 @@ export const ListStore = {
           if (text.trim()) {
             const record = {
               filename: descriptor.filename,
+              format: ListCatalog.isCustomListUrlDescriptor(descriptor)
+                ? detectListFormat(text)
+                : descriptor.format ?? STANDARD_LIST_FORMAT,
               text,
               url: descriptor.url,
             };
@@ -333,6 +340,7 @@ export const ListStore = {
 
         records.push({
           filename: descriptor.filename,
+          format: descriptor.format ?? STANDARD_LIST_FORMAT,
           text,
           url: descriptor.url,
         });
@@ -375,6 +383,7 @@ export const ListStore = {
             etag: "",
             filename,
             lastModified: "",
+            sourceMetadata: undefined,
           };
         });
         if (metadataChanged) {

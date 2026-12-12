@@ -163,14 +163,15 @@ void MidoriBlockerXPCOM::ResetEngine(MidoriBlockerFFIEngine* aEngine) {
 
 NS_IMETHODIMP
 MidoriBlockerXPCOM::InitFromLists(const nsTArray<nsCString>& aFilterLists,
-                                 const nsTArray<uint8_t>& aListPermissions) {
+                                const nsTArray<uint8_t>& aListPermissions,
+                                const nsTArray<uint8_t>& aListFormats) {
   NS_ENSURE_TRUE(!aFilterLists.IsEmpty(), NS_ERROR_INVALID_ARG);
   NS_ENSURE_TRUE(EnsureDomainResolver(), NS_ERROR_NOT_AVAILABLE);
   ++mInitGeneration;
 
   MidoriBlockerFFIEngine* engine = nullptr;
-  nsresult rv =
-      midori_blocker_engine_from_rules(&aFilterLists, &aListPermissions, &engine);
+  nsresult rv = midori_blocker_engine_from_rules(
+      &aFilterLists, &aListPermissions, &aListFormats, &engine);
   NS_ENSURE_SUCCESS(rv, rv);
 
   ResetEngine(engine);
@@ -192,10 +193,11 @@ MidoriBlockerXPCOM::InitFromCache(const nsTArray<uint8_t>& aCacheData) {
 }
 
 nsresult MidoriBlockerXPCOM::InitAsync(nsTArray<nsCString>&& aFilterLists,
-                                       nsTArray<uint8_t>&& aListPermissions,
-                                       nsTArray<uint8_t>&& aCacheData,
-                                       JSContext* aCx,
-                                       mozilla::dom::Promise** aResult) {
+                                    nsTArray<uint8_t>&& aListPermissions,
+                                    nsTArray<uint8_t>&& aListFormats,
+                                    nsTArray<uint8_t>&& aCacheData,
+                                    JSContext* aCx,
+                                    mozilla::dom::Promise** aResult) {
   MOZ_ASSERT(NS_IsMainThread());
   NS_ENSURE_TRUE(EnsureDomainResolver(), NS_ERROR_NOT_AVAILABLE);
 
@@ -225,14 +227,15 @@ nsresult MidoriBlockerXPCOM::InitAsync(nsTArray<nsCString>&& aFilterLists,
   nsresult rv = NS_DispatchBackgroundTask(NS_NewRunnableFunction(
       "MidoriBlockerXPCOM::InitAsync",
       [task, lists = std::move(aFilterLists),
-       permissions = std::move(aListPermissions), cache = std::move(aCacheData)]() {
+       permissions = std::move(aListPermissions),
+       formats = std::move(aListFormats), cache = std::move(aCacheData)]() {
         auto result = std::make_unique<AsyncEngineResult>();
         nsresult rv;
         if (lists.IsEmpty()) {
           rv = midori_blocker_engine_deserialize(&result->mEngine, &cache);
         } else {
-          rv = midori_blocker_engine_from_rules(&lists, &permissions,
-                                                &result->mEngine);
+          rv = midori_blocker_engine_from_rules(&lists, &permissions, &formats,
+                                               &result->mEngine);
           if (NS_SUCCEEDED(rv) && result->mEngine) {
             rv = midori_blocker_engine_serialize(result->mEngine,
                                                  &result->mSerialized);
@@ -253,12 +256,13 @@ nsresult MidoriBlockerXPCOM::InitAsync(nsTArray<nsCString>&& aFilterLists,
 
 NS_IMETHODIMP
 MidoriBlockerXPCOM::InitFromListsAsync(const nsTArray<nsCString>& aFilterLists,
-                                       const nsTArray<uint8_t>& aListPermissions,
-                                       JSContext* aCx,
-                                       mozilla::dom::Promise** aResult) {
+                                     const nsTArray<uint8_t>& aListPermissions,
+                                     const nsTArray<uint8_t>& aListFormats,
+                                     JSContext* aCx,
+                                     mozilla::dom::Promise** aResult) {
   NS_ENSURE_TRUE(!aFilterLists.IsEmpty(), NS_ERROR_INVALID_ARG);
-  return InitAsync(aFilterLists.Clone(), aListPermissions.Clone(), {}, aCx,
-                   aResult);
+  return InitAsync(aFilterLists.Clone(), aListPermissions.Clone(),
+                   aListFormats.Clone(), {}, aCx, aResult);
 }
 
 NS_IMETHODIMP
@@ -266,7 +270,7 @@ MidoriBlockerXPCOM::InitFromCacheAsync(const nsTArray<uint8_t>& aCacheData,
                                        JSContext* aCx,
                                        mozilla::dom::Promise** aResult) {
   NS_ENSURE_TRUE(!aCacheData.IsEmpty(), NS_ERROR_INVALID_ARG);
-  return InitAsync({}, {}, aCacheData.Clone(), aCx, aResult);
+  return InitAsync({}, {}, {}, aCacheData.Clone(), aCx, aResult);
 }
 
 // Returns JSON: { matched, important, redirect, rewrittenUrl, exception }.

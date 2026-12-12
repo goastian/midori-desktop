@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use adblock::{
-    lists::{FilterSet, ParseOptions},
+    lists::{FilterFormat, FilterSet, ParseOptions},
     resources::{PermissionMask, Resource},
     Engine,
 };
@@ -30,11 +30,14 @@ pub unsafe extern "C" fn midori_blocker_initialize_domain_resolver() -> nsresult
 pub unsafe extern "C" fn midori_blocker_engine_from_rules(
     rules: &ThinVec<nsCString>,
     list_permissions: &ThinVec<u8>,
+    list_formats: &ThinVec<u8>,
     out_engine: *mut *mut MidoriBlockerFFIEngine,
 ) -> nsresult {
     if out_engine.is_null()
         || (!list_permissions.is_empty() && list_permissions.len() != rules.len())
         || list_permissions.iter().any(|&permission| permission > 1)
+        || (!list_formats.is_empty() && list_formats.len() != rules.len())
+        || list_formats.iter().any(|&format| format > 1)
     {
         return NS_ERROR_INVALID_ARG;
     }
@@ -42,9 +45,14 @@ pub unsafe extern "C" fn midori_blocker_engine_from_rules(
     let mut filter_set = FilterSet::new(false);
     for (index, list) in rules.iter().enumerate() {
         let permission = list_permissions.get(index).copied().unwrap_or_default();
+        let format = match list_formats.get(index) {
+            Some(1) => FilterFormat::Hosts,
+            _ => FilterFormat::Standard,
+        };
         filter_set.add_filter_list(
             String::from_utf8_lossy(list.as_ref()).into_owned(),
             ParseOptions {
+                format,
                 permissions: PermissionMask::from_bits(permission),
                 ..ParseOptions::default()
             },
