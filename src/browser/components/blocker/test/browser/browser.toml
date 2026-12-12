@@ -18,6 +18,10 @@ prefs = [
 
 ["browser_removeparam_navigation.js"]
 
+["browser_network_redirects.js"]
+
+["browser_destination_cache.js"]
+
 ["browser_early_scriptlet_injection.js"]
 
 ["browser_filter_lists_dialog_size.js"]

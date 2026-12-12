@@ -224,6 +224,7 @@ pub enum CbRuleCreationFailure {
     /// Valid content blocking rules can only include ASCII characters.
     RuleContainsNonASCII,
     /// `from` as a `domain` alias is not currently supported in content blocking syntax.
+    /// `to` is similarly not supported.
     FromNotSupported,
     /// Content blocking rules cannot support procedural cosmetic filter operators.
     ProceduralCosmeticFiltersUnsupported,
@@ -424,6 +425,10 @@ impl TryFrom<NetworkFilter<'_>> for CbRuleEquivalent {
                 .to_string(),
             };
 
+            if v.opt_to_domains.is_some() || v.opt_not_to_domains.is_some() {
+                return Err(CbRuleCreationFailure::FromNotSupported);
+            }
+
             let (if_domain, unless_domain) = if v.opt_domains.is_some()
                 || v.opt_not_domains.is_some()
             {
@@ -447,6 +452,8 @@ impl TryFrom<NetworkFilter<'_>> for CbRuleEquivalent {
                 }
                 .split('|');
 
+                let mut any_invalid = false;
+
                 domains.for_each(|domain| {
                     let (collection, domain) =
                         if let Some(domain_stripped) = domain.strip_prefix('~') {
@@ -454,6 +461,12 @@ impl TryFrom<NetworkFilter<'_>> for CbRuleEquivalent {
                         } else {
                             (&mut if_domain, domain)
                         };
+
+                    // $domain=/<regex>/ unsupported for now
+                    if domain.starts_with("/") {
+                        any_invalid = true;
+                        return;
+                    }
 
                     let lowercase = domain.to_lowercase();
                     let normalized_domain = if lowercase.is_ascii() {
@@ -466,6 +479,11 @@ impl TryFrom<NetworkFilter<'_>> for CbRuleEquivalent {
 
                     collection.push(format!("*{normalized_domain}"));
                 });
+
+                if any_invalid && if_domain.len() == 0 && unless_domain.len() == 0 {
+                    // TODO create a NoSupportedDomains error type and change this
+                    return Err(CbRuleCreationFailure::FromNotSupported);
+                }
 
                 (non_empty(if_domain), non_empty(unless_domain))
             } else {

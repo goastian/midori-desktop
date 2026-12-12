@@ -5,7 +5,7 @@ diff --git a/toolkit/components/content-classifier/content_classifier_engine/Car
  license = "MPL-2.0"
 
  [dependencies]
-+adblock = { version = "0.13.2", features = ["full-regex-handling", "single-thread"], default-features = false }
++adblock = { version = "=0.13.7", features = ["full-regex-handling", "single-thread"], default-features = false }
  etp_engine = { path = "../etp_engine", features = ["full-regex-handling", "single-thread", "malloc-size-of"], default-features = false }
  cstr = "0.2"
  malloc_size_of = { path = "../../../../gfx/wr/wr_malloc_size_of", package = "wr_malloc_size_of", default-features = false }
