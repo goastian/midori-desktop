@@ -535,7 +535,7 @@ pref('signon.firefoxRelay.base_url', '', locked);
 // Keep background update surfaces off, but allow manual checks to use the host
 // defined at build time in application.ini (MOZ_APPUPDATE_HOST).
 pref('app.update.enabled', true, locked);
-pref('app.update.auto', false, locked);
+pref('app.update.auto', true, locked);
 pref('app.update.staging.enabled', true, locked);
 pref('app.update.background.scheduling.enabled', false, locked);
 pref('app.update.BITS.enabled', false, locked);
