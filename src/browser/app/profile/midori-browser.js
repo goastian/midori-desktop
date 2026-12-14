@@ -78,7 +78,7 @@ pref("browser.sidebar.enabled", false);
 
 pref("browser.newtabpage.activity-stream.go.background.image", false);
 
-// MacOS translucency preference (disabled for testing only) 
+// MacOS translucency preference (disabled for testing only)
 pref("pulse.mac-translucent", false);
 
 // NOTE: app-update cadence prefs (app.update.interval, promptWaitTime,
@@ -115,7 +115,7 @@ pref("media.gmp-manager.url", "https://aus5.mozilla.org/update/3/GMP/%PLATFORM_V
 
 // Enable linux hardware video decoding. Note that this may cause a crash
 // on start for some linux setups, for example, those that do not have DMA-BUF
-// or VA-API. We should see if we can find a work around for those 
+// or VA-API. We should see if we can find a work around for those
 // crashes when they come up
 pref('media.ffmpeg.vaapi.enabled', true);
 
@@ -175,7 +175,7 @@ pref("extensions.systemAddon.update.url", "https://update.astian.org/browser/add
 //  0: auto-detect
 //  1: force disable
 // -1: force enable
-pref('accessibility.force_disabled', 1);
+pref('accessibility.force_disabled', 0);
 
 // This feature isn't stable / performant, but I am going to enable it anyway
 // specifically to get vertical tab styling to work with minimal jank
