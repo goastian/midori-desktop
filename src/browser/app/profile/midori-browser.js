@@ -14,7 +14,7 @@
 // upstream values removes the measured repeat-navigation penalty while Firefox
 // site isolation and cache partitioning remain enabled.
 pref("browser.cache.disk.enable", true);
-pref("network.http.speculative-parallel-limit", 20);
+pref("network.http.speculative-parallel-limit", 0);
 pref("network.dns.disablePrefetch", false);
 pref("network.dns.disablePrefetchFromHTTPS", false);
 pref("browser.nova.enabled", false);

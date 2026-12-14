@@ -69,7 +69,6 @@ const SPECULATIVE_NETWORK_POLICIES = {
     'network.predictor.enabled': true,
     'network.predictor.enable-prefetch': true,
     'network.dns.disablePrefetch': false,
-    'network.prefetch-next': true,
   },
 };
 
@@ -87,7 +86,6 @@ const LOW_MEMORY_NETWORK_POLICIES = {
     'network.predictor.enabled': false,
     'network.predictor.enable-prefetch': false,
     'network.dns.disablePrefetch': true,
-    'network.prefetch-next': false,
   },
   [ENERGY_POLICY]: {
     'media.cache_readahead_limit': 15,
@@ -215,7 +213,6 @@ export const PREF_METADATA = {
   'network.predictor.enabled': { policy: 'network', type: 'bool', platforms: ['all'], applies: 'new-documents', area: 'predictor' },
   'network.predictor.enable-prefetch': { policy: 'network', type: 'bool', platforms: ['all'], applies: 'new-documents', area: 'predictor' },
   'network.dns.disablePrefetch': { policy: 'network', type: 'bool', platforms: ['all'], applies: 'new-documents', area: 'dns' },
-  'network.prefetch-next': { policy: 'network', type: 'bool', platforms: ['all'], applies: 'new-documents', area: 'prefetch' },
   'dom.webgpu.enabled': { policy: 'graphics', type: 'bool', platforms: ['all'], applies: 'restart', area: 'webgpu' },
   'widget.wayland.opaque-region.enabled': { policy: 'graphics', type: 'bool', platforms: ['linux'], applies: 'restart', area: 'compositor' },
 };
