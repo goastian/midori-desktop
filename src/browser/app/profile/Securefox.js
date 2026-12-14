@@ -1,7 +1,7 @@
 
 /****************************************************************************
  * Securefox                                                                *
- * "Natura non contristatur"                                                *     
+ * "Natura non contristatur"                                                *
  * priority: provide sensible security and privacy                          *
  * version: 154                                                             *
  * url: https://github.com/yokoffing/Betterfox                              *
@@ -27,8 +27,8 @@ user_pref("browser.contentblocking.category", "strict"); // [HIDDEN PREF]
 //user_pref("browser.contentblocking.customBlockList.preferences.ui.enabled", false); // DEFAULT
 //user_pref("privacy.trackingprotection.socialtracking.enabled", true); // enabled with "Strict"
     //user_pref("privacy.socialtracking.block_cookies.enabled", true); // DEFAULT
-//user_pref("privacy.trackingprotection.cryptomining.enabled", true); // DEFAULT
-//user_pref("privacy.trackingprotection.fingerprinting.enabled", true); // DEFAULT
+user_pref("privacy.trackingprotection.cryptomining.enabled", true); // DEFAULT
+user_pref("privacy.trackingprotection.fingerprinting.enabled", true); // DEFAULT
 //user_pref("privacy.trackingprotection.emailtracking.enabled", true); // enabled with "Strict"
 //user_pref("network.http.referer.disallowCrossSiteRelaxingDefault", true); // DEFAULT
     //user_pref("network.http.referer.disallowCrossSiteRelaxingDefault.pbmode", true); // DEFAULT
@@ -36,9 +36,9 @@ user_pref("browser.contentblocking.category", "strict"); // [HIDDEN PREF]
     //user_pref("network.http.referer.disallowCrossSiteRelaxingDefault.top_navigation", true); // enabled with "Strict"
 //user_pref("privacy.annotate_channels.strict_list.enabled", true); // enabled with "Strict"
     //user_pref("privacy.annotate_channels.strict_list.pbmode.enabled", true); // DEFAULT
-//user_pref("privacy.fingerprintingProtection", true); // [FF114+] [ETP FF119+] enabled with "Strict"
-    //user_pref("privacy.fingerprintingProtection.pbmode", true); // DEFAULT
-//user_pref("privacy.bounceTrackingProtection.mode", 1); // [FF131+] [ETP FF133+]
+user_pref("privacy.fingerprintingProtection", true); // [FF114+] [ETP FF119+] enabled with "Strict"
+user_pref("privacy.fingerprintingProtection.pbmode", true); // DEFAULT
+user_pref("privacy.bounceTrackingProtection.mode", 1); // [FF131+] [ETP FF133+]
 // [1] https://searchfox.org/mozilla-central/source/toolkit/components/antitracking/bouncetrackingprotection/nsIBounceTrackingProtection.idl#11-23
 
 // PREF: disable ETP web compat features (about:compat) [FF93+]
@@ -71,8 +71,8 @@ user_pref("browser.contentblocking.category", "strict"); // [HIDDEN PREF]
 // [3] https://github.com/yokoffing/filterlists#url-tracking-parameters
 // [4] https://bugzilla.mozilla.org/show_bug.cgi?id=1706607
 // [5] https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/query-stripping/records
-//user_pref("privacy.query_stripping.enabled", true); // enabled with "Strict"
-//user_pref("privacy.query_stripping.enabled.pbmode", true); // enabled with "Strict"
+user_pref("privacy.query_stripping.enabled", true); // enabled with "Strict"
+user_pref("privacy.query_stripping.enabled.pbmode", true); // enabled with "Strict"
 //user_pref("privacy.query_stripping.strip_list", ""); // DEFAULT
 //user_pref("privacy.query_stripping.strip_on_share.enabled", true);
 
@@ -135,7 +135,7 @@ user_pref("browser.contentblocking.category", "strict"); // [HIDDEN PREF]
 // Networking-related APIs are not intended to be used for websites to store data, but they can be abused for
 // cross-site tracking. Network APIs and caches are permanently partitioned by the top-level site.
 // Network Partitioning (isolation) will allow Firefox to associate resources on a per-website basis rather than together
-// in the same pool. This includes cache, favicons, CSS files, images, and even speculative connections. 
+// in the same pool. This includes cache, favicons, CSS files, images, and even speculative connections.
 // [1] https://www.zdnet.com/article/firefox-to-ship-network-partitioning-as-a-new-anti-tracking-defense/
 // [2] https://developer.mozilla.org/en-US/docs/Web/Privacy/State_Partitioning#network_partitioning
 // [3] https://blog.mozilla.org/security/2021/01/26/supercookie-protections/
@@ -271,7 +271,7 @@ user_pref("security.OCSP.enabled", 0);
 // [3] https://www.ssl.com/blogs/how-do-browsers-handle-revoked-ssl-tls-certificates/#ftoc-heading-3
 // [4] https://letsencrypt.org/2024/12/05/ending-ocsp/
 //user_pref("security.OCSP.require", true);
-      
+
 // PREF: CRLite
 // CRLite covers valid certs, and it doesn't fall back to OCSP in mode 2 [FF84+].
 // CRLite is faster and more private than OCSP [2].
@@ -304,7 +304,7 @@ user_pref("security.OCSP.enabled", 0);
 //user_pref("security.cert_pinning.enforcement_level", 2);
 
 // PREF: do not trust installed third-party root certificates [FF120+]
-// Disable Enterprise Root Certificates of the operating system. 
+// Disable Enterprise Root Certificates of the operating system.
 // For users trying to get intranet sites on managed networks,
 // or who have security software configured to analyze web traffic.
 // [1] https://bugzilla.mozilla.org/show_bug.cgi?id=1848815
@@ -510,7 +510,7 @@ user_pref("browser.sessionstore.interval", 60000); // 1 minute; default=15000 (1
 // PREF: delete files downloaded in Private Browsing when all private windows are closed
 // When downloading a file in private browsing mode, the user will be prompted
 // to chose whether they want to keep or delete files that are downloaded
-// while in private browsing. 
+// while in private browsing.
 //user_pref("browser.download.enableDeletePrivate", true);
 //user_pref("browser.download.deletePrivateChosen", true);
 //user_pref("browser.download.deletePrivate", true);
@@ -750,13 +750,13 @@ user_pref("browser.search.suggest.enabled", false);
     //user_pref("browser.search.suggest.enabled.private", false); // DEFAULT
 
 // PREF: disable Show recent searches
-// [SETTING] Search > Search Suggestions > Show recent searches 
+// [SETTING] Search > Search Suggestions > Show recent searches
 //user_pref("browser.urlbar.suggest.recentsearches", false);
 
 // PREF: disable Firefox Suggest
 // [1] https://github.com/arkenfox/user.js/issues/1257
 user_pref("browser.urlbar.quicksuggest.enabled", false); // controls whether the UI is shown
-    //user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false); // [FF92+] 
+    //user_pref("browser.urlbar.suggest.quicksuggest.sponsored", false); // [FF92+]
     //user_pref("browser.urlbar.suggest.quicksuggest.nonsponsored", false); // [FF95+]
 // hide Firefox Suggest label in URL dropdown box
 user_pref("browser.urlbar.groupLabels.enabled", false);
@@ -1038,7 +1038,7 @@ user_pref("signon.privateBrowsingCapture.enabled", false);
 // [NOTE] No usernames or passwords are sent to third-party sites.
 // [1] https://lockwise.firefox.com/
 // [2] https://support.mozilla.org/en-US/kb/firefox-lockwise-managing-account-data
-// user_pref("signon.management.page.breach-alerts.enabled", false); 
+// user_pref("signon.management.page.breach-alerts.enabled", false);
     //user_pref("signon.management.page.breachAlertUrl", "");
 //user_pref("browser.contentblocking.report.lockwise.enabled", false);
     //user_pref("browser.contentblocking.report.lockwise.how_it_works.url", "");
@@ -1225,19 +1225,19 @@ user_pref("network.http.referer.XOriginTrimmingPolicy", 2);
 //user_pref("privacy.webrtc.globalMuteToggles", true);
 
 // PREF: force WebRTC inside the proxy [FF70+]
-//user_pref("media.peerconnection.ice.proxy_only_if_behind_proxy", true);
+user_pref("media.peerconnection.ice.proxy_only_if_behind_proxy", true);
 
 // PREF: force a single network interface for ICE candidates generation [FF42+]
 // When using a system-wide proxy, it uses the proxy interface.
 // [1] https://developer.mozilla.org/en-US/docs/Web/API/RTCIceCandidate
 // [2] https://wiki.mozilla.org/Media/WebRTC/Privacy
 // [3] https://github.com/zen-browser/desktop/issues/972
-//user_pref("media.peerconnection.ice.default_address_only", true);
+user_pref("media.peerconnection.ice.default_address_only", true);
 
 // PREF: force exclusion of private IPs from ICE candidates [FF51+]
 // [SETUP-HARDEN] This will protect your private IP even in TRUSTED scenarios after you
 // grant device access, but often results in breakage on video-conferencing platforms.
-//user_pref("media.peerconnection.ice.no_host", true);
+user_pref("media.peerconnection.ice.no_host", true);
 
 /******************************************************************************
  * SECTION: PLUGINS                                                          *
@@ -1319,7 +1319,7 @@ user_pref("network.http.referer.XOriginTrimmingPolicy", 2);
 // [3] https://rh0dev.github.io/blog/2017/the-return-of-the-jit/
 // [4] https://github.com/rh0dev/slides/blob/master/OffensiveCon2018_From_Assembly_to_JavaScript_and_back.pdf
 //user_pref("javascript.options.asmjs", false); // DEFAULT
-     
+
 /******************************************************************************
  * SECTION: VARIOUS                                                          *
 ******************************************************************************/
@@ -1426,7 +1426,7 @@ user_pref("pdfjs.enableScripting", false); // [FF86+]
 // [NOTE] Still enable this for checks to happen locally.
 // [SETTING] Privacy & Security>Security>... "Block dangerous downloads"
 //user_pref("browser.safebrowsing.downloads.enabled", false); // all checks happen locally
-      
+
 // PREF: disable SB checks for downloads (remote)
 // To verify the safety of certain executable files, Firefox may submit some information about the
 // file, including the name, origin, size and a cryptographic hash of the contents, to the Google
@@ -1497,7 +1497,7 @@ user_pref("browser.safebrowsing.downloads.remote.enabled", false);
 // [1] https://easylinuxtipsproject.blogspot.com/p/security.html#ID5
 // [2] https://github.com/yokoffing/Betterfox/wiki/Common-Overrides#site-notifications
 user_pref("permissions.default.desktop-notification", 2);
-   
+
 // PREF: default permission for Location Requests
 // 0=always ask (default), 1=allow, 2=block
 user_pref("permissions.default.geo", 2);
@@ -1590,7 +1590,7 @@ user_pref("toolkit.telemetry.coverage.opt-out", true); // [HIDDEN PREF]
 user_pref("toolkit.coverage.opt-out", true); // [FF64+] [HIDDEN PREF]
 user_pref("toolkit.coverage.endpoint.base", "");
 
-// PREF: disable Firefox Home (Activity Stream) telemetry 
+// PREF: disable Firefox Home (Activity Stream) telemetry
 user_pref("browser.newtabpage.activity-stream.feeds.telemetry", false);
 user_pref("browser.newtabpage.activity-stream.telemetry", false);
 
