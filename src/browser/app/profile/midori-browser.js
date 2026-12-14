@@ -157,7 +157,7 @@ pref('extensions.experiments.enabled', true);
 
 // Enable WebMIDI. This is still currently in testing inside of Firefox, but
 // will also provide us with the benefit of more features
-pref('dom.webmidi.enabled', true);
+pref('dom.webmidi.enabled', false);
 
 // Our versioning system is incomprehensible to Mozilla's servers. To fix a bunch
 // of addon bugs, we need to update these prefs
@@ -444,7 +444,7 @@ pref('midori.blocker.extensionDetectionDismissed', false);
 pref('midori.blocker.dismissedExtensionInstallWarnings', '[]');
 pref('midori.blocker.coexist', false);
 pref('midori.blocker.remoteResourcesEnabled', false);
-pref('privacy.trackingprotection.enabled', false);
+pref('privacy.trackingprotection.enabled', true);
 pref('privacy.trackingprotection.pbmode.enabled', false);
 pref('browser.contentblocking.category', 'custom');
 pref('browser.protections_panel.enabled', false);
